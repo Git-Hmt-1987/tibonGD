@@ -1,0 +1,838 @@
+{
+ "source": "rong_sheet.png",
+ "atlas": {
+  "file": "atlas.png",
+  "w": 1016,
+  "h": 1494
+ },
+ "parts": [
+  {
+   "id": "p01",
+   "name": "head_front",
+   "file": "parts/head_front.png",
+   "w": 221,
+   "h": 228,
+   "src": [
+    35,
+    17
+   ],
+   "area": 32095,
+   "rect": [
+    238,
+    563,
+    221,
+    228
+   ]
+  },
+  {
+   "id": "p02",
+   "name": "head_3q_a",
+   "file": "parts/head_3q_a.png",
+   "w": 190,
+   "h": 205,
+   "src": [
+    301,
+    23
+   ],
+   "area": 24247,
+   "rect": [
+    744,
+    563,
+    190,
+    205
+   ]
+  },
+  {
+   "id": "p03",
+   "name": "head_3q_b",
+   "file": "parts/head_3q_b.png",
+   "w": 183,
+   "h": 186,
+   "src": [
+    517,
+    35
+   ],
+   "area": 21688,
+   "rect": [
+    0,
+    1004,
+    183,
+    186
+   ]
+  },
+  {
+   "id": "p04",
+   "name": "eye_slit_1",
+   "file": "parts/eye_slit_1.png",
+   "w": 70,
+   "h": 34,
+   "src": [
+    729,
+    35
+   ],
+   "area": 1322,
+   "rect": [
+    622,
+    1344,
+    70,
+    34
+   ]
+  },
+  {
+   "id": "p05",
+   "name": "eye_slit_2",
+   "file": "parts/eye_slit_2.png",
+   "w": 69,
+   "h": 34,
+   "src": [
+    730,
+    81
+   ],
+   "area": 1297,
+   "rect": [
+    694,
+    1344,
+    69,
+    34
+   ]
+  },
+  {
+   "id": "p06",
+   "name": "eye_slit_3",
+   "file": "parts/eye_slit_3.png",
+   "w": 59,
+   "h": 35,
+   "src": [
+    817,
+    34
+   ],
+   "area": 1144,
+   "rect": [
+    561,
+    1344,
+    59,
+    35
+   ]
+  },
+  {
+   "id": "p07",
+   "name": "eye_slit_4",
+   "file": "parts/eye_slit_4.png",
+   "w": 57,
+   "h": 34,
+   "src": [
+    819,
+    80
+   ],
+   "area": 1054,
+   "rect": [
+    765,
+    1344,
+    57,
+    34
+   ]
+  },
+  {
+   "id": "p08",
+   "name": "eye_dot_1",
+   "file": "parts/eye_dot_1.png",
+   "w": 32,
+   "h": 32,
+   "src": [
+    902,
+    35
+   ],
+   "area": 791,
+   "rect": [
+    921,
+    1344,
+    32,
+    32
+   ]
+  },
+  {
+   "id": "p09",
+   "name": "eye_dot_2",
+   "file": "parts/eye_dot_2.png",
+   "w": 32,
+   "h": 34,
+   "src": [
+    902,
+    81
+   ],
+   "area": 799,
+   "rect": [
+    824,
+    1344,
+    32,
+    34
+   ]
+  },
+  {
+   "id": "p10",
+   "name": "eye_dot_3",
+   "file": "parts/eye_dot_3.png",
+   "w": 32,
+   "h": 32,
+   "src": [
+    945,
+    35
+   ],
+   "area": 794,
+   "rect": [
+    955,
+    1344,
+    32,
+    32
+   ]
+  },
+  {
+   "id": "p11",
+   "name": "eye_slit_5",
+   "file": "parts/eye_slit_5.png",
+   "w": 61,
+   "h": 34,
+   "src": [
+    947,
+    81
+   ],
+   "area": 1253,
+   "rect": [
+    858,
+    1344,
+    61,
+    34
+   ]
+  },
+  {
+   "id": "p12",
+   "name": "eye_drop",
+   "file": "parts/eye_drop.png",
+   "w": 25,
+   "h": 29,
+   "src": [
+    987,
+    35
+   ],
+   "area": 535,
+   "rect": [
+    989,
+    1344,
+    25,
+    29
+   ]
+  },
+  {
+   "id": "p13",
+   "name": "wing_a",
+   "file": "parts/wing_a.png",
+   "w": 255,
+   "h": 260,
+   "src": [
+    1030,
+    19
+   ],
+   "area": 34781,
+   "rect": [
+    643,
+    0,
+    255,
+    260
+   ]
+  },
+  {
+   "id": "p14",
+   "name": "wing_b",
+   "file": "parts/wing_b.png",
+   "w": 216,
+   "h": 255,
+   "src": [
+    1309,
+    18
+   ],
+   "area": 29861,
+   "rect": [
+    0,
+    306,
+    216,
+    255
+   ]
+  },
+  {
+   "id": "p15",
+   "name": "chest_front",
+   "file": "parts/chest_front.png",
+   "w": 252,
+   "h": 236,
+   "src": [
+    22,
+    247
+   ],
+   "area": 41197,
+   "rect": [
+    218,
+    306,
+    252,
+    236
+   ]
+  },
+  {
+   "id": "p16",
+   "name": "back_crest",
+   "file": "parts/back_crest.png",
+   "w": 128,
+   "h": 202,
+   "src": [
+    566,
+    238
+   ],
+   "area": 18677,
+   "rect": [
+    205,
+    798,
+    128,
+    202
+   ]
+  },
+  {
+   "id": "p17",
+   "name": "leg_front_a",
+   "file": "parts/leg_front_a.png",
+   "w": 98,
+   "h": 204,
+   "src": [
+    707,
+    247
+   ],
+   "area": 12144,
+   "rect": [
+    0,
+    798,
+    98,
+    204
+   ]
+  },
+  {
+   "id": "p18",
+   "name": "mouth_open_front",
+   "file": "parts/mouth_open_front.png",
+   "w": 82,
+   "h": 89,
+   "src": [
+    725,
+    133
+   ],
+   "area": 5050,
+   "rect": [
+    221,
+    1344,
+    82,
+    89
+   ]
+  },
+  {
+   "id": "p19",
+   "name": "leg_front_b",
+   "file": "parts/leg_front_b.png",
+   "w": 103,
+   "h": 204,
+   "src": [
+    801,
+    247
+   ],
+   "area": 12241,
+   "rect": [
+    100,
+    798,
+    103,
+    204
+   ]
+  },
+  {
+   "id": "p20",
+   "name": "mouth_open_side",
+   "file": "parts/mouth_open_side.png",
+   "w": 76,
+   "h": 90,
+   "src": [
+    830,
+    132
+   ],
+   "area": 5280,
+   "rect": [
+    143,
+    1344,
+    76,
+    90
+   ]
+  },
+  {
+   "id": "p21",
+   "name": "leg_side_big",
+   "file": "parts/leg_side_big.png",
+   "w": 157,
+   "h": 196,
+   "src": [
+    912,
+    256
+   ],
+   "area": 16495,
+   "rect": [
+    335,
+    798,
+    157,
+    196
+   ]
+  },
+  {
+   "id": "p22",
+   "name": "horn_curl",
+   "file": "parts/horn_curl.png",
+   "w": 65,
+   "h": 73,
+   "src": [
+    928,
+    143
+   ],
+   "area": 2687,
+   "rect": [
+    429,
+    1344,
+    65,
+    73
+   ]
+  },
+  {
+   "id": "p23",
+   "name": "torso_back_shell",
+   "file": "parts/torso_back_shell.png",
+   "w": 236,
+   "h": 233,
+   "src": [
+    299,
+    297
+   ],
+   "area": 35613,
+   "rect": [
+    0,
+    563,
+    236,
+    233
+   ]
+  },
+  {
+   "id": "p24",
+   "name": "tail_fork",
+   "file": "parts/tail_fork.png",
+   "w": 132,
+   "h": 125,
+   "src": [
+    1072,
+    323
+   ],
+   "area": 7230,
+   "rect": [
+    863,
+    1192,
+    132,
+    125
+   ]
+  },
+  {
+   "id": "p25",
+   "name": "tail_long",
+   "file": "parts/tail_long.png",
+   "w": 256,
+   "h": 263,
+   "src": [
+    1087,
+    329
+   ],
+   "area": 23685,
+   "rect": [
+    385,
+    0,
+    256,
+    263
+   ]
+  },
+  {
+   "id": "p26",
+   "name": "tail_spike_curve",
+   "file": "parts/tail_spike_curve.png",
+   "w": 138,
+   "h": 195,
+   "src": [
+    1366,
+    281
+   ],
+   "area": 12994,
+   "rect": [
+    494,
+    798,
+    138,
+    195
+   ]
+  },
+  {
+   "id": "p27",
+   "name": "pose_side_crouch",
+   "file": "parts/pose_side_crouch.png",
+   "w": 383,
+   "h": 304,
+   "src": [
+    21,
+    510
+   ],
+   "area": 74078,
+   "rect": [
+    0,
+    0,
+    383,
+    304
+   ]
+  },
+  {
+   "id": "p28",
+   "name": "foreleg_a",
+   "file": "parts/foreleg_a.png",
+   "w": 108,
+   "h": 164,
+   "src": [
+    512,
+    439
+   ],
+   "area": 10939,
+   "rect": [
+    303,
+    1004,
+    108,
+    164
+   ]
+  },
+  {
+   "id": "p29",
+   "name": "foreleg_b",
+   "file": "parts/foreleg_b.png",
+   "w": 116,
+   "h": 173,
+   "src": [
+    619,
+    440
+   ],
+   "area": 11315,
+   "rect": [
+    185,
+    1004,
+    116,
+    173
+   ]
+  },
+  {
+   "id": "p30",
+   "name": "hindleg_a",
+   "file": "parts/hindleg_a.png",
+   "w": 102,
+   "h": 147,
+   "src": [
+    773,
+    465
+   ],
+   "area": 9450,
+   "rect": [
+    200,
+    1192,
+    102,
+    147
+   ]
+  },
+  {
+   "id": "p31",
+   "name": "hindleg_b",
+   "file": "parts/hindleg_b.png",
+   "w": 122,
+   "h": 147,
+   "src": [
+    949,
+    466
+   ],
+   "area": 10278,
+   "rect": [
+    304,
+    1192,
+    122,
+    147
+   ]
+  },
+  {
+   "id": "p32",
+   "name": "tail_tip",
+   "file": "parts/tail_tip.png",
+   "w": 122,
+   "h": 85,
+   "src": [
+    1385,
+    515
+   ],
+   "area": 5071,
+   "rect": [
+    305,
+    1344,
+    122,
+    85
+   ]
+  },
+  {
+   "id": "p33",
+   "name": "pose_side_prowl",
+   "file": "parts/pose_side_prowl.png",
+   "w": 343,
+   "h": 189,
+   "src": [
+    416,
+    634
+   ],
+   "area": 39758,
+   "rect": [
+    634,
+    798,
+    343,
+    189
+   ]
+  },
+  {
+   "id": "p34",
+   "name": "pose_back_wings",
+   "file": "parts/pose_back_wings.png",
+   "w": 281,
+   "h": 216,
+   "src": [
+    775,
+    634
+   ],
+   "area": 39518,
+   "rect": [
+    461,
+    563,
+    281,
+    216
+   ]
+  },
+  {
+   "id": "p35",
+   "name": "foot_small",
+   "file": "parts/foot_small.png",
+   "w": 63,
+   "h": 66,
+   "src": [
+    872,
+    544
+   ],
+   "area": 3152,
+   "rect": [
+    496,
+    1344,
+    63,
+    66
+   ]
+  },
+  {
+   "id": "p36",
+   "name": "pose_flying_back",
+   "file": "parts/pose_flying_back.png",
+   "w": 452,
+   "h": 236,
+   "src": [
+    1076,
+    609
+   ],
+   "area": 45330,
+   "rect": [
+    472,
+    306,
+    452,
+    236
+   ]
+  },
+  {
+   "id": "p37",
+   "name": "pose_ground_a",
+   "file": "parts/pose_ground_a.png",
+   "w": 263,
+   "h": 154,
+   "src": [
+    30,
+    843
+   ],
+   "area": 26924,
+   "rect": [
+    514,
+    1004,
+    263,
+    154
+   ]
+  },
+  {
+   "id": "p38",
+   "name": "pose_ground_b",
+   "file": "parts/pose_ground_b.png",
+   "w": 222,
+   "h": 150,
+   "src": [
+    321,
+    848
+   ],
+   "area": 20922,
+   "rect": [
+    779,
+    1004,
+    222,
+    150
+   ]
+  },
+  {
+   "id": "p39",
+   "name": "pose_ground_c",
+   "file": "parts/pose_ground_c.png",
+   "w": 198,
+   "h": 150,
+   "src": [
+    568,
+    848
+   ],
+   "area": 16797,
+   "rect": [
+    0,
+    1192,
+    198,
+    150
+   ]
+  },
+  {
+   "id": "p40",
+   "name": "pose_back_crouch",
+   "file": "parts/pose_back_crouch.png",
+   "w": 147,
+   "h": 132,
+   "src": [
+    768,
+    866
+   ],
+   "area": 12840,
+   "rect": [
+    518,
+    1192,
+    147,
+    132
+   ]
+  },
+  {
+   "id": "p41",
+   "name": "fx_flame_swirl",
+   "file": "parts/fx_flame_swirl.png",
+   "w": 141,
+   "h": 118,
+   "src": [
+    940,
+    875
+   ],
+   "area": 9578,
+   "rect": [
+    0,
+    1344,
+    141,
+    118
+   ]
+  },
+  {
+   "id": "p42",
+   "name": "fx_flame_a",
+   "file": "parts/fx_flame_a.png",
+   "w": 88,
+   "h": 138,
+   "src": [
+    1101,
+    860
+   ],
+   "area": 7701,
+   "rect": [
+    428,
+    1192,
+    88,
+    138
+   ]
+  },
+  {
+   "id": "p43",
+   "name": "fx_flame_b",
+   "file": "parts/fx_flame_b.png",
+   "w": 99,
+   "h": 156,
+   "src": [
+    1208,
+    850
+   ],
+   "area": 9296,
+   "rect": [
+    413,
+    1004,
+    99,
+    156
+   ]
+  },
+  {
+   "id": "p44",
+   "name": "fx_vortex",
+   "file": "parts/fx_vortex.png",
+   "w": 194,
+   "h": 126,
+   "src": [
+    1324,
+    872
+   ],
+   "area": 12668,
+   "rect": [
+    667,
+    1192,
+    194,
+    126
+   ]
+  },
+  {
+   "id": "p45",
+   "name": "fx_ember_a",
+   "file": "parts/fx_ember_a.png",
+   "w": 39,
+   "h": 18,
+   "src": [
+    1398,
+    864
+   ],
+   "area": 454,
+   "rect": [
+    47,
+    1464,
+    39,
+    18
+   ]
+  },
+  {
+   "id": "p46",
+   "name": "fx_ember_b",
+   "file": "parts/fx_ember_b.png",
+   "w": 45,
+   "h": 28,
+   "src": [
+    1338,
+    964
+   ],
+   "area": 618,
+   "rect": [
+    0,
+    1464,
+    45,
+    28
+   ]
+  }
+ ]
+}

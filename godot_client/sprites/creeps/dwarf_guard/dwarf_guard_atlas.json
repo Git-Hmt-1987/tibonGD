@@ -1,0 +1,75 @@
+{
+ "cell": 128,
+ "feet": [
+  64,
+  124
+ ],
+ "scale": 0.85,
+ "fps": {
+  "idle": 2,
+  "walk": 7,
+  "attack": 8,
+  "cast": 8,
+  "dead": 6
+ },
+ "attack_time": 0.5,
+ "cast_time": 0.5,
+ "hit_center": [
+  0.0,
+  -0.52
+ ],
+ "rows": {
+  "idle_S": 0,
+  "idle_N": 1,
+  "idle_W": 2,
+  "idle_E": 3,
+  "walk_S": 4,
+  "walk_N": 5,
+  "walk_W": 6,
+  "walk_E": 7,
+  "attack_S": 8,
+  "attack_N": 9,
+  "attack_W": 10,
+  "attack_E": 11,
+  "cast_S": 12,
+  "cast_N": 13,
+  "cast_W": 14,
+  "cast_E": 15,
+  "dead_S": 16,
+  "dead_N": 17,
+  "dead_W": 18,
+  "dead_E": 19
+ },
+ "frames": {
+  "idle": 2,
+  "walk": 4,
+  "attack": 4,
+  "cast": 4,
+  "dead": 1
+ },
+ "row_frames": {
+  "idle_S": 2,
+  "idle_N": 2,
+  "idle_W": 2,
+  "idle_E": 2,
+  "walk_S": 4,
+  "walk_N": 4,
+  "walk_W": 4,
+  "walk_E": 4,
+  "attack_S": 4,
+  "attack_N": 4,
+  "attack_W": 4,
+  "attack_E": 4,
+  "cast_S": 4,
+  "cast_N": 4,
+  "cast_W": 4,
+  "cast_E": 4,
+  "dead_S": 1,
+  "dead_N": 1,
+  "dead_W": 1,
+  "dead_E": 1
+ },
+ "name": "Dwarf Guard",
+ "slug": "dwarf_guard",
+ "size_class": "M"
+}

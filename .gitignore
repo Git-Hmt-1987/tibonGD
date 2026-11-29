@@ -1,0 +1,29 @@
+# Repo này chỉ chứa client Godot + workflow build web + vài tài liệu/script. Server (tibia_py), datapack, tests và save chạy trên máy bạn.
+# Cách làm: bỏ qua tất cả, rồi cho phép lại đúng những thứ cần.
+/*
+!/.gitignore
+!/.github/
+!/godot_client/
+!/docs/
+!/tools/
+
+/docs/*
+!/docs/PROTOCOL.md
+!/docs/HUONG_DAN_WEB.md
+!/docs/MAP_FORMAT.md
+/tools/*
+!/tools/chay_online.bat
+!/tools/chay_online.sh
+
+# trong godot_client: bỏ file tạm/rác
+godot_client/.godot/
+godot_client/*.tmp
+godot_client/*.zip
+godot_client/*.md
+*.log
+.env
+.env.*
+*.pem
+*.key
+*.db
+__pycache__/

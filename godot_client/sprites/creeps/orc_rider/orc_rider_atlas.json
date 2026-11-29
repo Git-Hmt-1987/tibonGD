@@ -1,0 +1,43 @@
+{
+ "name": "Orc Rider",
+ "slug": "orc_rider",
+ "size_class": "L",
+ "cell": 160,
+ "feet": [
+  80,
+  158
+ ],
+ "scale": 1,
+ "fps": {
+  "idle": 2.0,
+  "walk": 8.0,
+  "attack": 10.0
+ },
+ "attack_time": 0.4,
+ "hit_center": [
+  0.0,
+  -0.82
+ ],
+ "rows": {
+  "idle_S": 0,
+  "idle_N": 1,
+  "idle_W": 2,
+  "idle_E": 3,
+  "walk_S": 4,
+  "walk_N": 5,
+  "walk_W": 6,
+  "walk_E": 7,
+  "attack_S": 8,
+  "attack_N": 9,
+  "attack_W": 10,
+  "attack_E": 11,
+  "dead": 12
+ },
+ "frames": {
+  "idle": 1,
+  "walk": 3,
+  "attack": 2,
+  "dead": 1
+ },
+ "source": "AI sheet (Gemini) -> tools/import_creep_sheet.py"
+}

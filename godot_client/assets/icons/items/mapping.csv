@@ -1,0 +1,464 @@
+file,id,name,category,level,source_icon
+item_3267.png,3267,dagger,sword,0,sword_01.png
+item_3292.png,3292,combat knife,sword,0,sword_12.png
+item_12673.png,12673,wooden sword,sword,0,sword_13.png
+item_3290.png,3290,silver dagger,sword,0,sword_07.png
+item_3272.png,3272,rapier,sword,0,sword_15.png
+item_3308.png,3308,machete,sword,0,sword_16.png
+item_3273.png,3273,sabre,sword,0,sword_20.png
+item_3294.png,3294,short sword,sword,0,sword_24.png
+item_3338.png,3338,bone sword,sword,0,sword_25.png
+item_3299.png,3299,poison dagger,sword,0,sword_03.png
+item_3264.png,3264,sword,sword,0,sword_26.png
+item_3330.png,3330,heavy machete,sword,0,sword_37.png
+item_860.png,860,crimson sword,sword,0,sword_04.png
+item_3283.png,3283,carlin sword,sword,0,sword_44.png
+item_3300.png,3300,katana,sword,0,sword_02.png
+item_3285.png,3285,longsword,sword,0,sword_05.png
+item_3307.png,3307,scimitar,sword,0,sword_06.png
+item_3297.png,3297,serpent sword,sword,0,sword_28.png
+item_7774.png,7774,jagged sword,sword,0,sword_08.png
+item_3345.png,3345,templar scytheblade,sword,0,sword_10.png
+item_17812.png,17812,ratana,sword,15,sword_09.png
+item_660.png,660,fiery spike sword,sword,0,sword_14.png
+item_679.png,679,icy spike sword,sword,0,sword_18.png
+item_779.png,779,earth spike sword,sword,0,sword_38.png
+item_3265.png,3265,two handed sword,sword,20,sword_11.png
+item_3284.png,3284,ice rapier,sword,0,sword_35.png
+item_794.png,794,energy spike sword,sword,0,sword_19.png
+item_3271.png,3271,spike sword,sword,0,sword_17.png
+item_7408.png,7408,wyvern fang,sword,25,sword_27.png
+item_21177.png,21177,cowtana,sword,25,sword_21.png
+item_7449.png,7449,crystal sword,sword,25,sword_42.png
+item_3280.png,3280,fire sword,sword,30,sword_23.png
+item_7407.png,7407,haunted blade,sword,30,sword_22.png
+item_3326.png,3326,epee,sword,30,sword_29.png
+item_3295.png,3295,bright sword,sword,30,sword_39.png
+item_3301.png,3301,broadsword,sword,0,sword_30.png
+item_663.png,663,fiery blacksteel sword,sword,35,sword_31.png
+item_682.png,682,icy blacksteel sword,sword,35,sword_47.png
+item_782.png,782,earth blacksteel sword,sword,35,sword_34.png
+item_797.png,797,energy blacksteel sword,sword,35,sword_36.png
+item_3339.png,3339,djinn blade,sword,35,sword_43.png
+item_7406.png,7406,blacksteel sword,sword,35,sword_46.png
+item_7404.png,7404,assassin dagger,sword,40,sword_32.png
+item_12731.png,12731,shimmer sword,sword,40,sword_33.png
+item_7386.png,7386,mercenary sword,sword,40,sword_40.png
+item_664.png,664,fiery dragon slayer,sword,45,sword_48.png
+item_683.png,683,icy dragon slayer,sword,45,sword_45.png
+item_783.png,783,earth dragon slayer,sword,45,sword_41.png
+item_3293.png,3293,sickle,axe,0,axe_01.png
+item_3268.png,3268,hand axe,axe,0,axe_06.png
+item_3274.png,3274,axe,axe,0,axe_07.png
+item_3276.png,3276,hatchet,axe,0,axe_20.png
+item_3329.png,3329,daramian axe,axe,0,axe_21.png
+item_7773.png,7773,steel axe,axe,0,axe_25.png
+item_3316.png,3316,orcish axe,axe,0,axe_31.png
+item_665.png,665,fiery barbarian axe,axe,20,axe_03.png
+item_684.png,684,icy barbarian axe,axe,20,axe_30.png
+item_784.png,784,earth barbarian axe,axe,20,axe_08.png
+item_801.png,801,energy barbarian axe,axe,20,axe_02.png
+item_3317.png,3317,barbarian axe,axe,20,axe_34.png
+item_3323.png,3323,dwarven axe,axe,20,axe_38.png
+item_10392.png,10392,twin hooks,axe,20,axe_41.png
+item_3266.png,3266,battle axe,axe,0,axe_04.png
+item_666.png,666,fiery knight axe,axe,25,axe_14.png
+item_685.png,685,icy knight axe,axe,25,axe_36.png
+item_785.png,785,earth knight axe,axe,25,axe_12.png
+item_802.png,802,energy knight axe,axe,25,axe_09.png
+item_3318.png,3318,knight axe,axe,25,axe_05.png
+item_3275.png,3275,double axe,axe,25,axe_10.png
+item_3328.png,3328,daramian waraxe,axe,25,axe_11.png
+item_3344.png,3344,beastslayer axe,axe,30,axe_47.png
+item_7454.png,7454,glorious axe,axe,30,axe_22.png
+item_3320.png,3320,fire axe,axe,35,axe_24.png
+item_668.png,668,fiery headchopper,axe,35,axe_33.png
+item_687.png,687,icy headchopper,axe,35,axe_43.png
+item_787.png,787,earth headchopper,axe,35,axe_13.png
+item_804.png,804,energy headchopper,axe,35,axe_16.png
+item_7456.png,7456,noble axe,axe,35,axe_26.png
+item_7380.png,7380,headchopper,axe,35,axe_15.png
+item_7419.png,7419,dreaded cleaver,axe,40,axe_19.png
+item_7413.png,7413,titan axe,axe,40,axe_17.png
+item_7436.png,7436,angelic axe,axe,45,axe_32.png
+item_7411.png,7411,ornamented axe,axe,50,axe_35.png
+item_3335.png,3335,twin axe,axe,50,axe_18.png
+item_14043.png,14043,guardian axe,axe,50,axe_23.png
+item_7388.png,7388,vile axe,axe,55,axe_27.png
+item_21176.png,21176,execowtioner axe,axe,55,axe_29.png
+item_667.png,667,fiery heroic axe,axe,60,axe_37.png
+item_686.png,686,icy heroic axe,axe,60,axe_45.png
+item_786.png,786,earth heroic axe,axe,60,axe_28.png
+item_803.png,803,energy heroic axe,axe,60,axe_39.png
+item_7389.png,7389,heroic axe,axe,60,axe_40.png
+item_669.png,669,fiery war axe,axe,65,axe_44.png
+item_688.png,688,icy war axe,axe,65,axe_48.png
+item_788.png,788,earth war axe,axe,65,axe_42.png
+item_805.png,805,energy war axe,axe,65,axe_46.png
+item_3270.png,3270,club,club,0,club_12.png
+item_3453.png,3453,scythe,club,0,club_19.png
+item_3336.png,3336,studded club,club,0,club_23.png
+item_3337.png,3337,bone club,club,0,club_25.png
+item_3325.png,3325,light mace,club,0,club_31.png
+item_3286.png,3286,mace,club,0,club_33.png
+item_17824.png,17824,swampling club,club,0,club_06.png
+item_3310.png,3310,iron hammer,club,0,club_38.png
+item_3327.png,3327,daramian mace,club,0,club_39.png
+item_3305.png,3305,battle hammer,club,0,club_40.png
+item_3282.png,3282,morning star,club,0,club_03.png
+item_17813.png,17813,life preserver,club,15,club_08.png
+item_670.png,670,fiery clerical mace,club,20,club_04.png
+item_689.png,689,icy clerical mace,club,20,club_02.png
+item_789.png,789,earth clerical mace,club,20,club_14.png
+item_806.png,806,energy clerical mace,club,20,club_05.png
+item_3311.png,3311,clerical mace,club,20,club_42.png
+item_7381.png,7381,mammoth whopper,club,20,club_27.png
+item_7425.png,7425,taurus mace,club,20,club_48.png
+item_7432.png,7432,furry club,club,20,club_01.png
+item_17859.png,17859,spiky club,club,20,club_07.png
+item_3322.png,3322,dragon hammer,club,25,club_16.png
+item_21172.png,21172,glooth whip,club,25,club_09.png
+item_7387.png,7387,diamond sceptre,club,25,club_15.png
+item_7430.png,7430,dragonbone staff,club,30,club_10.png
+item_3324.png,3324,skull staff,club,30,club_11.png
+item_7437.png,7437,sapphire hammer,club,30,club_21.png
+item_7424.png,7424,lunar staff,club,30,club_18.png
+item_7452.png,7452,spiked squelcher,club,30,club_13.png
+item_671.png,671,fiery crystal mace,club,35,club_26.png
+item_690.png,690,icy crystal mace,club,35,club_30.png
+item_790.png,790,earth crystal mace,club,35,club_32.png
+item_807.png,807,energy crystal mace,club,35,club_24.png
+item_673.png,673,fiery orcish maul,club,35,club_41.png
+item_692.png,692,icy orcish maul,club,35,club_35.png
+item_792.png,792,earth orcish maul,club,35,club_28.png
+item_809.png,809,energy orcish maul,club,35,club_34.png
+item_3333.png,3333,crystal mace,club,35,club_37.png
+item_7451.png,7451,shadow sceptre,club,35,club_36.png
+item_7392.png,7392,orcish maul,club,35,club_17.png
+item_13987.png,13987,deepling staff,club,38,club_20.png
+item_3343.png,3343,lich staff,club,40,club_43.png
+item_3312.png,3312,silver mace,club,45,club_22.png
+item_7427.png,7427,chaos mace,club,45,club_45.png
+item_14250.png,14250,deepling squelcher,club,48,club_29.png
+item_674.png,674,fiery war hammer,club,50,club_44.png
+item_693.png,693,icy war hammer,club,50,club_46.png
+item_793.png,793,earth war hammer,club,50,club_47.png
+item_3277.png,3277,spear,spear,0,spear_02.png
+item_3298.png,3298,throwing knife,spear,0,spear_14.png
+item_3346.png,3346,ripper lance,spear,0,spear_37.png
+item_7366.png,7366,viper star,spear,0,spear_01.png
+item_3287.png,3287,throwing star,spear,0,spear_03.png
+item_3347.png,3347,hunting spear,spear,20,spear_43.png
+item_3313.png,3313,obsidian lance,spear,20,spear_23.png
+item_3269.png,3269,halberd,spear,25,spear_46.png
+item_7378.png,7378,royal spear,spear,25,spear_05.png
+item_12683.png,12683,heavy trident,spear,25,spear_04.png
+item_10406.png,10406,Zaoan halberd,spear,25,spear_06.png
+item_3314.png,3314,naginata,spear,25,spear_07.png
+item_7367.png,7367,enchanted spear,spear,42,spear_13.png
+item_21174.png,21174,mino lance,spear,45,spear_08.png
+item_3315.png,3315,guardian halberd,spear,55,spear_21.png
+item_3302.png,3302,dragon lance,spear,60,spear_10.png
+item_10388.png,10388,drakinata,spear,60,spear_09.png
+item_25735.png,25735,leaf star,spear,60,spear_12.png
+item_21158.png,21158,glooth spear,spear,60,spear_11.png
+item_22727.png,22727,rift lance,spear,70,spear_15.png
+item_7368.png,7368,assassin star,spear,80,spear_16.png
+item_22870.png,22870,throwing star of Sula,spear,0,spear_27.png
+item_761.png,761,flash arrow,arow,20,arown_09.png
+item_762.png,762,shiver arrow,arow,20,arown_05.png
+item_763.png,763,flaming arrow,arow,20,arown_06.png
+item_774.png,774,earth arrow,arow,20,arown_19.png
+item_7364.png,7364,sniper arrow,arow,20,arown_21.png
+item_21470.png,21470,simple arrow,arow,0,arown_03.png
+item_3448.png,3448,poison arrow,arow,0,arown_04.png
+item_7363.png,7363,piercing bolt,arow,30,arown_01.png
+item_14251.png,14251,tarsal arrow,arow,30,arown_02.png
+item_3447.png,3447,arrow,arow,0,arown_07.png
+item_3449.png,3449,burst arrow,arow,0,arown_08.png
+item_3446.png,3446,bolt,arow,0,arown_10.png
+item_14252.png,14252,vortex bolt,arow,40,arown_12.png
+item_7365.png,7365,onyx arrow,arow,40,arown_29.png
+item_15792.png,15792,crystal bolt,arow,0,arown_11.png
+item_3450.png,3450,power bolt,arow,55,arown_13.png
+item_16143.png,16143,envenomed arrow,arow,70,arown_41.png
+item_16142.png,16142,drill bolt,arow,70,arown_14.png
+item_15793.png,15793,crystalline arrow,arow,90,arown_25.png
+item_6528.png,6528,infernal bolt,arow,110,arown_22.png
+item_25758.png,25758,spectral bolt,arow,150,arown_18.png
+item_3349.png,3349,crossbow,bow_crossbow,0,Icon5.png
+item_3350.png,3350,bow,bow_crossbow,0,Icon7.png
+item_7438.png,7438,elvish bow,bow_crossbow,0,Icon8.png
+item_8029.png,8029,silkweaver bow,bow_crossbow,40,Icon10.png
+item_12733.png,12733,shimmer bow,bow_crossbow,40,Icon19.png
+item_8021.png,8021,modified crossbow,bow_crossbow,45,Icon11.png
+item_19362.png,19362,icicle bow,bow_crossbow,0,Icon20.png
+item_8027.png,8027,composite hornbow,bow_crossbow,50,Icon24.png
+item_8022.png,8022,chain bolter,bow_crossbow,60,Icon31.png
+item_19356.png,19356,triple bolt crossbow,bow_crossbow,70,Icon33.png
+item_5803.png,5803,arbalest,bow_crossbow,75,Icon42.png
+item_8026.png,8026,warsinger bow,bow_crossbow,80,Icon1.png
+item_14246.png,14246,hive bow,bow_crossbow,85,Icon2.png
+item_16163.png,16163,crystal crossbow,bow_crossbow,90,Icon29.png
+item_16164.png,16164,mycological bow,bow_crossbow,105,Icon3.png
+item_22866.png,22866,rift bow,bow_crossbow,120,Icon4.png
+item_22867.png,22867,rift crossbow,bow_crossbow,120,Icon6.png
+item_8023.png,8023,royal crossbow,bow_crossbow,130,Icon15.png
+item_14768.png,14768,thorn spitter,bow_crossbow,150,Icon21.png
+item_29417.png,29417,living vine bow,bow_crossbow,220,Icon27.png
+item_8047.png,8047,tunic,armor,0,armor_02.png
+item_3561.png,3561,jacket,armor,0,armor_03.png
+item_3562.png,3562,coat,armor,0,armor_08.png
+item_3563.png,3563,green tunic,armor,0,armor_04.png
+item_3565.png,3565,cape,armor,0,armor_13.png
+item_3566.png,3566,red robe,armor,0,armor_01.png
+item_3379.png,3379,doublet,armor,0,armor_16.png
+item_3564.png,3564,red tunic,armor,0,armor_05.png
+item_3361.png,3361,leather armor,armor,0,armor_17.png
+item_3378.png,3378,studded armor,armor,0,armor_18.png
+item_3358.png,3358,chain armor,armor,0,armor_22.png
+item_3402.png,3402,native armor,armor,0,armor_48.png
+item_8064.png,8064,ethno coat,armor,0,armor_06.png
+item_3359.png,3359,brass armor,armor,0,armor_21.png
+item_8042.png,8042,spirit cloak,armor,0,armor_45.png
+item_3377.png,3377,scale armor,armor,0,armor_07.png
+item_3399.png,3399,elven mail,armor,0,armor_09.png
+item_3404.png,3404,leopard armor,armor,0,armor_10.png
+item_8043.png,8043,focus cape,armor,0,armor_11.png
+item_17846.png,17846,leather harness,armor,0,armor_12.png
+item_21164.png,21164,glooth cape,armor,40,armor_14.png
+item_3357.png,3357,plate armor,armor,0,armor_15.png
+item_3383.png,3383,dark armor,armor,0,armor_31.png
+item_3397.png,3397,dwarven armor,armor,0,armor_19.png
+item_7463.png,7463,mammoth fur cape,armor,0,armor_20.png
+item_8044.png,8044,belted cape,armor,0,armor_23.png
+item_3380.png,3380,noble armor,armor,0,armor_34.png
+item_3567.png,3567,blue robe,armor,0,armor_25.png
+item_19358.png,19358,albino plate,armor,0,armor_24.png
+item_811.png,811,terra mantle,armor,50,armor_27.png
+item_824.png,824,glacier robe,armor,50,armor_28.png
+item_825.png,825,lightning robe,armor,50,armor_32.png
+item_826.png,826,magma coat,armor,50,armor_36.png
+item_22085.png,22085,fur armor,armor,50,armor_26.png
+item_10439.png,10439,Zaoan robe,armor,60,armor_29.png
+item_3370.png,3370,knight armor,armor,0,armor_30.png
+item_8063.png,8063,paladin armor,armor,0,armor_38.png
+item_17829.png,17829,buckle,armor,0,armor_33.png
+item_19372.png,19372,goo shell,armor,0,armor_35.png
+item_21167.png,21167,heat core,armor,0,armor_37.png
+item_25779.png,25779,swan feather cloak,armor,60,armor_39.png
+item_8039.png,8039,dragon robe,armor,75,armor_40.png
+item_8040.png,8040,velvet mantle,armor,75,armor_41.png
+item_8041.png,8041,greenwood coat,armor,75,armor_42.png
+item_14086.png,14086,calopteryx cape,armor,80,armor_43.png
+item_11687.png,11687,royal scale robe,armor,100,armor_44.png
+item_19391.png,19391,furious frock,armor,130,armor_46.png
+item_16105.png,16105,gill coat,armor,150,armor_47.png
+item_3355.png,3355,leather helmet,helmet,0,helmet_02.png
+item_3573.png,3573,magician hat,helmet,0,helmet_05.png
+item_3574.png,3574,mystic turban,helmet,0,helmet_11.png
+item_5917.png,5917,bandana,helmet,0,helmet_03.png
+item_3352.png,3352,chain helmet,helmet,0,helmet_08.png
+item_3376.png,3376,studded helmet,helmet,0,helmet_13.png
+item_3403.png,3403,tribal mask,helmet,0,helmet_16.png
+item_3354.png,3354,brass helmet,helmet,0,helmet_06.png
+item_7458.png,7458,fur cap,helmet,0,helmet_17.png
+item_7992.png,7992,mage hat,helmet,0,helmet_33.png
+item_9653.png,9653,witch hat,helmet,0,helmet_21.png
+item_11674.png,11674,cobra crown,helmet,0,helmet_18.png
+item_3367.png,3367,viking helmet,helmet,0,helmet_22.png
+item_3374.png,3374,legion helmet,helmet,0,helmet_24.png
+item_22192.png,22192,shamanic mask,helmet,0,helmet_31.png
+item_10451.png,10451,jade hat,helmet,60,helmet_40.png
+item_827.png,827,magma monocle,helmet,0,helmet_37.png
+item_828.png,828,lightning headband,helmet,0,helmet_12.png
+item_829.png,829,glacier mask,helmet,0,helmet_45.png
+item_830.png,830,terra hood,helmet,0,helmet_04.png
+item_3353.png,3353,iron helmet,helmet,0,helmet_48.png
+item_3375.png,3375,soldier helmet,helmet,0,helmet_01.png
+item_8864.png,8864,yalahari mask,helmet,80,helmet_07.png
+item_16104.png,16104,gill gugel,helmet,150,helmet_09.png
+item_3351.png,3351,steel helmet,helmet,0,helmet_10.png
+item_3373.png,3373,strange helmet,helmet,0,helmet_14.png
+item_3384.png,3384,dark helmet,helmet,0,helmet_34.png
+item_3396.png,3396,dwarven helmet,helmet,0,helmet_15.png
+item_3405.png,3405,horseman helmet,helmet,0,helmet_19.png
+item_7461.png,7461,krimhorn helmet,helmet,0,helmet_20.png
+item_7462.png,7462,ragnir helmet,helmet,0,helmet_23.png
+item_3356.png,3356,devil helmet,helmet,0,helmet_26.png
+item_3385.png,3385,crown helmet,helmet,0,helmet_29.png
+item_3393.png,3393,amazon helmet,helmet,0,helmet_27.png
+item_3408.png,3408,bonelord helmet,helmet,0,helmet_39.png
+item_29427.png,29427,dark whispers,helmet,180,helmet_41.png
+item_3369.png,3369,warrior helmet,helmet,0,helmet_25.png
+item_3391.png,3391,crusader helmet,helmet,0,helmet_36.png
+item_13995.png,13995,depth galea,helmet,150,helmet_28.png
+item_27647.png,27647,gnome helmet,helmet,200,helmet_30.png
+item_28714.png,28714,falcon circlet,helmet,300,helmet_32.png
+item_3392.png,3392,royal helmet,helmet,0,helmet_38.png
+item_3395.png,3395,ceremonial mask,helmet,0,helmet_35.png
+item_3400.png,3400,dragon scale helmet,helmet,0,helmet_42.png
+item_5741.png,5741,skull helmet,helmet,0,helmet_43.png
+item_10385.png,10385,Zaoan helmet,helmet,0,helmet_44.png
+item_11689.png,11689,elite draken helmet,helmet,100,helmet_46.png
+item_22062.png,22062,werewolf helmet,helmet,100,helmet_47.png
+item_7464.png,7464,mammoth fur shorts,leg,0,leg_02.png
+item_9014.png,9014,leaf legs,leg,0,leg_04.png
+item_3559.png,3559,leather legs,leg,0,leg_08.png
+item_3362.png,3362,studded legs,leg,0,leg_13.png
+item_3558.png,3558,chain legs,leg,0,leg_16.png
+item_3401.png,3401,elven legs,leg,0,leg_09.png
+item_8095.png,8095,ranger legs,leg,0,leg_14.png
+item_3372.png,3372,brass legs,leg,0,leg_21.png
+item_22087.png,22087,wereboar loincloth,leg,0,leg_18.png
+item_21168.png,21168,alloy legs,leg,60,leg_30.png
+item_3398.png,3398,dwarven legs,leg,0,leg_48.png
+item_3557.png,3557,plate legs,leg,0,leg_01.png
+item_14087.png,14087,grasshopper legs,leg,75,leg_03.png
+item_16106.png,16106,gill legs,leg,150,leg_05.png
+item_645.png,645,blue legs,leg,0,leg_12.png
+item_3371.png,3371,knight legs,leg,0,leg_06.png
+item_3382.png,3382,crown legs,leg,0,leg_24.png
+item_10387.png,10387,Zaoan legs,leg,0,leg_07.png
+item_19366.png,19366,icy culottes,leg,0,leg_39.png
+item_812.png,812,terra legs,leg,40,leg_19.png
+item_821.png,821,magma legs,leg,40,leg_17.png
+item_822.png,822,lightning legs,leg,40,leg_15.png
+item_823.png,823,glacier kilt,leg,40,leg_45.png
+item_8863.png,8863,yalahari leg piece,leg,80,leg_10.png
+item_13996.png,13996,depth ocrea,leg,130,leg_11.png
+item_16111.png,16111,prismatic legs,leg,150,leg_33.png
+item_13999.png,13999,ornate legs,leg,185,leg_20.png
+item_3364.png,3364,golden legs,leg,0,leg_34.png
+item_3389.png,3389,demon legs,leg,0,leg_26.png
+item_27649.png,27649,gnome legs,leg,200,leg_22.png
+item_3363.png,3363,dragon scale legs,leg,0,leg_23.png
+item_28720.png,28720,falcon greaves,leg,300,leg_25.png
+item_3551.png,3551,sandals,boot,0,boot_02.png
+item_19374.png,19374,vampire silk slippers,boot,0,boot_07.png
+item_3552.png,3552,leather boots,boot,0,boot_03.png
+item_3556.png,3556,crocodile boots,boot,0,boot_04.png
+item_10386.png,10386,Zaoan shoes,boot,0,boot_06.png
+item_21169.png,21169,metal spats,boot,50,boot_13.png
+item_3550.png,3550,patched boots,boot,0,boot_16.png
+item_7457.png,7457,fur boots,boot,0,boot_17.png
+item_813.png,813,terra boots,boot,35,boot_08.png
+item_818.png,818,magma boots,boot,35,boot_01.png
+item_819.png,819,glacier shoes,boot,35,boot_45.png
+item_820.png,820,lightning boots,boot,35,boot_09.png
+item_22086.png,22086,badger boots,boot,60,boot_18.png
+item_21981.png,21981,oriental shoes,boot,80,boot_46.png
+item_9018.png,9018,firewalker boots,boot,130,boot_29.png
+item_23476.png,23476,void boots,boot,150,boot_31.png
+item_3554.png,3554,steel boots,boot,0,boot_48.png
+item_10200.png,10200,crystal boots,boot,70,boot_12.png
+item_10201.png,10201,dragon scale boots,boot,70,boot_14.png
+item_10323.png,10323,guardian boots,boot,70,boot_22.png
+item_4033.png,4033,draken boots,boot,80,boot_05.png
+item_13997.png,13997,depth calcei,boot,150,boot_10.png
+item_16112.png,16112,prismatic boots,boot,150,boot_11.png
+item_3555.png,3555,golden boots,boot,0,boot_21.png
+item_20050.png,20050,strange good night songs,shield,0,shield_01.png
+item_20140.png,20140,eerie song book,shield,0,shield_02.png
+item_28494.png,28494,silver chimes,shield,0,shield_16.png
+item_3412.png,3412,wooden shield,shield,0,shield_03.png
+item_3426.png,3426,studded shield,shield,0,shield_06.png
+item_3411.png,3411,brass shield,shield,0,shield_10.png
+item_3410.png,3410,plate shield,shield,0,shield_07.png
+item_3429.png,3429,black shield,shield,0,shield_20.png
+item_3430.png,3430,copper shield,shield,0,shield_09.png
+item_3441.png,3441,bone shield,shield,0,shield_22.png
+item_3409.png,3409,steel shield,shield,0,shield_12.png
+item_3424.png,3424,ornamented shield,shield,0,shield_13.png
+item_3431.png,3431,viking shield,shield,0,shield_15.png
+item_3444.png,3444,sentinel shield,shield,0,shield_32.png
+item_3413.png,3413,battle shield,shield,0,shield_25.png
+item_3421.png,3421,dark shield,shield,0,shield_05.png
+item_3440.png,3440,scarab shield,shield,0,shield_04.png
+item_13998.png,13998,depth scutum,shield,120,shield_35.png
+item_3425.png,3425,dwarven shield,shield,0,shield_08.png
+item_3445.png,3445,salamander shield,shield,0,shield_14.png
+item_6131.png,6131,tortoise shield,shield,0,shield_11.png
+item_3427.png,3427,rose shield,shield,0,shield_17.png
+item_3432.png,3432,ancient shield,shield,0,shield_19.png
+item_3443.png,3443,tusk shield,shield,0,shield_18.png
+item_3418.png,3418,bonelord shield,shield,0,shield_28.png
+item_3435.png,3435,castle shield,shield,0,shield_24.png
+item_7460.png,7460,norse shield,shield,0,shield_21.png
+item_17810.png,17810,spike shield,shield,0,shield_23.png
+item_3433.png,3433,griffin shield,shield,0,shield_34.png
+item_3415.png,3415,guardian shield,shield,0,shield_30.png
+item_8077.png,8077,rainbow shield,shield,100,shield_29.png
+item_3416.png,3416,dragon shield,shield,0,shield_26.png
+item_19363.png,19363,runic ice shield,shield,0,shield_27.png
+item_21175.png,21175,mino shield,shield,0,shield_31.png
+item_3419.png,3419,crown shield,shield,0,shield_36.png
+item_3428.png,3428,tower shield,shield,0,shield_33.png
+item_21348.png,21348,scorcher,rod_wand,1,rod_wand_08.png
+item_21350.png,21350,chiller,rod_wand,1,rod_wand_10.png
+item_3066.png,3066,snakebite rod,rod_wand,6,rod_wand_02.png
+item_3074.png,3074,wand of vortex,rod_wand,6,rod_wand_06.png
+item_3070.png,3070,moonlight rod,rod_wand,13,rod_wand_16.png
+item_3075.png,3075,wand of dragonbreath,rod_wand,13,rod_wand_19.png
+item_3069.png,3069,necrotic rod,rod_wand,19,rod_wand_12.png
+item_3072.png,3072,wand of decay,rod_wand,19,rod_wand_28.png
+item_8083.png,8083,northwind rod,rod_wand,22,rod_wand_20.png
+item_8093.png,8093,wand of draconia,rod_wand,22,rod_wand_26.png
+item_3065.png,3065,terra rod,rod_wand,26,rod_wand_09.png
+item_3073.png,3073,wand of cosmic energy,rod_wand,26,rod_wand_07.png
+item_3067.png,3067,hailstorm rod,rod_wand,33,rod_wand_13.png
+item_3071.png,3071,wand of inferno,rod_wand,33,rod_wand_32.png
+item_8084.png,8084,springsprout rod,rod_wand,37,rod_wand_18.png
+item_8092.png,8092,wand of starstorm,rod_wand,37,rod_wand_03.png
+item_12603.png,12603,wand of dimensions,rod_wand,37,rod_wand_11.png
+item_12732.png,12732,shimmer rod,rod_wand,40,rod_wand_21.png
+item_12741.png,12741,shimmer wand,rod_wand,40,rod_wand_25.png
+item_25760.png,25760,wand of darkness,rod_wand,41,rod_wand_29.png
+item_8082.png,8082,underworld rod,rod_wand,42,rod_wand_39.png
+item_8094.png,8094,wand of voodoo,rod_wand,42,rod_wand_17.png
+item_16096.png,16096,wand of defiance,rod_wand,65,rod_wand_01.png
+item_16115.png,16115,wand of everblazing,rod_wand,65,rod_wand_36.png
+item_16117.png,16117,muck rod,rod_wand,65,rod_wand_31.png
+item_16118.png,16118,glacial rod,rod_wand,65,rod_wand_35.png
+item_3007.png,3007,crystal ring,ring,0,ring_amulet_26.png
+item_3048.png,3048,might ring,ring,0,ring_amulet_08.png
+item_3049.png,3049,stealth ring,ring,0,ring_amulet_06.png
+item_3050.png,3050,power ring,ring,0,ring_amulet_13.png
+item_3051.png,3051,energy ring,ring,0,ring_amulet_03.png
+item_3052.png,3052,life ring,ring,0,ring_amulet_05.png
+item_3053.png,3053,time ring,ring,0,ring_amulet_01.png
+item_3063.png,3063,gold ring,ring,0,ring_amulet_28.png
+item_3091.png,3091,sword ring,ring,0,ring_amulet_02.png
+item_3092.png,3092,axe ring,ring,0,ring_amulet_04.png
+item_3093.png,3093,club ring,ring,0,ring_amulet_07.png
+item_3097.png,3097,dwarven ring,ring,0,ring_amulet_14.png
+item_6299.png,6299,death ring,ring,0,ring_amulet_20.png
+item_16114.png,16114,prismatic ring,ring,120,ring_amulet_10.png
+item_3008.png,3008,crystal necklace,amulet,0,ring_amulet_21.png
+item_3009.png,3009,bronze necklace,amulet,0,ring_amulet_24.png
+item_3012.png,3012,wolf tooth chain,amulet,0,ring_amulet_35.png
+item_3013.png,3013,golden amulet,amulet,0,ring_amulet_38.png
+item_3014.png,3014,star amulet,amulet,0,ring_amulet_39.png
+item_3015.png,3015,silver necklace,amulet,0,ring_amulet_31.png
+item_3016.png,3016,ruby necklace,amulet,0,ring_amulet_22.png
+item_3018.png,3018,scarab amulet,amulet,0,ring_amulet_23.png
+item_3019.png,3019,demonbone amulet,amulet,0,ring_amulet_32.png
+item_3021.png,3021,sapphire amulet,amulet,0,ring_amulet_41.png
+item_3025.png,3025,ancient amulet,amulet,0,ring_amulet_43.png
+item_3045.png,3045,strange talisman,amulet,0,ring_amulet_45.png
+item_3054.png,3054,silver amulet,amulet,0,ring_amulet_46.png
+item_3055.png,3055,platinum amulet,amulet,0,ring_amulet_34.png
+item_3056.png,3056,bronze amulet,amulet,0,ring_amulet_37.png
+item_3081.png,3081,stone skin amulet,amulet,0,ring_amulet_29.png
+item_3082.png,3082,elven amulet,amulet,0,ring_amulet_47.png
+item_3083.png,3083,garlic necklace,amulet,0,ring_amulet_30.png
+item_3084.png,3084,protection amulet,amulet,0,ring_amulet_33.png
+item_3085.png,3085,dragon necklace,amulet,0,ring_amulet_36.png
+item_3102.png,3102,paw amulet,amulet,0,ring_amulet_40.png
+item_10457.png,10457,beetle necklace,amulet,0,ring_amulet_42.png
+item_10476.png,10476,lucky clover amulet,amulet,0,ring_amulet_44.png
+item_12542.png,12542,golden scorpion pendant,amulet,0,ring_amulet_48.png
+item_5875.png,5875,sniper gloves,glove,0,glove_13.png
+item_17853.png,17853,lost bracers,glove,0,glove_09.png
+item_32705.png,32705,pair of old bracers,glove,0,glove_07.png
+item_51479.png,51479,spiked bracers,glove,0,glove_47.png

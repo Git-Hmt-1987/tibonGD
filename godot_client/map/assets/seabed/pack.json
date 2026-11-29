@@ -1,0 +1,12 @@
+{
+ "name": "Seabed Objects (pixel art, đáy biển)",
+ "px_scale": 1,
+ "native_px": 64,
+ "note": "Tranh pixel/painted nét to, PNG đã cắt sát viền (Objects_separately_2, bản shadow1). Hiển thị 0.5x (px_scale 1: meta = kích thước PNG). Chỉ có vật thể, KHÔNG có ô nền: dùng với theme 'seabed' (nền cát/nước classic).",
+ "source": "png-seabed-objects-pixel-art.zip (người dùng cung cấp; tên tác giả/nguồn chưa rõ - zip không kèm license)",
+ "license": "CHƯA XÁC MINH: zip không có file điều khoản. Hỏi người dùng nguồn gốc trước khi phát hành.",
+ "themes": [
+  "seabed"
+ ],
+ "variants_not_imported": "shadow2, shadow3 (cùng sprite, khác sắc độ bóng) và bản canvas lớn Objects_separately/ - chưa dùng"
+}

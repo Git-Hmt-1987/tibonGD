@@ -1,0 +1,3446 @@
+{
+"classic/bush/bush_1": [
+64,
+64,
+29,
+60,
+0
+],
+"classic/bush/bush_2": [
+64,
+64,
+26,
+58,
+0
+],
+"classic/bush/bush_3": [
+64,
+64,
+34,
+56,
+0
+],
+"classic/bush/bush_4": [
+64,
+64,
+33,
+54,
+0
+],
+"classic/bush/bush_5": [
+64,
+64,
+25,
+62,
+0
+],
+"classic/bush/bush_6": [
+64,
+64,
+25,
+63,
+0
+],
+"classic/bush/bush_tall": [
+64,
+64,
+32,
+63,
+0
+],
+"classic/deco/beast_skull": [
+64,
+64,
+19,
+60,
+0
+],
+"classic/deco/bone_1": [
+64,
+64,
+32,
+56,
+0
+],
+"classic/deco/bone_2": [
+64,
+64,
+36,
+53,
+0
+],
+"classic/deco/bone_pile": [
+96,
+96,
+62,
+78,
+0
+],
+"classic/deco/cage": [
+96,
+96,
+45,
+95,
+0
+],
+"classic/deco/crab": [
+96,
+96,
+44,
+82,
+0
+],
+"classic/deco/driftwood": [
+128,
+128,
+90,
+109,
+0
+],
+"classic/deco/fish_bones": [
+128,
+128,
+43,
+114,
+0
+],
+"classic/deco/gallows": [
+96,
+96,
+35,
+79,
+0
+],
+"classic/deco/ribcage": [
+64,
+64,
+34,
+54,
+0
+],
+"classic/deco/shell_1": [
+64,
+64,
+30,
+49,
+0
+],
+"classic/deco/shell_2": [
+64,
+64,
+32,
+54,
+0
+],
+"classic/deco/shells": [
+64,
+64,
+39,
+53,
+0
+],
+"classic/deco/skeleton": [
+64,
+64,
+25,
+57,
+0
+],
+"classic/deco/skull": [
+64,
+64,
+30,
+55,
+0
+],
+"classic/deco/starfish": [
+64,
+64,
+35,
+54,
+0
+],
+"classic/ground/cave_floor_1": [
+64,
+64,
+32,
+63,
+6
+],
+"classic/ground/cave_floor_2": [
+64,
+64,
+31,
+63,
+6
+],
+"classic/ground/cave_floor_3": [
+64,
+64,
+32,
+63,
+7
+],
+"classic/ground/cave_floor_4": [
+64,
+64,
+32,
+63,
+7
+],
+"classic/ground/cave_floor_5": [
+64,
+64,
+32,
+63,
+7
+],
+"classic/ground/outdoor_1": [
+64,
+64,
+31,
+63,
+6
+],
+"classic/ground/outdoor_2": [
+64,
+64,
+31,
+63,
+6
+],
+"classic/ground/sand_1": [
+64,
+64,
+31,
+63,
+6
+],
+"classic/ground/sand_2": [
+64,
+64,
+32,
+63,
+6
+],
+"classic/plant/beach_grass_1": [
+64,
+64,
+37,
+52,
+0
+],
+"classic/plant/beach_grass_2": [
+64,
+64,
+16,
+56,
+0
+],
+"classic/plant/beach_grass_3": [
+64,
+64,
+33,
+58,
+0
+],
+"classic/plant/beach_grass_4": [
+64,
+64,
+29,
+53,
+0
+],
+"classic/plant/dry_shrub": [
+64,
+64,
+22,
+58,
+0
+],
+"classic/plant/flower_white": [
+64,
+64,
+34,
+55,
+0
+],
+"classic/plant/grass_tuft_1": [
+64,
+64,
+30,
+50,
+0
+],
+"classic/plant/grass_tuft_2": [
+64,
+64,
+31,
+52,
+0
+],
+"classic/plant/grass_tuft_3": [
+64,
+64,
+34,
+51,
+0
+],
+"classic/prop/barrel_1": [
+64,
+64,
+32,
+60,
+0
+],
+"classic/prop/barrel_2": [
+64,
+64,
+32,
+55,
+0
+],
+"classic/prop/campfire": [
+64,
+64,
+32,
+60,
+0
+],
+"classic/prop/crate_1": [
+64,
+64,
+31,
+61,
+0
+],
+"classic/prop/crate_2": [
+64,
+64,
+29,
+53,
+0
+],
+"classic/prop/crate_3": [
+64,
+64,
+31,
+63,
+0
+],
+"classic/prop/crate_stack": [
+64,
+64,
+30,
+63,
+0
+],
+"classic/prop/log": [
+96,
+96,
+20,
+87,
+0
+],
+"classic/prop/mine_cart": [
+64,
+64,
+22,
+61,
+0
+],
+"classic/prop/ore_rocks": [
+64,
+64,
+31,
+50,
+0
+],
+"classic/prop/ore_sack": [
+64,
+64,
+29,
+59,
+0
+],
+"classic/prop/pickaxe": [
+64,
+64,
+29,
+57,
+0
+],
+"classic/prop/post": [
+96,
+96,
+49,
+84,
+0
+],
+"classic/prop/skull_post": [
+64,
+64,
+26,
+53,
+0
+],
+"classic/prop/stump": [
+96,
+96,
+48,
+82,
+0
+],
+"classic/prop/torch": [
+64,
+64,
+32,
+63,
+0
+],
+"classic/rock/big_1": [
+96,
+96,
+45,
+90,
+0
+],
+"classic/rock/big_2": [
+96,
+96,
+47,
+89,
+0
+],
+"classic/rock/mid_1": [
+64,
+64,
+33,
+56,
+0
+],
+"classic/rock/mid_2": [
+64,
+64,
+32,
+57,
+0
+],
+"classic/rock/mid_3": [
+64,
+64,
+29,
+53,
+0
+],
+"classic/rock/mossy_big_1": [
+128,
+128,
+64,
+124,
+0
+],
+"classic/rock/mossy_big_2": [
+128,
+128,
+62,
+122,
+0
+],
+"classic/rock/mossy_big_3": [
+128,
+128,
+69,
+116,
+0
+],
+"classic/rock/mossy_mid_1": [
+96,
+96,
+41,
+87,
+0
+],
+"classic/rock/mossy_mid_2": [
+96,
+96,
+48,
+90,
+0
+],
+"classic/rock/mossy_small_1": [
+64,
+64,
+23,
+59,
+0
+],
+"classic/rock/mossy_small_2": [
+64,
+64,
+33,
+59,
+0
+],
+"classic/rock/mossy_small_3": [
+64,
+64,
+34,
+58,
+0
+],
+"classic/rock/small_1": [
+64,
+64,
+31,
+48,
+0
+],
+"classic/rock/small_2": [
+64,
+64,
+27,
+47,
+0
+],
+"classic/rock/small_3": [
+64,
+64,
+33,
+57,
+0
+],
+"classic/rock/small_4": [
+64,
+64,
+36,
+50,
+0
+],
+"classic/tree/dead_tree": [
+128,
+128,
+63,
+125,
+0
+],
+"classic/tree/oak_1": [
+128,
+128,
+56,
+127,
+0
+],
+"classic/tree/oak_2": [
+128,
+128,
+61,
+125,
+0
+],
+"classic/tree/oak_3": [
+96,
+96,
+45,
+93,
+0
+],
+"classic/tree/oak_4": [
+96,
+96,
+45,
+94,
+0
+],
+"classic/tree/oak_5": [
+96,
+96,
+48,
+93,
+0
+],
+"classic/tree/oak_6": [
+96,
+96,
+48,
+91,
+0
+],
+"classic/tree/oak_7": [
+96,
+96,
+46,
+88,
+0
+],
+"classic/tree/oak_8": [
+96,
+96,
+48,
+88,
+0
+],
+"classic/tree/palm_1": [
+96,
+96,
+65,
+95,
+0
+],
+"classic/tree/palm_2": [
+96,
+96,
+53,
+94,
+0
+],
+"classic/tree/pine_1": [
+128,
+128,
+62,
+127,
+0
+],
+"classic/tree/pine_2": [
+128,
+128,
+63,
+127,
+0
+],
+"classic/wall/desert": [
+64,
+64,
+32,
+63,
+0
+],
+"classic/wall/hell": [
+64,
+64,
+32,
+63,
+0
+],
+"classic/wall/mine": [
+64,
+64,
+32,
+63,
+0
+],
+"classic/wall/rubble": [
+64,
+64,
+25,
+63,
+12
+],
+"classic/wall/sky": [
+64,
+64,
+32,
+63,
+0
+],
+"classic/water/cave_water": [
+64,
+64,
+31,
+63,
+6
+],
+"classic/water/lava_1": [
+64,
+64,
+32,
+63,
+6
+],
+"classic/water/lava_2": [
+64,
+64,
+32,
+63,
+5
+],
+"classic/water/outdoor_water": [
+64,
+64,
+32,
+63,
+5
+],
+"pixelcrawler/atlas/blend_acid": [
+1024,
+2048,
+512,
+2046,
+0
+],
+"pixelcrawler/atlas/blend_cbonecobble": [
+1024,
+2048,
+512,
+2046,
+0
+],
+"pixelcrawler/atlas/blend_ccinder": [
+1024,
+2048,
+512,
+2046,
+0
+],
+"pixelcrawler/atlas/blend_ccrypt": [
+1024,
+2048,
+512,
+2046,
+0
+],
+"pixelcrawler/atlas/blend_cfleshpath": [
+1024,
+2048,
+512,
+2046,
+0
+],
+"pixelcrawler/atlas/blend_cfleshslab": [
+1024,
+2048,
+512,
+2046,
+0
+],
+"pixelcrawler/atlas/blend_cgravel": [
+1024,
+2048,
+512,
+2046,
+0
+],
+"pixelcrawler/atlas/blend_cobble": [
+1024,
+2048,
+512,
+2046,
+0
+],
+"pixelcrawler/atlas/blend_cslab": [
+1024,
+2048,
+512,
+2046,
+0
+],
+"pixelcrawler/atlas/blend_cstoneplaza": [
+1024,
+2048,
+512,
+2046,
+0
+],
+"pixelcrawler/atlas/blend_dirt": [
+1024,
+2048,
+512,
+2046,
+0
+],
+"pixelcrawler/atlas/blend_ink": [
+1024,
+2048,
+512,
+2046,
+0
+],
+"pixelcrawler/atlas/blend_lava": [
+1024,
+2048,
+512,
+2046,
+0
+],
+"pixelcrawler/atlas/blend_pit": [
+1024,
+2048,
+512,
+2046,
+0
+],
+"pixelcrawler/atlas/blend_rock_bone": [
+1024,
+2048,
+512,
+2046,
+0
+],
+"pixelcrawler/atlas/blend_rock_brown": [
+1024,
+2048,
+512,
+2046,
+0
+],
+"pixelcrawler/atlas/blend_rock_flesh": [
+1024,
+2048,
+512,
+2046,
+0
+],
+"pixelcrawler/atlas/blend_rock_obsidian": [
+1024,
+2048,
+512,
+2046,
+0
+],
+"pixelcrawler/atlas/blend_rock_slate": [
+1024,
+2048,
+512,
+2046,
+0
+],
+"pixelcrawler/atlas/blend_soil": [
+1024,
+2048,
+512,
+2046,
+0
+],
+"pixelcrawler/atlas/blend_stone": [
+1024,
+2048,
+512,
+2046,
+0
+],
+"pixelcrawler/atlas/blend_water": [
+1024,
+2048,
+512,
+2046,
+0
+],
+"pixelcrawler/atlas/cave_ash": [
+256,
+256,
+128,
+254,
+0
+],
+"pixelcrawler/atlas/cave_bone": [
+256,
+256,
+128,
+254,
+0
+],
+"pixelcrawler/atlas/cave_dirt": [
+256,
+256,
+128,
+254,
+0
+],
+"pixelcrawler/atlas/cave_flesh": [
+256,
+256,
+128,
+254,
+0
+],
+"pixelcrawler/atlas/cave_stone": [
+256,
+256,
+128,
+254,
+0
+],
+"pixelcrawler/atlas/floor": [
+256,
+512,
+128,
+510,
+0
+],
+"pixelcrawler/atlas/garden": [
+704,
+32,
+358,
+30,
+0
+],
+"pixelcrawler/atlas/grass": [
+256,
+256,
+128,
+254,
+0
+],
+"pixelcrawler/atlas/lava": [
+256,
+64,
+128,
+62,
+0
+],
+"pixelcrawler/atlas/rock_bone": [
+256,
+256,
+128,
+254,
+0
+],
+"pixelcrawler/atlas/rock_brown": [
+256,
+64,
+128,
+62,
+0
+],
+"pixelcrawler/atlas/rock_flesh": [
+256,
+256,
+128,
+254,
+0
+],
+"pixelcrawler/atlas/rock_obsidian": [
+256,
+64,
+128,
+62,
+0
+],
+"pixelcrawler/atlas/rock_slate": [
+256,
+64,
+128,
+62,
+0
+],
+"pixelcrawler/atlas/roof": [
+256,
+1280,
+128,
+1278,
+0
+],
+"pixelcrawler/atlas/water": [
+256,
+64,
+128,
+62,
+0
+],
+"pixelcrawler/bush/bush0a": [
+58,
+54,
+28,
+52,
+0
+],
+"pixelcrawler/bush/bush0g": [
+58,
+54,
+28,
+52,
+0
+],
+"pixelcrawler/bush/bush0r": [
+58,
+54,
+28,
+52,
+0
+],
+"pixelcrawler/bush/bush0y": [
+58,
+54,
+28,
+52,
+0
+],
+"pixelcrawler/bush/bush1a": [
+72,
+64,
+36,
+62,
+0
+],
+"pixelcrawler/bush/bush1g": [
+72,
+64,
+36,
+62,
+0
+],
+"pixelcrawler/bush/bush1r": [
+72,
+64,
+36,
+62,
+0
+],
+"pixelcrawler/bush/bush1y": [
+72,
+64,
+36,
+62,
+0
+],
+"pixelcrawler/bush/bush2a": [
+84,
+64,
+42,
+62,
+0
+],
+"pixelcrawler/bush/bush2g": [
+84,
+64,
+42,
+62,
+0
+],
+"pixelcrawler/bush/bush2r": [
+84,
+64,
+42,
+62,
+0
+],
+"pixelcrawler/bush/bush2y": [
+84,
+64,
+42,
+62,
+0
+],
+"pixelcrawler/bush/bush3a": [
+86,
+86,
+42,
+84,
+0
+],
+"pixelcrawler/bush/bush3g": [
+86,
+86,
+42,
+84,
+0
+],
+"pixelcrawler/bush/bush3r": [
+86,
+86,
+42,
+84,
+0
+],
+"pixelcrawler/bush/bush3y": [
+86,
+94,
+44,
+92,
+0
+],
+"pixelcrawler/bush/deadbush1": [
+68,
+62,
+36,
+60,
+0
+],
+"pixelcrawler/bush/deadbush2": [
+78,
+92,
+38,
+90,
+0
+],
+"pixelcrawler/deco/cl_bone10": [
+32,
+32,
+14,
+30,
+0
+],
+"pixelcrawler/deco/cl_bone11": [
+38,
+38,
+24,
+36,
+0
+],
+"pixelcrawler/deco/cl_bone2": [
+82,
+76,
+52,
+74,
+0
+],
+"pixelcrawler/deco/cl_bone3": [
+88,
+66,
+76,
+64,
+0
+],
+"pixelcrawler/deco/cl_bone4": [
+72,
+64,
+58,
+62,
+0
+],
+"pixelcrawler/deco/cl_eyeplant1": [
+102,
+112,
+64,
+110,
+0
+],
+"pixelcrawler/deco/cl_eyeplant2": [
+78,
+114,
+50,
+112,
+0
+],
+"pixelcrawler/deco/cl_eyeplant3": [
+62,
+80,
+36,
+78,
+0
+],
+"pixelcrawler/deco/cl_fetus1": [
+138,
+116,
+38,
+114,
+0
+],
+"pixelcrawler/deco/cl_fetus2": [
+84,
+84,
+32,
+82,
+0
+],
+"pixelcrawler/deco/cl_fetus3": [
+62,
+64,
+36,
+62,
+0
+],
+"pixelcrawler/deco/cl_jaws1": [
+218,
+254,
+102,
+252,
+0
+],
+"pixelcrawler/deco/cl_jaws2": [
+150,
+184,
+56,
+182,
+0
+],
+"pixelcrawler/deco/cl_jaws3": [
+102,
+148,
+26,
+146,
+0
+],
+"pixelcrawler/deco/cl_manyeyes1": [
+90,
+124,
+48,
+122,
+0
+],
+"pixelcrawler/deco/cl_manyeyes2": [
+64,
+112,
+16,
+110,
+0
+],
+"pixelcrawler/deco/cl_manyeyes3": [
+56,
+80,
+30,
+78,
+0
+],
+"pixelcrawler/deco/cl_meat1": [
+148,
+138,
+68,
+136,
+0
+],
+"pixelcrawler/deco/cl_meat2": [
+120,
+112,
+60,
+110,
+0
+],
+"pixelcrawler/deco/cl_meat3": [
+82,
+76,
+40,
+74,
+0
+],
+"pixelcrawler/deco/cl_pustule1": [
+78,
+68,
+34,
+66,
+0
+],
+"pixelcrawler/deco/cl_pustule2": [
+60,
+56,
+34,
+54,
+0
+],
+"pixelcrawler/deco/cl_pustule3": [
+38,
+36,
+16,
+34,
+0
+],
+"pixelcrawler/deco/cl_rock1": [
+150,
+142,
+74,
+140,
+0
+],
+"pixelcrawler/deco/cl_rock2": [
+102,
+118,
+62,
+116,
+0
+],
+"pixelcrawler/deco/cl_rock3": [
+76,
+78,
+30,
+76,
+0
+],
+"pixelcrawler/deco/cl_rock4": [
+58,
+58,
+22,
+56,
+0
+],
+"pixelcrawler/deco/cl_rockb2": [
+134,
+128,
+64,
+126,
+0
+],
+"pixelcrawler/deco/cl_rockb3": [
+106,
+112,
+70,
+110,
+0
+],
+"pixelcrawler/deco/cl_rockb4": [
+92,
+74,
+50,
+72,
+0
+],
+"pixelcrawler/deco/cl_rockeye1": [
+132,
+120,
+56,
+118,
+0
+],
+"pixelcrawler/deco/cl_rockeye2": [
+108,
+98,
+42,
+96,
+0
+],
+"pixelcrawler/deco/cl_rockeye3": [
+64,
+60,
+24,
+58,
+0
+],
+"pixelcrawler/deco/cl_rockeye4": [
+40,
+38,
+18,
+36,
+0
+],
+"pixelcrawler/deco/cl_ruin3": [
+128,
+110,
+50,
+108,
+0
+],
+"pixelcrawler/deco/cl_ruin4": [
+128,
+110,
+50,
+108,
+0
+],
+"pixelcrawler/deco/cl_ruin5": [
+102,
+96,
+68,
+94,
+0
+],
+"pixelcrawler/deco/cl_ruin6": [
+64,
+52,
+48,
+50,
+0
+],
+"pixelcrawler/deco/cl_spike2": [
+178,
+176,
+170,
+174,
+0
+],
+"pixelcrawler/deco/cl_spike3": [
+150,
+118,
+90,
+116,
+0
+],
+"pixelcrawler/deco/cl_spike4": [
+66,
+120,
+38,
+118,
+0
+],
+"pixelcrawler/deco/cl_tentacle1": [
+196,
+186,
+88,
+184,
+0
+],
+"pixelcrawler/deco/cl_tentacle2": [
+158,
+162,
+80,
+160,
+0
+],
+"pixelcrawler/deco/cl_tentacle3": [
+102,
+112,
+50,
+110,
+0
+],
+"pixelcrawler/deco/cl_tubular1": [
+54,
+68,
+28,
+66,
+0
+],
+"pixelcrawler/deco/cl_tubular2": [
+40,
+50,
+20,
+48,
+0
+],
+"pixelcrawler/deco/cl_tubular3": [
+34,
+40,
+16,
+38,
+0
+],
+"pixelcrawler/deco/cl_veins4": [
+232,
+140,
+44,
+138,
+0
+],
+"pixelcrawler/deco/crack1": [
+40,
+16,
+10,
+14,
+0
+],
+"pixelcrawler/deco/crack2": [
+40,
+12,
+20,
+10,
+0
+],
+"pixelcrawler/deco/crack3": [
+40,
+8,
+20,
+6,
+0
+],
+"pixelcrawler/deco/crys_b0": [
+24,
+50,
+10,
+48,
+0
+],
+"pixelcrawler/deco/crys_b1": [
+16,
+40,
+8,
+38,
+0
+],
+"pixelcrawler/deco/crys_b2": [
+20,
+38,
+8,
+36,
+0
+],
+"pixelcrawler/deco/crys_b3": [
+12,
+16,
+4,
+14,
+0
+],
+"pixelcrawler/deco/crys_g0": [
+24,
+50,
+10,
+48,
+0
+],
+"pixelcrawler/deco/crys_g1": [
+16,
+40,
+8,
+38,
+0
+],
+"pixelcrawler/deco/crys_g2": [
+20,
+38,
+8,
+36,
+0
+],
+"pixelcrawler/deco/crys_g3": [
+12,
+16,
+4,
+14,
+0
+],
+"pixelcrawler/deco/crys_p0": [
+24,
+50,
+10,
+48,
+0
+],
+"pixelcrawler/deco/crys_p1": [
+16,
+40,
+8,
+38,
+0
+],
+"pixelcrawler/deco/crys_p2": [
+20,
+38,
+8,
+36,
+0
+],
+"pixelcrawler/deco/crys_p3": [
+12,
+16,
+4,
+14,
+0
+],
+"pixelcrawler/deco/crys_r0": [
+24,
+50,
+10,
+48,
+0
+],
+"pixelcrawler/deco/crys_r1": [
+16,
+40,
+8,
+38,
+0
+],
+"pixelcrawler/deco/crys_r2": [
+20,
+38,
+8,
+36,
+0
+],
+"pixelcrawler/deco/crys_r3": [
+12,
+16,
+4,
+14,
+0
+],
+"pixelcrawler/deco/ember1": [
+6,
+2,
+2,
+0,
+0
+],
+"pixelcrawler/deco/ember2": [
+6,
+4,
+2,
+2,
+0
+],
+"pixelcrawler/deco/ember3": [
+6,
+6,
+2,
+4,
+0
+],
+"pixelcrawler/deco/fox1": [
+22,
+62,
+10,
+60,
+0
+],
+"pixelcrawler/deco/fox2": [
+18,
+54,
+8,
+52,
+0
+],
+"pixelcrawler/deco/fox3": [
+16,
+32,
+6,
+30,
+0
+],
+"pixelcrawler/deco/leaf1": [
+122,
+146,
+60,
+144,
+0
+],
+"pixelcrawler/deco/leaf2": [
+94,
+66,
+40,
+64,
+0
+],
+"pixelcrawler/deco/ud_arm1": [
+122,
+124,
+88,
+122,
+0
+],
+"pixelcrawler/deco/ud_arm2": [
+90,
+114,
+32,
+112,
+0
+],
+"pixelcrawler/deco/ud_arm3": [
+62,
+106,
+32,
+104,
+0
+],
+"pixelcrawler/deco/ud_arm4": [
+56,
+86,
+26,
+84,
+0
+],
+"pixelcrawler/deco/ud_bone1": [
+52,
+44,
+18,
+42,
+0
+],
+"pixelcrawler/deco/ud_bone15": [
+60,
+62,
+48,
+60,
+0
+],
+"pixelcrawler/deco/ud_bone16": [
+48,
+48,
+32,
+46,
+0
+],
+"pixelcrawler/deco/ud_bone17": [
+44,
+60,
+4,
+58,
+0
+],
+"pixelcrawler/deco/ud_bone18": [
+38,
+36,
+28,
+34,
+0
+],
+"pixelcrawler/deco/ud_bone3": [
+50,
+44,
+36,
+42,
+0
+],
+"pixelcrawler/deco/ud_bone4": [
+64,
+58,
+34,
+56,
+0
+],
+"pixelcrawler/deco/ud_bone5": [
+44,
+56,
+20,
+54,
+0
+],
+"pixelcrawler/deco/ud_bonebig12": [
+86,
+78,
+44,
+76,
+0
+],
+"pixelcrawler/deco/ud_bonebig14": [
+74,
+60,
+12,
+58,
+0
+],
+"pixelcrawler/deco/ud_bonebig6": [
+96,
+96,
+30,
+94,
+0
+],
+"pixelcrawler/deco/ud_bonebig9": [
+62,
+128,
+22,
+126,
+0
+],
+"pixelcrawler/deco/ud_broken1": [
+168,
+78,
+66,
+76,
+0
+],
+"pixelcrawler/deco/ud_broken2": [
+46,
+64,
+26,
+62,
+0
+],
+"pixelcrawler/deco/ud_broken3": [
+60,
+58,
+28,
+56,
+0
+],
+"pixelcrawler/deco/ud_broken4": [
+82,
+62,
+38,
+60,
+0
+],
+"pixelcrawler/deco/ud_broken5": [
+84,
+52,
+14,
+50,
+0
+],
+"pixelcrawler/deco/ud_crystal1": [
+92,
+100,
+38,
+98,
+0
+],
+"pixelcrawler/deco/ud_crystal2": [
+78,
+72,
+36,
+70,
+0
+],
+"pixelcrawler/deco/ud_crystal3": [
+54,
+50,
+26,
+48,
+0
+],
+"pixelcrawler/deco/ud_crystal4": [
+26,
+28,
+12,
+26,
+0
+],
+"pixelcrawler/deco/ud_grave1": [
+32,
+36,
+18,
+34,
+0
+],
+"pixelcrawler/deco/ud_grave11": [
+48,
+46,
+22,
+44,
+0
+],
+"pixelcrawler/deco/ud_grave14": [
+36,
+48,
+18,
+46,
+0
+],
+"pixelcrawler/deco/ud_grave17": [
+36,
+48,
+18,
+46,
+0
+],
+"pixelcrawler/deco/ud_grave3": [
+32,
+38,
+14,
+36,
+0
+],
+"pixelcrawler/deco/ud_grave5": [
+26,
+36,
+14,
+34,
+0
+],
+"pixelcrawler/deco/ud_grave8": [
+32,
+34,
+16,
+32,
+0
+],
+"pixelcrawler/deco/ud_plant1": [
+128,
+116,
+58,
+114,
+0
+],
+"pixelcrawler/deco/ud_plant2": [
+84,
+74,
+36,
+72,
+0
+],
+"pixelcrawler/deco/ud_plant3": [
+60,
+56,
+32,
+54,
+0
+],
+"pixelcrawler/deco/ud_plant4": [
+30,
+34,
+16,
+32,
+0
+],
+"pixelcrawler/deco/ud_plant5": [
+22,
+28,
+8,
+26,
+0
+],
+"pixelcrawler/deco/ud_rock1": [
+114,
+112,
+58,
+110,
+0
+],
+"pixelcrawler/deco/ud_rock2": [
+90,
+88,
+30,
+86,
+0
+],
+"pixelcrawler/deco/ud_rock3": [
+68,
+66,
+40,
+64,
+0
+],
+"pixelcrawler/deco/ud_rock4": [
+52,
+54,
+14,
+52,
+0
+],
+"pixelcrawler/deco/ud_rock5": [
+30,
+32,
+14,
+30,
+0
+],
+"pixelcrawler/deco/ud_ruin1": [
+160,
+190,
+74,
+188,
+0
+],
+"pixelcrawler/deco/ud_ruin2": [
+158,
+124,
+96,
+122,
+0
+],
+"pixelcrawler/deco/ud_ruin3": [
+110,
+108,
+58,
+106,
+0
+],
+"pixelcrawler/deco/ud_ruin4": [
+94,
+92,
+30,
+90,
+0
+],
+"pixelcrawler/deco/ud_ruin5": [
+58,
+44,
+32,
+42,
+0
+],
+"pixelcrawler/deco/ud_skulldoor": [
+62,
+94,
+30,
+92,
+0
+],
+"pixelcrawler/deco/ud_skulls": [
+142,
+102,
+56,
+100,
+0
+],
+"pixelcrawler/deco/ud_thorn1": [
+220,
+160,
+104,
+158,
+0
+],
+"pixelcrawler/deco/ud_thorn2": [
+188,
+106,
+132,
+104,
+0
+],
+"pixelcrawler/deco/ud_thorn3": [
+48,
+46,
+20,
+44,
+0
+],
+"pixelcrawler/deco/ud_thorn4": [
+116,
+92,
+72,
+90,
+0
+],
+"pixelcrawler/deco/ud_thorn5": [
+70,
+54,
+8,
+52,
+0
+],
+"pixelcrawler/deco/ud_thorn6": [
+26,
+38,
+12,
+36,
+0
+],
+"pixelcrawler/house/arch_open": [
+64,
+112,
+32,
+110,
+0
+],
+"pixelcrawler/house/back": [
+64,
+98,
+32,
+96,
+0
+],
+"pixelcrawler/house/back_cursed": [
+64,
+98,
+32,
+96,
+0
+],
+"pixelcrawler/house/back_dead": [
+64,
+98,
+32,
+96,
+0
+],
+"pixelcrawler/house/back_sand": [
+64,
+98,
+32,
+96,
+0
+],
+"pixelcrawler/house/back_sky": [
+64,
+98,
+32,
+96,
+0
+],
+"pixelcrawler/house/back_stone": [
+64,
+98,
+32,
+96,
+0
+],
+"pixelcrawler/house/beam_l": [
+14,
+64,
+6,
+62,
+0
+],
+"pixelcrawler/house/beam_l_cursed": [
+16,
+64,
+8,
+62,
+0
+],
+"pixelcrawler/house/beam_l_dead": [
+16,
+64,
+8,
+62,
+0
+],
+"pixelcrawler/house/beam_l_sand": [
+14,
+64,
+6,
+62,
+0
+],
+"pixelcrawler/house/beam_l_sky": [
+16,
+64,
+8,
+62,
+0
+],
+"pixelcrawler/house/beam_l_stone": [
+16,
+64,
+8,
+62,
+0
+],
+"pixelcrawler/house/beam_r": [
+14,
+64,
+6,
+62,
+0
+],
+"pixelcrawler/house/beam_r_cursed": [
+16,
+64,
+8,
+62,
+0
+],
+"pixelcrawler/house/beam_r_dead": [
+16,
+64,
+8,
+62,
+0
+],
+"pixelcrawler/house/beam_r_sand": [
+14,
+64,
+6,
+62,
+0
+],
+"pixelcrawler/house/beam_r_sky": [
+16,
+64,
+8,
+62,
+0
+],
+"pixelcrawler/house/beam_r_stone": [
+16,
+64,
+8,
+62,
+0
+],
+"pixelcrawler/house/bed_blue_d": [
+64,
+108,
+32,
+106,
+0
+],
+"pixelcrawler/house/bed_blue_l": [
+108,
+64,
+50,
+62,
+0
+],
+"pixelcrawler/house/bed_blue_r": [
+108,
+64,
+56,
+62,
+0
+],
+"pixelcrawler/house/bed_blue_u": [
+64,
+108,
+32,
+106,
+0
+],
+"pixelcrawler/house/bed_cream_d": [
+64,
+108,
+32,
+106,
+0
+],
+"pixelcrawler/house/bed_cream_l": [
+108,
+64,
+50,
+62,
+0
+],
+"pixelcrawler/house/bed_cream_r": [
+108,
+64,
+56,
+62,
+0
+],
+"pixelcrawler/house/bed_cream_u": [
+64,
+108,
+32,
+106,
+0
+],
+"pixelcrawler/house/bed_green_d": [
+64,
+108,
+32,
+106,
+0
+],
+"pixelcrawler/house/bed_green_l": [
+108,
+64,
+50,
+62,
+0
+],
+"pixelcrawler/house/bed_green_r": [
+108,
+64,
+56,
+62,
+0
+],
+"pixelcrawler/house/bed_green_u": [
+64,
+108,
+32,
+106,
+0
+],
+"pixelcrawler/house/bed_red_d": [
+64,
+108,
+32,
+106,
+0
+],
+"pixelcrawler/house/bed_red_l": [
+108,
+64,
+50,
+62,
+0
+],
+"pixelcrawler/house/bed_red_r": [
+108,
+64,
+56,
+62,
+0
+],
+"pixelcrawler/house/bed_red_u": [
+64,
+108,
+32,
+106,
+0
+],
+"pixelcrawler/house/cp_beige_b": [
+64,
+68,
+36,
+66,
+0
+],
+"pixelcrawler/house/cp_beige_d": [
+60,
+64,
+32,
+62,
+0
+],
+"pixelcrawler/house/cp_blue_b": [
+50,
+48,
+24,
+46,
+0
+],
+"pixelcrawler/house/cp_blue_c": [
+50,
+50,
+24,
+48,
+0
+],
+"pixelcrawler/house/cp_chimney": [
+64,
+92,
+32,
+90,
+0
+],
+"pixelcrawler/house/cp_door_arch": [
+64,
+64,
+32,
+62,
+0
+],
+"pixelcrawler/house/cp_doorway_open": [
+64,
+64,
+32,
+58,
+0
+],
+"pixelcrawler/house/cp_window_0": [
+48,
+64,
+18,
+44,
+0
+],
+"pixelcrawler/house/cp_window_1": [
+48,
+64,
+4,
+44,
+0
+],
+"pixelcrawler/house/door_arch": [
+40,
+80,
+20,
+78,
+0
+],
+"pixelcrawler/house/door_glass": [
+40,
+70,
+20,
+68,
+0
+],
+"pixelcrawler/house/door_plank": [
+40,
+72,
+20,
+70,
+0
+],
+"pixelcrawler/house/door_stud": [
+40,
+76,
+20,
+74,
+0
+],
+"pixelcrawler/house/front": [
+64,
+64,
+32,
+62,
+0
+],
+"pixelcrawler/house/front_cursed": [
+64,
+64,
+32,
+62,
+0
+],
+"pixelcrawler/house/front_dead": [
+64,
+64,
+32,
+62,
+0
+],
+"pixelcrawler/house/front_sand": [
+64,
+64,
+32,
+62,
+0
+],
+"pixelcrawler/house/front_sky": [
+64,
+64,
+32,
+62,
+0
+],
+"pixelcrawler/house/front_stone": [
+64,
+64,
+32,
+62,
+0
+],
+"pixelcrawler/house/g_roof": [
+256,
+256,
+128,
+254,
+0
+],
+"pixelcrawler/house/stone_tile": [
+32,
+64,
+16,
+62,
+0
+],
+"pixelcrawler/house/window": [
+48,
+50,
+24,
+48,
+0
+],
+"pixelcrawler/misc/cp_smoke_f0": [
+96,
+96,
+56,
+94,
+0
+],
+"pixelcrawler/misc/cp_smoke_f1": [
+96,
+96,
+56,
+94,
+0
+],
+"pixelcrawler/misc/cp_smoke_f2": [
+96,
+96,
+54,
+94,
+0
+],
+"pixelcrawler/misc/cp_smoke_f3": [
+96,
+96,
+54,
+94,
+0
+],
+"pixelcrawler/misc/cp_smoke_f4": [
+96,
+96,
+56,
+94,
+0
+],
+"pixelcrawler/misc/cp_smoke_f5": [
+96,
+96,
+56,
+94,
+0
+],
+"pixelcrawler/misc/shadow": [
+128,
+40,
+64,
+38,
+0
+],
+"pixelcrawler/plant/fl_b1": [
+14,
+12,
+6,
+10,
+0
+],
+"pixelcrawler/plant/fl_b2": [
+16,
+14,
+8,
+12,
+0
+],
+"pixelcrawler/plant/fl_o1": [
+14,
+12,
+6,
+10,
+0
+],
+"pixelcrawler/plant/fl_o2": [
+16,
+14,
+8,
+12,
+0
+],
+"pixelcrawler/plant/fl_w1": [
+14,
+12,
+6,
+10,
+0
+],
+"pixelcrawler/plant/fl_w2": [
+16,
+14,
+8,
+12,
+0
+],
+"pixelcrawler/plant/fl_y1": [
+14,
+12,
+6,
+10,
+0
+],
+"pixelcrawler/plant/fl_y2": [
+16,
+14,
+8,
+12,
+0
+],
+"pixelcrawler/plant/flower_o": [
+58,
+26,
+32,
+24,
+0
+],
+"pixelcrawler/plant/flower_pink": [
+86,
+54,
+8,
+52,
+0
+],
+"pixelcrawler/plant/flower_red1": [
+32,
+22,
+16,
+20,
+0
+],
+"pixelcrawler/plant/flower_y1": [
+20,
+18,
+8,
+16,
+0
+],
+"pixelcrawler/plant/grass_tall": [
+92,
+62,
+30,
+60,
+0
+],
+"pixelcrawler/plant/mush1": [
+10,
+14,
+4,
+12,
+0
+],
+"pixelcrawler/plant/mush2": [
+16,
+18,
+8,
+16,
+0
+],
+"pixelcrawler/plant/mush3": [
+28,
+28,
+12,
+26,
+0
+],
+"pixelcrawler/plant/mush_big": [
+64,
+82,
+28,
+80,
+0
+],
+"pixelcrawler/plant/mush_blue": [
+22,
+28,
+10,
+26,
+0
+],
+"pixelcrawler/plant/mush_c": [
+48,
+50,
+20,
+48,
+0
+],
+"pixelcrawler/plant/mush_red": [
+22,
+28,
+10,
+26,
+0
+],
+"pixelcrawler/plant/reed1": [
+126,
+52,
+64,
+50,
+0
+],
+"pixelcrawler/plant/reed2": [
+126,
+52,
+64,
+50,
+0
+],
+"pixelcrawler/plant/sprout1": [
+22,
+26,
+10,
+24,
+0
+],
+"pixelcrawler/plant/sprout2": [
+18,
+22,
+8,
+20,
+0
+],
+"pixelcrawler/plant/sprout3": [
+14,
+18,
+6,
+16,
+0
+],
+"pixelcrawler/plant/tuft1": [
+14,
+20,
+6,
+18,
+0
+],
+"pixelcrawler/plant/tuft2": [
+18,
+12,
+10,
+10,
+0
+],
+"pixelcrawler/plant/tuft3": [
+18,
+12,
+10,
+10,
+0
+],
+"pixelcrawler/plant/tuft4": [
+16,
+12,
+6,
+10,
+0
+],
+"pixelcrawler/plant/tuft5": [
+20,
+18,
+10,
+16,
+0
+],
+"pixelcrawler/plant/tuft_a": [
+24,
+16,
+10,
+14,
+0
+],
+"pixelcrawler/prop/barrel": [
+32,
+48,
+16,
+46,
+0
+],
+"pixelcrawler/prop/coal_heap": [
+72,
+44,
+16,
+42,
+0
+],
+"pixelcrawler/prop/crates": [
+50,
+74,
+32,
+72,
+0
+],
+"pixelcrawler/prop/fence_a": [
+90,
+178,
+16,
+176,
+0
+],
+"pixelcrawler/prop/fence_b": [
+90,
+140,
+36,
+138,
+0
+],
+"pixelcrawler/prop/log": [
+72,
+44,
+14,
+42,
+0
+],
+"pixelcrawler/prop/logs": [
+24,
+22,
+10,
+20,
+0
+],
+"pixelcrawler/prop/mine_beam": [
+64,
+12,
+32,
+10,
+0
+],
+"pixelcrawler/prop/mine_post": [
+12,
+64,
+4,
+62,
+0
+],
+"pixelcrawler/prop/scarecrow": [
+104,
+112,
+50,
+110,
+0
+],
+"pixelcrawler/prop/stump1": [
+122,
+84,
+54,
+82,
+0
+],
+"pixelcrawler/prop/stump2": [
+122,
+84,
+54,
+82,
+0
+],
+"pixelcrawler/prop/stump3": [
+56,
+46,
+30,
+44,
+0
+],
+"pixelcrawler/prop/stump_big": [
+74,
+56,
+40,
+54,
+0
+],
+"pixelcrawler/prop/stump_s": [
+58,
+44,
+28,
+42,
+0
+],
+"pixelcrawler/prop/stump_t": [
+58,
+56,
+32,
+54,
+0
+],
+"pixelcrawler/prop/well": [
+70,
+82,
+28,
+80,
+0
+],
+"pixelcrawler/prop/woodpile": [
+44,
+26,
+16,
+24,
+0
+],
+"pixelcrawler/rock/obs_flat": [
+62,
+28,
+34,
+26,
+0
+],
+"pixelcrawler/rock/obs_pebble1": [
+30,
+20,
+14,
+18,
+0
+],
+"pixelcrawler/rock/obs_pebble2": [
+30,
+20,
+14,
+18,
+0
+],
+"pixelcrawler/rock/obs_pebble3": [
+30,
+20,
+14,
+18,
+0
+],
+"pixelcrawler/rock/obs_round": [
+52,
+54,
+24,
+52,
+0
+],
+"pixelcrawler/rock/obs_tall": [
+56,
+86,
+26,
+84,
+0
+],
+"pixelcrawler/rock/pebble1": [
+30,
+20,
+14,
+18,
+0
+],
+"pixelcrawler/rock/pebble2": [
+30,
+20,
+14,
+18,
+0
+],
+"pixelcrawler/rock/pebble3": [
+30,
+20,
+14,
+18,
+0
+],
+"pixelcrawler/rock/rock_b_flat": [
+62,
+28,
+34,
+26,
+0
+],
+"pixelcrawler/rock/rock_b_round": [
+52,
+54,
+24,
+52,
+0
+],
+"pixelcrawler/rock/rock_b_tall": [
+56,
+86,
+26,
+84,
+0
+],
+"pixelcrawler/rock/rock_d_flat": [
+62,
+28,
+34,
+26,
+0
+],
+"pixelcrawler/rock/rock_d_round": [
+52,
+54,
+24,
+52,
+0
+],
+"pixelcrawler/rock/rock_d_tall": [
+56,
+86,
+26,
+84,
+0
+],
+"pixelcrawler/rock/rock_g_flat": [
+62,
+28,
+34,
+26,
+0
+],
+"pixelcrawler/rock/rock_g_round": [
+52,
+54,
+24,
+52,
+0
+],
+"pixelcrawler/rock/rock_g_tall": [
+56,
+86,
+26,
+84,
+0
+],
+"pixelcrawler/tree/apple_big": [
+102,
+128,
+50,
+126,
+0
+],
+"pixelcrawler/tree/apple_small": [
+60,
+80,
+28,
+78,
+0
+],
+"pixelcrawler/tree/con_g3": [
+74,
+152,
+40,
+150,
+0
+],
+"pixelcrawler/tree/con_g3b": [
+74,
+152,
+40,
+150,
+0
+],
+"pixelcrawler/tree/con_g4": [
+108,
+206,
+56,
+204,
+0
+],
+"pixelcrawler/tree/con_g4b": [
+108,
+206,
+56,
+204,
+0
+],
+"pixelcrawler/tree/con_g5": [
+184,
+314,
+90,
+312,
+0
+],
+"pixelcrawler/tree/con_g5b": [
+184,
+314,
+90,
+312,
+0
+],
+"pixelcrawler/tree/con_t3": [
+74,
+152,
+40,
+150,
+0
+],
+"pixelcrawler/tree/con_t3b": [
+74,
+152,
+40,
+150,
+0
+],
+"pixelcrawler/tree/con_t4": [
+108,
+206,
+56,
+204,
+0
+],
+"pixelcrawler/tree/con_t4b": [
+108,
+206,
+56,
+204,
+0
+],
+"pixelcrawler/tree/con_t5": [
+184,
+314,
+90,
+312,
+0
+],
+"pixelcrawler/tree/con_t5b": [
+184,
+314,
+90,
+312,
+0
+],
+"pixelcrawler/tree/oak_a4": [
+146,
+252,
+72,
+250,
+0
+],
+"pixelcrawler/tree/oak_a5": [
+212,
+322,
+98,
+320,
+0
+],
+"pixelcrawler/tree/oak_g4": [
+146,
+252,
+72,
+250,
+0
+],
+"pixelcrawler/tree/oak_g5": [
+212,
+318,
+98,
+316,
+0
+],
+"pixelcrawler/tree/oak_o4": [
+146,
+252,
+72,
+250,
+0
+],
+"pixelcrawler/tree/oak_o5": [
+212,
+322,
+98,
+320,
+0
+],
+"pixelcrawler/tree/oak_y4": [
+146,
+252,
+72,
+250,
+0
+],
+"pixelcrawler/tree/oak_y5": [
+212,
+318,
+98,
+316,
+0
+],
+"pixelcrawler/tree/oakdead4": [
+138,
+252,
+66,
+250,
+0
+],
+"pixelcrawler/tree/oakdead5": [
+200,
+316,
+98,
+314,
+0
+],
+"pixelcrawler/tree/pine_b3": [
+126,
+286,
+62,
+284,
+0
+],
+"pixelcrawler/tree/pine_b4": [
+190,
+416,
+94,
+414,
+0
+],
+"pixelcrawler/tree/pine_g3": [
+126,
+286,
+62,
+284,
+0
+],
+"pixelcrawler/tree/pine_g4": [
+190,
+416,
+94,
+414,
+0
+],
+"pixelcrawler/tree/pine_r3": [
+126,
+286,
+62,
+284,
+0
+],
+"pixelcrawler/tree/pine_r4": [
+194,
+416,
+96,
+414,
+0
+],
+"pixelcrawler/tree/pine_y3": [
+126,
+286,
+62,
+284,
+0
+],
+"pixelcrawler/tree/pine_y4": [
+194,
+416,
+96,
+414,
+0
+],
+"pixelcrawler/tree/pinedead": [
+130,
+388,
+74,
+386,
+0
+],
+"pixelcrawler/tree/ud_deadtree1": [
+126,
+178,
+78,
+176,
+0
+],
+"pixelcrawler/tree/ud_deadtree2": [
+118,
+138,
+42,
+136,
+0
+],
+"pixelcrawler/tree/ud_deadtree3": [
+92,
+90,
+54,
+88,
+0
+],
+"pixelcrawler/tree/ud_tree1": [
+118,
+148,
+54,
+146,
+0
+],
+"pixelcrawler/tree/ud_tree2": [
+98,
+126,
+44,
+124,
+0
+],
+"pixelcrawler/tree/ud_tree3": [
+64,
+82,
+30,
+80,
+0
+],
+"seabed/deco/bones_fish": [
+89,
+47,
+44,
+46,
+0
+],
+"seabed/deco/bones_sea_dragon": [
+191,
+148,
+95,
+147,
+0
+],
+"seabed/deco/crab_giant": [
+137,
+104,
+68,
+103,
+0
+],
+"seabed/deco/sea_insect": [
+58,
+38,
+29,
+37,
+0
+],
+"seabed/deco/shell_conch_1": [
+68,
+38,
+34,
+37,
+0
+],
+"seabed/deco/shell_conch_2": [
+54,
+26,
+27,
+25,
+0
+],
+"seabed/deco/shell_cowrie_1": [
+33,
+32,
+16,
+31,
+0
+],
+"seabed/deco/shell_cowrie_2": [
+29,
+25,
+14,
+24,
+0
+],
+"seabed/deco/shell_pearl_1": [
+31,
+37,
+15,
+36,
+0
+],
+"seabed/deco/shell_pearl_2": [
+29,
+22,
+14,
+21,
+0
+],
+"seabed/deco/starfish_1": [
+46,
+42,
+23,
+41,
+0
+],
+"seabed/deco/starfish_2": [
+33,
+28,
+16,
+27,
+0
+],
+"seabed/deco/turtle_shell": [
+45,
+54,
+22,
+53,
+0
+],
+"seabed/deco/urchin_1": [
+74,
+77,
+37,
+76,
+0
+],
+"seabed/deco/urchin_2": [
+49,
+49,
+24,
+48,
+0
+],
+"seabed/plant/coral_beige_1": [
+66,
+62,
+33,
+61,
+0
+],
+"seabed/plant/coral_beige_2": [
+45,
+43,
+22,
+42,
+0
+],
+"seabed/plant/coral_blue_1": [
+30,
+38,
+15,
+37,
+0
+],
+"seabed/plant/coral_blue_2": [
+18,
+27,
+9,
+26,
+0
+],
+"seabed/plant/coral_blue_3": [
+14,
+18,
+7,
+17,
+0
+],
+"seabed/plant/coral_bluebeige_1": [
+36,
+29,
+18,
+28,
+0
+],
+"seabed/plant/coral_bluebeige_2": [
+30,
+23,
+15,
+22,
+0
+],
+"seabed/plant/coral_bluebeige_3": [
+19,
+17,
+9,
+16,
+0
+],
+"seabed/plant/coral_grayred_1": [
+47,
+40,
+23,
+39,
+0
+],
+"seabed/plant/coral_grayred_2": [
+39,
+34,
+19,
+33,
+0
+],
+"seabed/plant/coral_grayred_3": [
+29,
+25,
+14,
+24,
+0
+],
+"seabed/plant/coral_violet_1": [
+71,
+68,
+35,
+67,
+0
+],
+"seabed/plant/coral_violet_2": [
+58,
+55,
+29,
+54,
+0
+],
+"seabed/plant/coral_violet_3": [
+35,
+43,
+17,
+42,
+0
+],
+"seabed/prop/anchor": [
+56,
+48,
+28,
+47,
+0
+],
+"seabed/prop/mermaid_house": [
+88,
+79,
+44,
+78,
+0
+],
+"seabed/prop/ship_wheel": [
+39,
+34,
+19,
+33,
+0
+],
+"seabed/prop/statue_mermaid": [
+62,
+134,
+31,
+133,
+0
+],
+"seabed/prop/statue_trident": [
+81,
+174,
+40,
+173,
+0
+],
+"seabed/prop/wreck_boat": [
+76,
+37,
+38,
+36,
+0
+],
+"seabed/prop/wreck_ship_big": [
+169,
+74,
+84,
+73,
+0
+],
+"seabed/rock/reef_1": [
+99,
+94,
+49,
+93,
+0
+],
+"seabed/rock/reef_2": [
+102,
+84,
+51,
+83,
+0
+],
+"seabed/rock/reef_3": [
+67,
+85,
+33,
+84,
+0
+],
+"seabed/rock/reef_4": [
+45,
+57,
+22,
+56,
+0
+]
+}

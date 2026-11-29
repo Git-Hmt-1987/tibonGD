@@ -1,0 +1,24 @@
+--- Main.orig.gd	2026-11-20 09:21:13.670341400 +0700
++++ tp7/Main.gd	2026-11-20 09:21:13.685251272 +0700
+@@ -110,6 +110,7 @@
+ 	ui.add_child(friends_panel)
+ 	friends_panel.build()
+ 	friends_panel.request.connect(func(m): _send(m))
++	ui.friends_pressed.connect(func(): friends_panel.toggle())   # ô J trong ActionDock (trước đây thiếu nối -> bấm icon không mở panel)
+ 	bestiary_panel = BestiaryPanel.new()
+ 	ui.add_child(bestiary_panel)
+ 	bestiary_panel.build()
+@@ -693,6 +694,13 @@
+ 			world.my_name = my_name
+ 			world.update_houses(msg.get("houses", []))   # mua/trả nhà xong: bảng hiệu + cửa trên map đổi theo
+ 			house_panel.show_panel(msg)
++		"guide_pub":   # NPC hướng dẫn (server npc type "guide"): bảng hướng dẫn thao tác cơ bản, dùng khung HelpPopup chung
++			market_panel.hide_silent()
++			pointshop_panel.hide_silent()
++			npc_panel.hide_shop()
++			depot_panel.hide_panel()
++			house_panel.hide_panel()
++			HelpPopup.open(npc_panel, GuideText.TITLE, GuideText.BB)
+ 		"friends":
+ 			friends_panel.set_friends(msg)
+ 		"friend":

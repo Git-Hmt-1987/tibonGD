@@ -1,0 +1,169 @@
+# spell_vfx.tsv: mỗi dòng 1 spell. CHỈ SỬA cột vfx_id (cột 8). Để trống = dùng hiệu ứng mặc định theo element / hằng server (xem cột ghi_chú).
+# Chỉ spell 'tấn công đơn / vùng / chuỗi' mới có VFX; hồi máu, buff, party, tạo rune không dùng cột này. Danh sách id hợp lệ + cách chọn: VFX_GUIDE.md
+# cast_ms chỉ để xem: thời gian cast thật chỉnh trong tibia_py/spell_data/cast_times.json. Lưu file dạng Tab-separated (.tsv), mã hóa UTF-8.
+id	tên	vocation	element	loại	số_ô	cast_ms	vfx_id	ghi_chú
+brutal	Brutal Strike	Knight	physical	tấn công đơn			mv_dash_strike	ani=WEAPONTYPE; me=HITAREA; mặc định hiện tại: slash
+whirl	Whirlwind Throw	Knight	physical	tấn công đơn			ml_thrust	ani=WEAPONTYPE; me=HITAREA; mặc định hiện tại: slash
+ground	Groundshaker	Knight	physical	tấn công vùng	37	1000	mv_ground_pound	me=GROUNDSHAKER; mặc định hiện tại: physical
+berserk	Berserk	Knight	physical	tấn công vùng	9		mv_ground_pound	me=HITAREA; mặc định hiện tại: physical
+inflict_wound	Inflict Wound	Knight	physical	tấn công đơn			mv_dash_strike	ani=WEAPONTYPE; me=DRAWBLOOD; mặc định hiện tại: slash
+front_sweep	Front Sweep	Knight	physical	tấn công vùng	3		ml_scythe_reap	me=HITAREA; mặc định hiện tại: physical
+fierce	Fierce Berserk	Knight	physical	tấn công vùng	9		mv_ground_pound	me=HITAREA; mặc định hiện tại: physical
+annihi	Annihilation	Knight	physical	tấn công đơn			mv_dash_strike	ani=WEAPONTYPE; me=HITAREA; mặc định hiện tại: slash
+executioners_throw	Executioner's Throw	Knight	physical	tấn công đơn			ml_thrust	ani=WEAPONTYPE; mặc định hiện tại: slash
+bruise_bane	Bruise Bane	Knight	healing	hồi máu			ho_blessing	me=MAGIC_BLUE
+wound	Wound Cleansing	Knight	healing	hồi máu			ho_blessing	me=MAGIC_BLUE
+intense_wound_cleansing	Intense Wound Cleansing	Knight	healing	hồi máu			ho_blessing	me=MAGIC_BLUE
+fair_wound_cleansing	Fair Wound Cleansing	Knight	healing	hồi máu			ho_blessing	me=MAGIC_BLUE
+charge	Charge	Knight	-	hỗ trợ/buff			ho_feather_burst	me=MAGIC_GREEN
+protector	Protector	Knight	-	hỗ trợ/buff			ho_feather_burst	me=MAGIC_GREEN
+blood_rage	Blood Rage	Knight	-	hỗ trợ/buff			ho_feather_burst	me=MAGIC_GREEN
+chivalrous_challenge	Chivalrous Challenge	Knight	-	hỗ trợ/buff				
+train_party	Train Party	Knight	-	party			ho_feather_burst	
+buzz	Buzz	Sorcerer	energy	tấn công đơn			ar_arcane_missiles	ani=ENERGY; me=ENERGYAREA; mặc định hiện tại: energy
+scorch	Scorch	Sorcerer	fire	tấn công vùng	12			me=HITBYFIRE; mặc định hiện tại: fire
+apprentices_strike	Apprentice's Strike	Sorcerer/Druid	fire	tấn công đơn			fi_fire_tornado	ani=FIRE; me=FIREATTACK; mặc định hiện tại: fire
+energy	Energy Strike	Sorcerer/Druid	energy	tấn công đơn			ar_arcane_missiles	ani=ENERGY; me=ENERGYAREA; mặc định hiện tại: energy
+terra	Terra Strike	Sorcerer/Druid	earth	tấn công đơn			na_leaf_storm	ani=SMALLEARTH; me=CARNIPHILA; mặc định hiện tại: earth
+flame	Flame Strike	Sorcerer/Druid	fire	tấn công đơn			fi_fire_tornado	ani=FIRE; me=FIREATTACK; mặc định hiện tại: fire
+ice	Ice Strike	Sorcerer/Druid	ice	tấn công đơn			ic_ice_lance	ani=SMALLICE; me=ICEATTACK; mặc định hiện tại: ice
+death_strike	Death Strike	Sorcerer	death	tấn công đơn			de_fireball	ani=DEATH; me=MORTAREA; mặc định hiện tại: death
+fire_wave	Fire Wave	Sorcerer	fire	tấn công vùng	12		fi_fire_tornado	me=HITBYFIRE; mặc định hiện tại: fire
+energy_beam	Energy Beam	Sorcerer	energy	tấn công vùng	5			me=ENERGYHIT; mặc định hiện tại: energy
+ignite	Ignite	Sorcerer	fire	tấn công đơn			fi_fire_tornado	ani=FIRE; mặc định hiện tại: fire
+great_energy_beam	Great Energy Beam	Sorcerer	energy	tấn công vùng	8			me=ENERGYAREA; mặc định hiện tại: energy
+electrify	Electrify	Sorcerer	energy	tấn công đơn			ar_arcane_missiles	ani=ENERGY; me=ENERGYAREA; mặc định hiện tại: energy
+energy_wave	Energy Wave	Sorcerer	energy	tấn công vùng	11			ani=ENERGY; me=ENERGYAREA; mặc định hiện tại: energy
+great_fire_wave	Great Fire Wave	Sorcerer	fire	tấn công vùng	17		fi_fire_tornado	me=HITBYFIRE; mặc định hiện tại: fire
+lightning	Lightning	Sorcerer	energy	tấn công đơn			mv_lightning_call	ani=ENERGY; me=ENERGYAREA; mặc định hiện tại: energy
+rage_of_the_skies	Rage of the Skies	Sorcerer	energy	tấn công vùng	85	2000	ar_star_fall	me=BIGCLOUDS; mặc định hiện tại: death
+hells_core	Hell's Core	Sorcerer	fire	tấn công vùng	61	2000	fi_meteor	me=FIREAREA; mặc định hiện tại: fire
+sflame	Strong Flame Strike	Sorcerer	fire	tấn công đơn			fi_fire_tornado	ani=FIRE; me=FIREATTACK; mặc định hiện tại: fire
+curse	Curse	Sorcerer	death	tấn công đơn			sh_necro_skulls	ani=DEATH; me=SMALLCLOUDS; mặc định hiện tại: death
+strong_energy_strike	Strong Energy Strike	Sorcerer	energy	tấn công đơn			mv_lightning_call	ani=ENERGY; me=ENERGYAREA; mặc định hiện tại: energy
+ultimate_flame_strike	Ultimate Flame Strike	Sorcerer	fire	tấn công đơn			fi_fire_tornado	ani=FIRE; me=FIREATTACK; mặc định hiện tại: fire
+ultimate_energy_strike	Ultimate Energy Strike	Sorcerer	energy	tấn công đơn			mv_lightning_call	ani=ENERGY; me=ENERGYAREA; mặc định hiện tại: energy
+magic_patch	Magic Patch	Sorcerer/Druid/Paladin/Monk	healing	hồi máu			ho_blessing	me=MAGIC_BLUE
+lightheal	Light Healing	Sorcerer/Druid/Paladin/Monk	healing	hồi máu			ho_blessing	me=MAGIC_BLUE
+cure_poison	Cure Poison	Sorcerer/Druid/Paladin/Knight/Monk	-	hồi máu			ho_feather_burst	me=MAGIC_BLUE
+intense_healing	Intense Healing	Sorcerer/Druid/Paladin/Monk	healing	hồi máu			ho_blessing	me=MAGIC_BLUE
+ultimate_healing	Ultimate Healing	Sorcerer/Druid	healing	hồi máu			ho_blessing	me=MAGIC_BLUE
+restoration	Restoration	Sorcerer/Druid	healing	hồi máu			ho_blessing	me=MAGIC_BLUE
+light	Light	Sorcerer/Druid/Paladin/Knight/Monk	-	hỗ trợ/buff			ho_feather_burst	me=MAGIC_BLUE
+great_light	Great Light	Sorcerer/Druid/Paladin/Knight/Monk	-	hỗ trợ/buff			ho_feather_burst	me=MAGIC_BLUE
+cancel_magic_shield	Cancel Magic Shield	Sorcerer/Druid	-	hỗ trợ/buff			ho_feather_burst	me=MAGIC_BLUE
+haste	Haste	Sorcerer/Druid/Paladin/Knight/Monk	-	hỗ trợ/buff			ho_feather_burst	me=MAGIC_GREEN
+magic_shield	Magic Shield	Sorcerer/Druid	-	hỗ trợ/buff			ho_feather_burst	me=MAGIC_BLUE
+strong_haste	Strong Haste	Sorcerer/Druid/Monk	-	hỗ trợ/buff			ho_feather_burst	me=MAGIC_GREEN
+ultimate_light	Ultimate Light	Sorcerer/Druid	-	hỗ trợ/buff			ho_feather_burst	me=MAGIC_BLUE
+invisible	Invisibility	Sorcerer/Druid	-	hỗ trợ/buff			ho_feather_burst	me=MAGIC_BLUE
+expose_weakness	Expose Weakness	Sorcerer	-	hỗ trợ/buff			sh_shadow_tendrils	me=MORTAREA
+sap_strength	Sap Strength	Sorcerer	-	hỗ trợ/buff			sh_shadow_tendrils	
+enchant_party	Enchant Party	Sorcerer	-	party			ho_feather_burst	
+light_stone_shower_rune	Light Stone Shower Rune	Sorcerer/Druid	-	tạo rune/đồ			ho_feather_burst	
+lightest_missile_rune	Lightest Missile Rune	Sorcerer/Druid	-	tạo rune/đồ			ho_feather_burst	
+poison_field_rune	Poison Field Rune	Sorcerer/Druid	-	tạo rune/đồ			ho_feather_burst	
+fire_field_rune	Fire Field Rune	Sorcerer/Druid	-	tạo rune/đồ			ho_feather_burst	
+light_magic_missile_rune	Light Magic Missile Rune	Sorcerer/Druid	-	tạo rune/đồ			ho_feather_burst	
+destroy_field_rune	Destroy Field Rune	Sorcerer/Druid/Paladin	-	tạo rune/đồ			ho_feather_burst	
+energy_field_rune	Energy Field Rune	Sorcerer/Druid	-	tạo rune/đồ			ho_feather_burst	
+blank_rune	Blank Rune	Sorcerer/Druid/Paladin	-	tạo rune/đồ			ho_feather_burst	
+disintegrate_rune	Disintegrate Rune	Sorcerer/Druid/Paladin	-	tạo rune/đồ			ho_feather_burst	
+stalagmite_rune	Stalagmite Rune	Sorcerer/Druid	-	tạo rune/đồ			ho_feather_burst	
+heavy_magic_missile_rune	Heavy Magic Missile Rune	Sorcerer/Druid	-	tạo rune/đồ			ho_feather_burst	
+animate_dead_rune	Animate Dead Rune	Sorcerer/Druid	-	tạo rune/đồ			ho_feather_burst	
+fire_bomb_rune	Fire Bomb Rune	Sorcerer/Druid	-	tạo rune/đồ			ho_feather_burst	
+fireball_rune	Fireball Rune	Sorcerer	-	tạo rune/đồ			ho_feather_burst	
+soulfire_rune	Soulfire Rune	Sorcerer/Druid	-	tạo rune/đồ			ho_feather_burst	
+thunderstorm_rune	Thunderstorm Rune	Sorcerer	-	tạo rune/đồ			ho_feather_burst	
+poison_wall_rune	Poison Wall Rune	Sorcerer/Druid	-	tạo rune/đồ			ho_feather_burst	
+great_fireball_rune	Great Fireball Rune	Sorcerer	-	tạo rune/đồ			ho_feather_burst	
+explosion_rune	Explosion Rune	Sorcerer/Druid	-	tạo rune/đồ			ho_feather_burst	
+magic_wall_rune	Magic Wall Rune	Sorcerer	-	tạo rune/đồ			ho_feather_burst	
+fire_wall_rune	Fire Wall Rune	Sorcerer/Druid	-	tạo rune/đồ			ho_feather_burst	
+energy_bomb_rune	Energy Bomb Rune	Sorcerer	-	tạo rune/đồ			ho_feather_burst	
+conjure_wand_of_darkness	Conjure Wand of Darkness	Sorcerer	-	tạo rune/đồ			ho_feather_burst	
+energy_wall_rune	Energy Wall Rune	Sorcerer/Druid	-	tạo rune/đồ			ho_feather_burst	
+sudden_death_rune	Sudden Death Rune	Sorcerer	-	tạo rune/đồ			ho_feather_burst	
+chill_out	Chill Out	Druid	ice	tấn công vùng	12		ic_ice_spikes	me=ICEAREA; mặc định hiện tại: ice
+mud_attack	Mud Attack	Druid	earth	tấn công đơn				ani=SMALLEARTH; me=CARNIPHILA; mặc định hiện tại: earth
+physical_strike	Physical Strike	Druid	physical	tấn công đơn				ani=EXPLOSION; me=EXPLOSIONAREA; mặc định hiện tại: fire
+ice_wave	Ice Wave	Druid	ice	tấn công vùng	12		ic_ice_spikes	me=ICEAREA; mặc định hiện tại: ice
+terra_wave	Terra Wave	Druid	earth	tấn công vùng	11		na_earth_spike	me=SMALLPLANTS; mặc định hiện tại: earth
+strong_ice_wave	Strong Ice Wave	Druid	ice	tấn công vùng	7		ic_ice_spikes	me=ICEAREA; mặc định hiện tại: ice
+envenom	Envenom	Druid	earth	tấn công đơn				ani=EARTH; me=SMALLPLANTS; mặc định hiện tại: earth
+wrath_of_nature	Wrath of Nature	Druid	earth	tấn công vùng	85	2000	na_root_snare_big	me=SMALLPLANTS; mặc định hiện tại: earth
+eternal_winter	Eternal Winter	Druid	ice	tấn công vùng	61	2000	ic_icicle_fall_aoe	me=ICETORNADO; mặc định hiện tại: ice
+strong_terra_strike	Strong Terra Strike	Druid	earth	tấn công đơn			na_earth_spike	ani=SMALLEARTH; me=CARNIPHILA; mặc định hiện tại: earth
+sice	Strong Ice Strike	Druid	ice	tấn công đơn			ic_icicle_fall	ani=SMALLICE; me=ICEATTACK; mặc định hiện tại: ice
+ultimate_terra_strike	Ultimate Terra Strike	Druid	earth	tấn công đơn			na_earth_spike	ani=SMALLEARTH; me=CARNIPHILA; mặc định hiện tại: earth
+ultimate_ice_strike	Ultimate Ice Strike	Druid	ice	tấn công đơn			ic_icicle_fall	ani=SMALLICE; me=ICEATTACK; mặc định hiện tại: ice
+ice_burst	Ice Burst	Druid	ice	tấn công vùng	49	2000	ic_icicle_fall_aoe	me=ICEATTACK; mặc định hiện tại: ice
+terra_burst	Terra Burst	Druid	earth	tấn công vùng	49	2000	na_root_snare_big	me=SMALLPLANTS; mặc định hiện tại: earth
+heal_friend	Heal Friend	Druid	healing	hồi máu			ho_feather_burst	me=MAGIC_GREEN
+cure_electrification	Cure Electrification	Druid	-	hồi máu			ho_feather_burst	me=MAGIC_BLUE
+cure_burning	Cure Burning	Druid	-	hồi máu			ho_feather_burst	me=MAGIC_BLUE
+mass_healing	Mass Healing	Druid	-	hồi máu			ho_heal_aoe	
+cure_bleeding	Cure Bleeding	Druid/Knight	-	hồi máu			ho_feather_burst	me=MAGIC_BLUE
+natures_embrace	Nature's Embrace	Druid	healing	hồi máu			ho_blessing	me=MAGIC_BLUE
+food	Food	Druid	-	hỗ trợ/buff			ho_feather_burst	
+heal_party	Heal Party	Druid	-	party			ho_feather_burst	
+cure_poison_rune	Cure Poison Rune	Druid	-	tạo rune/đồ			ho_feather_burst	
+intense_healing_rune	Intense Healing Rune	Druid	-	tạo rune/đồ			ho_feather_burst	
+convince_creature_rune	Convince Creature Rune	Druid	-	tạo rune/đồ			ho_feather_burst	
+ultimate_healing_rune	Ultimate Healing Rune	Druid	-	tạo rune/đồ			ho_feather_burst	
+poison_bomb_rune	Poison Bomb Rune	Druid	-	tạo rune/đồ			ho_feather_burst	
+chameleon_rune	Chameleon Rune	Druid	-	tạo rune/đồ			ho_feather_burst	
+wild_growth_rune	Wild Growth Rune	Druid	-	tạo rune/đồ			ho_feather_burst	
+icicle_rune	Icicle Rune	Druid	-	tạo rune/đồ			ho_feather_burst	
+stone_shower_rune	Stone Shower Rune	Druid	-	tạo rune/đồ			ho_feather_burst	
+avalanche_rune	Avalanche Rune	Druid	-	tạo rune/đồ			ho_feather_burst	
+paralyze_rune	Paralyze Rune	Druid	-	tạo rune/đồ			ho_feather_burst	
+ethereal	Ethereal Spear	Paladin	physical	tấn công đơn			pj_arrow	ani=ETHEREALSPEAR; me=HITAREA; mặc định hiện tại: physical
+divine_missile	Divine Missile	Paladin	holy	tấn công đơn			mv_holy_smite	ani=SMALLHOLY; mặc định hiện tại: holy
+divcal	Divine Caldera	Paladin	holy	tấn công vùng	37	1000	ho_smite	me=HOLYAREA; mặc định hiện tại: holy
+holy_flash	Holy Flash	Paladin	holy	tấn công đơn			mv_holy_smite	ani=SMALLHOLY; mặc định hiện tại: holy
+sethereal	Strong Ethereal Spear	Paladin	physical	tấn công đơn			pj_arrow	ani=ETHEREALSPEAR; me=HITAREA; mặc định hiện tại: physical
+divine_healing	Divine Healing	Paladin	healing	hồi máu			ho_blessing	me=MAGIC_BLUE
+recovery	Recovery	Paladin/Knight	-	hồi máu			ho_feather_burst	me=MAGIC_GREEN
+salvation	Salvation	Paladin	healing	hồi máu			ho_blessing	me=MAGIC_BLUE
+cure_curse	Cure Curse	Paladin	-	hồi máu			ho_feather_burst	me=MAGIC_BLUE
+intense_recovery	Intense Recovery	Paladin/Knight	-	hồi máu			ho_feather_burst	me=MAGIC_GREEN
+cancel_invisibility	Cancel Invisibility	Paladin	-	hỗ trợ/buff			ho_feather_burst	me=MAGIC_BLUE
+swift_foot	Swift Foot	Paladin	-	hỗ trợ/buff			ho_feather_burst	
+sharpshooter	Sharpshooter	Paladin	-	hỗ trợ/buff			ho_feather_burst	
+protect_party	Protect Party	Paladin	-	party			ho_feather_burst	
+arrow_call	Arrow Call	Paladin	-	tạo rune/đồ			ho_feather_burst	
+conjure_arrow	Conjure Arrow	Paladin	-	tạo rune/đồ			ho_feather_burst	
+conjure_poisoned_arrow	Conjure Poisoned Arrow	Paladin	-	tạo rune/đồ			ho_feather_burst	
+conjure_bolt	Conjure Bolt	Paladin	-	tạo rune/đồ			ho_feather_burst	
+conjure_sniper_arrow	Conjure Sniper Arrow	Paladin	-	tạo rune/đồ			ho_feather_burst	
+conjure_explosive_arrow	Conjure Explosive Arrow	Paladin	-	tạo rune/đồ			ho_feather_burst	
+holy_missile_rune	Holy Missile Rune	Paladin	-	tạo rune/đồ			ho_feather_burst	
+conjure_piercing_bolt	Conjure Piercing Bolt	Paladin	-	tạo rune/đồ			ho_feather_burst	
+enchant_spear	Enchant Spear	Paladin	-	tạo rune/đồ			ho_feather_burst	
+conjure_royal_star	Conjure Royal Star	Paladin	-	tạo rune/đồ			ho_feather_burst	
+swift_jab	Swift Jab	Monk	-	tấn công đơn			ml_thrust	mặc định hiện tại: physical
+tiger_clash	Tiger Clash	Monk	-	tấn công đơn			ml_dagger_flurry	mặc định hiện tại: tiger_claw
+double_jab	Double Jab	Monk	-	tấn công đơn			ml_thrust	mặc định hiện tại: physical
+greater_tiger_clash	Greater Tiger Clash	Monk	-	tấn công đơn			ml_dagger_flurry	mặc định hiện tại: tiger_claw
+mystic_repulse	Mystic Repulse	Monk	-	tấn công đơn			mv_dash_strike	mặc định hiện tại: physical
+flurry_of_blows	Flurry of Blows	Monk	-	tấn công vùng	9		ml_dagger_flurry	mặc định hiện tại: physical
+sweeping_takedown	Sweeping Takedown	Monk	-	tấn công vùng	23		ml_spin_slash	mặc định hiện tại: physical
+chained_penance	Chained Penance	Monk	-	tấn công chuỗi			ml_whip_crack	mặc định hiện tại: physical
+greater_flurry_of_blows	Greater Flurry of Blows	Monk	-	tấn công vùng	14		ml_dagger_flurry	mặc định hiện tại: physical
+forceful_uppercut	Forceful Uppercut	Monk	-	tấn công đơn			ml_uppercut	mặc định hiện tại: physical
+devastating_knockout	Devastating Knockout	Monk	-	tấn công đơn			ml_hammer_smash	mặc định hiện tại: physical
+spiritual_outburst	Spiritual Outburst	Monk	-	tấn công chuỗi			ex_cartoon_pow	mặc định hiện tại: physical
+restore_balance	Restore Balance	Monk	healing	hồi máu			ho_blessing	me=MAGIC_BLUE
+spirit_mend	Spirit Mend	Monk	healing	hồi máu			ho_blessing	me=MAGIC_BLUE
+mass_spirit_mend	Mass Spirit Mend	Monk	-	hồi máu	57		ho_heal_aoe	me=MAGIC_BLUE
+virtue_of_harmony	Virtue of Harmony	Monk	-	hỗ trợ/buff			ho_feather_burst	
+virtue_of_justice	Virtue of Justice	Monk	-	hỗ trợ/buff			ho_feather_burst	
+virtue_of_sustain	Virtue of Sustain	Monk	-	hỗ trợ/buff			ho_feather_burst	
+focus_serenity	Focus Serenity	Monk	-	hỗ trợ/buff			ho_feather_burst	
+mentor_other	Mentor Other	Monk	-	hỗ trợ/buff			ho_feather_burst	
+balanced_brawl	Balanced Brawl	Monk	-	hỗ trợ/buff			ho_feather_burst	
+focus_harmony	Focus Harmony	Monk	-	hỗ trợ/buff			ho_feather_burst	
+avatar_of_balance	Avatar of Balance	Monk	-	hỗ trợ/buff			ho_feather_burst	
+enlighten_party	Enlighten Party	Monk	-	party			ho_feather_burst	

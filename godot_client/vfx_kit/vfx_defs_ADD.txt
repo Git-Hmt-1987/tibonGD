@@ -1,0 +1,15 @@
+# 1) Dán vào SHEETS (sau dòng "ml_sword_slash"):
+	"ml_sword_slash_fire": {"count": 24, "cols": 6, "size": 202, "fps": 30.0, "ax": 70, "ay": 87},
+	"ml_sword_slash_ice": {"count": 24, "cols": 6, "size": 202, "fps": 30.0, "ax": 70, "ay": 87},
+	"ml_sword_slash_energy": {"count": 24, "cols": 6, "size": 202, "fps": 30.0, "ax": 70, "ay": 87},
+	"ml_sword_slash_poison": {"count": 24, "cols": 6, "size": 202, "fps": 30.0, "ax": 70, "ay": 87},
+	"ml_sword_slash_death": {"count": 24, "cols": 6, "size": 202, "fps": 30.0, "ax": 70, "ay": 87},
+	"ml_sword_slash_holy": {"count": 24, "cols": 6, "size": 202, "fps": 30.0, "ax": 70, "ay": 87},
+
+# 2) Dán vào KINDS (sau dòng "ml_sword_slash"):
+	"ml_sword_slash_fire": {"impact": [{"sheet": "ml_sword_slash_fire", "size": 484.0, "additive": false, "face_dir": true, "anchor": "art"}]},
+	"ml_sword_slash_ice": {"impact": [{"sheet": "ml_sword_slash_ice", "size": 484.0, "additive": false, "face_dir": true, "anchor": "art"}]},
+	"ml_sword_slash_energy": {"impact": [{"sheet": "ml_sword_slash_energy", "size": 484.0, "additive": false, "face_dir": true, "anchor": "art"}]},
+	"ml_sword_slash_poison": {"impact": [{"sheet": "ml_sword_slash_poison", "size": 484.0, "additive": false, "face_dir": true, "anchor": "art"}]},
+	"ml_sword_slash_death": {"impact": [{"sheet": "ml_sword_slash_death", "size": 484.0, "additive": false, "face_dir": true, "anchor": "art"}]},
+	"ml_sword_slash_holy": {"impact": [{"sheet": "ml_sword_slash_holy", "size": 484.0, "additive": false, "face_dir": true, "anchor": "art"}]},

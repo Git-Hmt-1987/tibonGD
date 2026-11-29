@@ -1,0 +1,4 @@
+{"name": "Pixel Crawler (Anokolisa)", "px_scale": 2, "native_px": 16,
+ "note": "Pixel art 16px, PNG giữ NGUYÊN kích thước gốc, hiển thị 1:1 (1 ô 32px = 2 tile 16px). px_scale 2: meta = 2 x kích thước PNG.",
+ "source": "Pixel Crawler Free Pack 2.11 - Anokolisa", "license": "Dùng được cho dự án thương mại, được sửa; không được bán lại asset. Xem Terms.txt gốc của pack.",
+ "themes": ["grass"]}

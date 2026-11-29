@@ -1,0 +1,11 @@
+# Nếu Main.gd của bạn mới hơn bản trong zip: chỉ sửa nhánh `else:` của case "effect" như sau.
+# Thay:
+#     if tiles.has(eid):
+#         world.hit(eid)
+#         _float_dmg(...)
+# bằng:
+#     if tiles.has(eid) and bool(msg.get("extra", false)):
+#         _float_dmg(eid, dmg, ek, str(msg.get("dtype", "physical")))   # số phụ: chỉ hiện số
+#     elif tiles.has(eid):
+#         world.hit(eid)
+#         _float_dmg(...)    # (giữ nguyên phần còn lại)

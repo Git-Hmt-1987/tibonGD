@@ -1,0 +1,27 @@
+--- a/WorldView.gd	2026-10-30 08:58:25.287945627 +0000
++++ b/WorldView.gd	2026-10-30 08:58:25.303569251 +0000
+@@ -62,6 +62,7 @@
+ const ORB_SLOTS := 5
+ const ORB_COLORS := [Color(1.0, 0.86, 0.38), Color(0.45, 0.82, 1.0), Color(1.0, 0.5, 0.32), Color(0.5, 1.0, 0.58)]
+ var swing_at := {}    # pid -> anim time bắt đầu đánh thường
++var swing_n := {}     # pid -> số lần đánh thường (đòn lẻ/chẵn đổi kiểu chém: VocSprite attack_alt_rows)
+ var cast_at := {}     # pid -> anim time bắt đầu thi pháp
+ var dead_until := {}  # pid -> tới khi nào còn nằm gục
+ var walk_start := {}  # pid -> anim time bắt đầu 1 chuỗi đi liên tục (chu kỳ chân chạy liên tục, không reset mỗi bước)
+@@ -251,6 +252,7 @@
+ ## Nhân vật `pid` vung kiếm về ô `target_tile` (Main gọi khi nhận effect `hit` có `from`).
+ func swing(pid: String, target_tile: Vector2i):
+ 	swing_at[pid] = anim
++	swing_n[pid] = int(swing_n.get(pid, 0)) + 1
+ 	if tiles.has(pid):
+ 		var d: Vector2i = target_tile - tiles[pid]
+ 		facing[pid] = VocSprite.dir_from_delta(d.x, d.y, facing.get(pid, VocSprite.Dir.S))
+@@ -928,7 +930,7 @@
+ 		state = VocSprite.State.WALK
+ 		t = anim - float(walk_start.get(pid, moved_at.get(pid, 0.0)))
+ 	var tint := Color(2.2, 2.2, 2.2) if flash_on else Color.WHITE   # trúng đòn: sáng lên
+-	VocSprite.draw(self, voc, p, TILE, state, dir, t, tint)
++	VocSprite.draw(self, voc, p, TILE, state, dir, t, tint, int(swing_n.get(pid, 0)))
+ 	if is_me or pid == target:
+ 		draw_rect(Rect2(p, Vector2(TILE, TILE)), Color.WHITE, false, 1.0)
+ 	if not is_me:

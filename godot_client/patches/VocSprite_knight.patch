@@ -1,0 +1,31 @@
+--- a/VocSprite.gd	2026-10-30 08:58:25.283100464 +0000
++++ b/VocSprite.gd	2026-10-30 08:58:25.302934371 +0000
+@@ -33,15 +33,19 @@
+ # faces_left: hàng "ngang" trong sheet nhìn TRÁI? (true -> hướng Đông phải lật ngang)
+ # attack_faces_left: hàng đánh nhìn TRÁI?
+ const SPECS := {
+-	4: {  # Knight — sheet chuẩn mới: ô 88px, 4 cột x 12 hàng; hàng 0-2 idle (xuống/lên/ngang), 3-5 đi, 6-8 đánh, 9-11 câu cá (1 khung/hàng)
+-		"path": "res://sprites/vocation/knight_m.png",
+-		"cell": Vector2(88, 88), "feet": Vector2(44, 75), "scale": 0.5,
+-		"faces_left": false, "attack_faces_left": false,   # hàng "ngang" trong sheet nhìn PHẢI -> hướng Tây lật ngang
+-		"idle": {Dir.S: 0, Dir.N: 1, Dir.W: 2, Dir.E: 2},
+-		"walk": {Dir.S: 5, Dir.N: 4, Dir.W: 3, Dir.E: 3},   # hàng 3 trong sheet thực là ngang, hàng 5 là xuống (đã đảo)
+-		"attack": {Dir.S: 6, Dir.N: 7, Dir.W: 8, Dir.E: 8}, "attack_frames": 4,
+-		"cast": {Dir.S: 6, Dir.N: 7, Dir.W: 8, Dir.E: 8}, "cast_frames": 4,   # sheet không có hàng thi pháp riêng: dùng hàng đánh
+-		"fish": {Dir.S: 9, Dir.N: 10, Dir.W: 11, Dir.E: 11},   # chưa dùng: ngồi câu cá (làm sau)
++	4: {  # Knight — atlas 64px (knight_atlas.png, 9 cột x 12 hàng) + atlas chém 192px (knight_slash.png, 6 cột x 8 hàng). 4 hướng riêng nên KHÔNG lật ngang.
++		# knight_atlas: hàng 0-3 idle (2 khung) · 4-7 đi (9 khung) · 8-11 thi pháp (7 khung); mỗi nhóm: xuống, lên, trái, phải.
++		# knight_slash: hàng 0-3 chém thuận · 4-7 chém ngược (6 khung); ô 192px vì lưỡi kiếm/vệt chém vượt khỏi thân.
++		"path": "res://sprites/vocation/knight_atlas.png",
++		"cell": Vector2(64, 64), "feet": Vector2(32, 62), "scale": 0.55,
++		"flip": false, "faces_left": false, "attack_faces_left": false,
++		"idle": {Dir.S: 0, Dir.N: 1, Dir.W: 2, Dir.E: 3}, "idle_n": 2, "idle_fps": 1.5,
++		"walk": {Dir.S: 4, Dir.N: 5, Dir.W: 6, Dir.E: 7}, "walk_n": 9, "walk_fps": 14.0,   # chân trượt -> hạ walk_fps, quá chậm -> tăng
++		"attack_path": "res://sprites/vocation/knight_slash.png", "attack_cell": Vector2(192, 192), "attack_feet": Vector2(96, 126),
++		"attack": {Dir.S: 0, Dir.N: 1, Dir.W: 2, Dir.E: 3}, "attack_frames": 6,
++		"attack_first": 1, "attack_time": 0.4,   # bỏ khung giương đầu; lưỡi chém vung ở khung 4-5 ≈ 0.25s sau khi server báo đòn
++		"attack_alt_rows": 4,   # (tùy chọn, cần patch WorldView) đòn lẻ chém ngược: cộng 4 hàng trong knight_slash
++		"cast": {Dir.S: 8, Dir.N: 9, Dir.W: 10, Dir.E: 11}, "cast_frames": 7, "cast_time": 0.55,
+ 		"dead_fallback": true,   # chưa có hình gục: xoay khung idle xuống 90°
+ 	},
+ 	3: {  # Paladin — sheet chuẩn mới: ô 88px, 4 cột x 12 hàng; hàng 0-2 idle (xuống/lên/ngang), 3-5 đi, 6-8 đánh, 9-11 câu cá (1 khung/hàng)

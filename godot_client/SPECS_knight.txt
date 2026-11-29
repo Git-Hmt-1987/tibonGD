@@ -1,0 +1,5 @@
+# Knight trong VocSprite.gd SPECS — chỉ đổi 3 khóa so với bản cũ:
+"attack_path": "res://sprites/vocation/knight_slash.png", "attack_cell": Vector2(128, 128), "attack_feet": Vector2(64, 94),
+"attack": {Dir.S: 0, Dir.N: 1, Dir.W: 2, Dir.E: 3}, "attack_frames": 10,
+"attack_first": 1, "attack_time": 0.4,
+# XÓA dòng "attack_alt_rows": 4 (bộ mới chỉ có 1 kiểu chém)

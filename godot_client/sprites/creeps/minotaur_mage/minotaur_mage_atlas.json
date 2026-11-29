@@ -1,0 +1,43 @@
+{
+ "name": "Minotaur Mage",
+ "slug": "minotaur_mage",
+ "size_class": "M",
+ "cell": 128,
+ "feet": [
+  64,
+  126
+ ],
+ "scale": 0.46,
+ "fps": {
+  "idle": 2.0,
+  "walk": 6.0,
+  "attack": 10.0
+ },
+ "attack_time": 0.4,
+ "hit_center": [
+  0.0,
+  -0.73
+ ],
+ "rows": {
+  "idle_S": 0,
+  "idle_N": 1,
+  "idle_W": 2,
+  "idle_E": 3,
+  "walk_S": 4,
+  "walk_N": 5,
+  "walk_W": 6,
+  "walk_E": 7,
+  "attack_S": 8,
+  "attack_N": 9,
+  "attack_W": 10,
+  "attack_E": 11,
+  "dead": 12
+ },
+ "frames": {
+  "idle": 1,
+  "walk": 4,
+  "attack": 1,
+  "dead": 1
+ },
+ "source": "incoming/minotaur_mage.png (AI sheet 4 cot x 5 hang) -> tools/import_creep_sheet.py"
+}

@@ -1,0 +1,7 @@
+Chép đè vào project (giữ nguyên cấu trúc thư mục):
+  vfx/spell_vfx.tsv          bảng spell -> hiệu ứng (đã sửa theo 5 yêu cầu)
+  vfx/VfxMap.gd              chỉ đổi SPELL_KIND của Tiger Clash cho khớp tsv
+  vfx_kit/vfx_defs.gd        thêm sheet + kind + AREAS na_earth_spike; ic_ice_spikes chuyển sang phủ kín từng ô
+  vfx_kit/vfx_manager.gd     pivot "bottom" nay dùng "ax" của sheet (đặt hàng gai băng đúng giữa ô)
+  vfx_kit/sheets/na_earth_spike.png   sheet gai đất mới (103 khung, 272x150)
+Mở Godot một lần để nó import na_earth_spike.png.

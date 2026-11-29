@@ -1,0 +1,3 @@
+{"name": "Classic (Outdoor / Cave / Beach)", "px_scale": 1, "native_px": 64,
+ "note": "Tranh vẽ tay 64px. Hiển thị 0.5x (64px -> 32px = 1 ô). px_scale 1: meta = kích thước PNG.",
+ "themes": ["mine", "hell", "desert", "sky"]}

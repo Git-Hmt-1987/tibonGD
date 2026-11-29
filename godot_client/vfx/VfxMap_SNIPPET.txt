@@ -1,0 +1,12 @@
+# Trong VfxMap.gd: thay hàm basic_kind bằng đoạn dưới (thêm hằng SLASH_ELEMS ngay trước hàm).
+const SLASH_ELEMS := {"fire": "fire", "ice": "ice", "energy": "energy", "earth": "poison", "poison": "poison", "death": "death", "holy": "holy"}
+
+
+static func basic_kind(attacker_kind: String, voc: int, elem := "") -> String:
+	if attacker_kind == "player" and voc == KNIGHT_VOC:
+		if SLASH_ELEMS.has(elem):
+			return "ml_sword_slash_" + str(SLASH_ELEMS[elem])
+		return "ml_sword_slash"
+	if attacker_kind == "player" and WEAPON_ELEM_KIND.has(elem):
+		return str(WEAPON_ELEM_KIND[elem])
+	return BASIC_HIT_KIND

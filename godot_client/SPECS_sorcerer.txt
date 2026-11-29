@@ -1,0 +1,8 @@
+# Sorcerer (SPECS[1]) — thay các dòng sau:
+"path": "res://sprites/vocation/sorcerer_atlas.png",   # nay 9 cot x 12 hang (idle/di/thi phap)
+"idle": {Dir.S: 0, Dir.N: 1, Dir.W: 2, Dir.E: 3}, "idle_n": 2, "idle_fps": 1.5,
+"walk": {Dir.S: 4, Dir.N: 5, Dir.W: 6, Dir.E: 7}, "walk_n": 9, "walk_fps": 14.0,
+"attack_path": "res://sprites/vocation/sorcerer_attack.png", "attack_cell": Vector2(192, 192), "attack_feet": Vector2(96, 126),
+"attack": {Dir.S: 0, Dir.N: 1, Dir.W: 2, Dir.E: 3}, "attack_frames": 8,
+"attack_first": 1, "attack_time": 0.45,
+"cast": {Dir.S: 8, Dir.N: 9, Dir.W: 10, Dir.E: 11}, "cast_frames": 7, "cast_time": 0.55,

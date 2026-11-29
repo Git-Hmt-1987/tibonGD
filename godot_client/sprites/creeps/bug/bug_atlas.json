@@ -1,0 +1,50 @@
+{
+ "cell": 64,
+ "feet": [
+  32,
+  62
+ ],
+ "scale": 0.7,
+ "fps": {
+  "idle": 4,
+  "walk": 10,
+  "attack": 10,
+  "cast": 8,
+  "dead": 6
+ },
+ "attack_time": 0.3,
+ "cast_time": 0.45,
+ "hit_center": [
+  0,
+  -0.1
+ ],
+ "rows": {
+  "idle_S": 0,
+  "idle_N": 1,
+  "idle_W": 2,
+  "idle_E": 3,
+  "walk_S": 4,
+  "walk_N": 5,
+  "walk_W": 6,
+  "walk_E": 7,
+  "attack_S": 8,
+  "attack_N": 9,
+  "attack_W": 10,
+  "attack_E": 11,
+  "cast_S": 12,
+  "cast_N": 13,
+  "cast_W": 14,
+  "cast_E": 15,
+  "dead_S": 16,
+  "dead_N": 17,
+  "dead_W": 18,
+  "dead_E": 19
+ },
+ "frames": {
+  "idle": 4,
+  "walk": 4,
+  "attack": 4,
+  "cast": 4,
+  "dead": 4
+ }
+}

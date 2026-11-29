@@ -1,0 +1,49 @@
+{
+ "name": "Orc Shaman",
+ "slug": "orc_shaman",
+ "size_class": "M",
+ "cell": 96,
+ "feet": [
+  48,
+  94
+ ],
+ "scale": 0.8,
+ "fps": {
+  "idle": 2.0,
+  "walk": 8.0,
+  "attack": 10.0
+ },
+ "attack_time": 0.4,
+ "hit_center": [
+  0.0,
+  -0.75
+ ],
+ "rows": {
+  "idle_S": 0,
+  "idle_N": 1,
+  "idle_W": 2,
+  "idle_E": 3,
+  "walk_S": 4,
+  "walk_N": 5,
+  "walk_W": 6,
+  "walk_E": 7,
+  "attack_S": 8,
+  "attack_N": 9,
+  "attack_W": 10,
+  "attack_E": 11,
+  "cast_S": 12,
+  "cast_N": 13,
+  "cast_W": 14,
+  "cast_E": 15,
+  "dead": 16
+ },
+ "frames": {
+  "idle": 1,
+  "walk": 2,
+  "attack": 2,
+  "dead": 1,
+  "cast": 2
+ },
+ "source": "AI sheet (Gemini) -> tools/import_creep_sheet.py",
+ "cast_time": 0.4
+}

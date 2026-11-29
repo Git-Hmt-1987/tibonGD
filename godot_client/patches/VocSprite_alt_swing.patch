@@ -1,0 +1,36 @@
+--- a/VocSprite.gd	2026-10-30 08:58:25.302934371 +0000
++++ b/VocSprite.gd	2026-10-30 08:58:25.303112050 +0000
+@@ -161,7 +161,7 @@
+ 
+ ## Khung hình hiện tại: {src: Rect2, flip: bool, feet: Vector2 (neo trong sheet)}. t = giây kể từ lúc bắt đầu trạng thái
+ ## (IDLE: đồng hồ chung).
+-static func frame(voc: int, state: int, dir: int, t: float) -> Dictionary:
++static func frame(voc: int, state: int, dir: int, t: float, variant := 0) -> Dictionary:
+ 	var sp: Dictionary = SPECS[voc]
+ 	var cell: Vector2 = sp["cell"]
+ 	var row := 0
+@@ -173,6 +173,8 @@
+ 			col = int(t * float(sp.get("walk_fps", WALK_FPS))) % int(sp.get("walk_n", 4))
+ 		State.ATTACK:
+ 			row = sp["attack"][dir]
++			if sp.has("attack_alt_rows"):   # đòn lẻ/chẵn đổi kiểu chém (thuận / ngược)
++				row += (variant % 2) * int(sp["attack_alt_rows"])
+ 			var n: int = sp["attack_frames"]
+ 			var first: int = sp.get("attack_first", 0)
+ 			var span := maxi(1, n - first)
+@@ -213,13 +215,13 @@
+ ## Vẽ lên CanvasItem `ci` (gọi trong _draw): chân ở giữa-đáy ô `tile_pos` (góc trái-trên ô, cạnh `tile`).
+ const HERO_SCALE := 1.5   # phóng to nhân vật 1.5 lần (chân giữ nguyên vị trí, cao lên phía trên)
+ 
+-static func draw(ci: CanvasItem, voc: int, tile_pos: Vector2, tile: float, state: int, dir: int, t: float, tint := Color.WHITE) -> void:
++static func draw(ci: CanvasItem, voc: int, tile_pos: Vector2, tile: float, state: int, dir: int, t: float, tint := Color.WHITE, variant := 0) -> void:
+ 	var tex := texture(voc)
+ 	if tex == null:
+ 		return
+ 	var sp: Dictionary = SPECS[voc]
+ 	var sc: float = float(sp["scale"]) * HERO_SCALE
+-	var f := frame(voc, state, dir, t)
++	var f := frame(voc, state, dir, t, variant)
+ 	var src: Rect2 = f["src"]
+ 	var feet: Vector2 = f["feet"]
+ 	if f.get("atk", false):

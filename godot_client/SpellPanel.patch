@@ -1,0 +1,100 @@
+--- SpellPanel.orig.gd	2026-11-20 19:01:36.275471460 +0700
++++ tp7/SpellPanel.gd	2026-11-20 19:01:41.829611497 +0700
+@@ -1,7 +1,7 @@
+ class_name SpellPanel
+ extends PanelContainer
+ ## Spell panel thiết kế lại: header + 3 tab lớn; cột trái = danh sách spell (nút Học / Đã học), cột phải = thẻ chi tiết
+-## (icon, thông số gồm cả giá học, mô tả, nút Học/Cast). Lọc theo vocation, tìm tên/words, "đủ level", phân trang.
++## (icon, thông số gồm cả giá học, mô tả, nút Học/Cast). Lọc theo vocation, tìm theo tên, "đủ level", phân trang.
+ ## Dữ liệu spell do server gửi (gói `spells`, PROTOCOL §Làn F); không tự đặt số.
+ 
+ signal learn_pressed(spell_id: String)
+@@ -85,7 +85,7 @@
+ 	var srow := HBoxContainer.new()
+ 	lv.add_child(srow)
+ 	var search := LineEdit.new()
+-	search.placeholder_text = "Tìm theo tên / words..."
++	search.placeholder_text = "Tìm theo tên..."
+ 	search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ 	search.clear_button_enabled = true
+ 	search.text_changed.connect(_on_search)
+@@ -165,7 +165,7 @@
+ 		if only_ready and int(s.get("level", 0)) > my_level:
+ 			continue
+ 		if query != "":
+-			var hay := ("%s %s" % [s.get("name", ""), s.get("words", "")]).to_lower()
++			var hay := str(s.get("name", "")).to_lower()
+ 			if hay.find(query) < 0:
+ 				continue
+ 		out.append(s)
+@@ -230,7 +230,7 @@
+ 	return "learned" if s.get("learned") else "learn"
+ 
+ 
+-## Một dòng spell ở cột trái: icon, tên + words, Lv, nút Học / Đã học.
++## Một dòng spell ở cột trái: icon, tên, Lv, nút Học / Đã học.
+ func _add_row(s: Dictionary) -> void:
+ 	var id := str(s.get("id", ""))
+ 	var on := id == selected
+@@ -260,7 +260,7 @@
+ 	nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ 	mid.add_child(nm)
+ 	var lv_ok := int(s.get("level", 0)) <= my_level
+-	var sub := UiKit.lab("Lv %d  ·  %s" % [int(s.get("level", 0)), str(s.get("words", ""))], 11, Color(0.3, 0.45, 0.2) if lv_ok else Color(0.75, 0.25, 0.2))
++	var sub := UiKit.lab("Lv %d" % int(s.get("level", 0)), 11, Color(0.3, 0.45, 0.2) if lv_ok else Color(0.75, 0.25, 0.2))
+ 	sub.clip_text = true
+ 	sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ 	mid.add_child(sub)
+@@ -323,10 +323,6 @@
+ 	nm.add_theme_font_override("font", UiKit.bold_font())
+ 	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+ 	tv.add_child(nm)
+-	if str(s.get("words", "")) != "":
+-		var w := UiKit.lab_raw("“%s”" % str(s.get("words", "")), 13, Color(0.75, 0.88, 1.0))
+-		w.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+-		tv.add_child(w)
+ 	var chips := HBoxContainer.new()
+ 	chips.add_theme_constant_override("separation", 4)
+ 	tv.add_child(chips)
+@@ -348,6 +344,8 @@
+ 	]
+ 	if int(s.get("soul", 0)) > 0:
+ 		stats.append(["Soul", str(int(s.get("soul", 0))), Color.WHITE])
++	if float(s.get("cd", 0)) > 0.0:
++		stats.append(["Hồi chiêu", _fmt_cd(float(s.get("cd", 0))), Color.WHITE])
+ 	stats.append(["Giá học", "%s gold" % UiKit.fmt_int(int(s.get("price", 0))), Color("#ffd56b")])
+ 	stats.append(["Nghề", "Tất cả" if vv.size() >= 4 else "/".join(vn), Color.WHITE])
+ 	var tbl := VBoxContainer.new()
+@@ -364,7 +362,10 @@
+ 	var dh := UiKit.lab_raw("Mô tả", 14, Color(0.75, 0.88, 1.0))
+ 	dh.add_theme_font_override("font", UiKit.bold_font())
+ 	detail_box.add_child(dh)
+-	var d := UiKit.lab_raw(str(s.get("desc", "")) if str(s.get("desc", "")) != "" else "(Chưa có mô tả)", 13, Color.WHITE)
++	var dtxt := str(s.get("descr", ""))   # mô tả công dụng (server: spell_desc.json); thiếu thì rơi về dòng thông số "desc"
++	if dtxt == "":
++		dtxt = str(s.get("desc", ""))
++	var d := UiKit.lab_raw(dtxt if dtxt != "" else "(Chưa có mô tả)", 13, Color.WHITE)
+ 	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+ 	d.size_flags_vertical = Control.SIZE_EXPAND_FILL
+ 	detail_box.add_child(d)
+@@ -392,6 +393,20 @@
+ 		btns.add_child(cb)
+ 
+ 
++## Thời gian hồi chiêu (giây từ server) -> "2 giây" / "10 phút" / "2 giờ".
++func _fmt_cd(sec: float) -> String:
++	var unit := "giây"
++	var v := sec
++	if sec >= 3600.0:
++		v = sec / 3600.0
++		unit = "giờ"
++	elif sec >= 60.0:
++		v = sec / 60.0
++		unit = "phút"
++	var txt := str(int(round(v))) if is_equal_approx(v, round(v)) else "%.1f" % v
++	return "%s %s" % [txt, unit]
++
++
+ # ---------- Summon Creature: bảng chọn quái ----------
+ 
+ func _summon_mana_text() -> String:
