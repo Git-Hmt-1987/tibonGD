@@ -84,6 +84,11 @@ var vis := {}         # pid -> vị trí hiển thị (ô, số thực) trượt
 var step_dur := {}      # pid -> thời gian 1 bước (s) dùng để trượt = max(nhịp thực đo được, nhịp danh nghĩa server gửi)
 var step_nominal := {}  # pid -> nhịp danh nghĩa (s) do server gửi (`ms`), nạp qua set_step_ms(). step_dur KHÔNG BAO GIỜ thấp hơn mức này -> hết "tăng tốc"
 var step_ema := {}      # pid -> nhịp thực đo từ khoảng cách giữa 2 gói `move` (làm mượt). Giữ phím: lệnh đến trễ 0-50ms nên nhịp thực > danh nghĩa -> trượt chậm lại theo, hết khựng
+## Main đặt true khi người chơi đang GIỮ phím đi: nhân vật của mình trượt theo bộ điều khiển "bám sau" (xem _glide) để không đứng
+## chờ gói `move` trễ do ping/jitter giữa 2 bước (đó là cảnh khựng khi giữ phím). Quái / người khác / click đất / auto không dùng.
+var smooth_hold := false
+const HOLD_LAG := 1.15           # giữ phím: nhân vật hiển thị chậm hơn ô thật trung bình chừng này ô (đệm hấp thụ jitter ~ 0.15 bước)
+const HOLD_MIN_SPEED := 0.7      # tốc độ trượt tối thiểu (x tốc độ bước) để không bò chậm khi sắp tới
 var step_from_ms := {}  # (không còn dùng; giữ để bản Main.gd cũ gán vào vẫn chạy)
 var _guild_i := 0      # chỉ số đồ đạc Guild House đã vẽ trong lượt _draw (vẽ xen với nhân vật theo hàng)
 var walk_dist := {}   # pid -> quãng đường đã trượt (ô): pha animation đi tính theo quãng đường -> chân bám đất
@@ -117,7 +122,11 @@ func _glide(dt: float) -> void:
 			walk_dist[id] = 0.0
 		elif dist > 0.0:
 			var spd := GLIDE_OVERSPEED / clampf(float(step_dur.get(id, 0.3)), 0.06, 0.8)   # ô/giây
-			if dist > 1.2:
+			if smooth_hold and id == player_id:
+				# giữ phím: vận tốc tỉ lệ với khoảng cách còn lại -> luôn chạy liên tục, lệch đều quanh HOLD_LAG ô sau ô thật,
+				# gói trễ vài chục ms không làm nhân vật/camera dừng; tốc độ trung bình vẫn đúng 1 ô / step_dur.
+				spd = clampf(dist / HOLD_LAG, HOLD_MIN_SPEED, 3.0) / clampf(float(step_dur.get(id, 0.3)), 0.06, 0.8)
+			elif dist > 1.2:
 				spd *= dist   # tụt lại sau: đuổi nhanh dần
 			var moved := minf(dist, spd * dt)
 			vis[id] = cur.move_toward(tgt, spd * dt)

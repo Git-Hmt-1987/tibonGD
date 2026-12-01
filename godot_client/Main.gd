@@ -1411,7 +1411,6 @@ func _manual_override():
 const MOVE_HOLD_REPEAT_S := 0.05   # giữ phím: gửi lệnh đi tối đa 20 lần/giây; server tự bỏ lệnh đến sớm (chưa hết bước)
 var _held_keys: Array = []         # phím đi đang giữ, theo thứ tự bấm; mỗi trục (ngang/dọc) lấy phím bấm sau cùng; giữ 2 trục = đi chéo
 var _hold_t := 0.0
-var _was_holding := false
 
 func _move_dir_of(k: int) -> Vector2i:
 	match k:
@@ -1445,14 +1444,9 @@ func _held_move(dt: float) -> void:
 	for k in _held_keys.duplicate():
 		if not Input.is_key_pressed(k as Key):
 			_held_keys.erase(k)
-	if _held_keys.is_empty():
-		if _was_holding and connected:
-			_send({"op": "move", "dx": 0, "dy": 0})   # nhả hết phím: báo server bỏ bước đang xếp hàng
-		_was_holding = false
+	world.smooth_hold = not _held_keys.is_empty() and connected   # WorldView: trượt kiểu "bám sau" khi giữ phím
+	if _held_keys.is_empty() or not connected:
 		return
-	if not connected:
-		return
-	_was_holding = true
 	if get_viewport().gui_get_focus_owner() is LineEdit:
 		return   # đang gõ chat
 	_hold_t -= dt
