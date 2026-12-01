@@ -468,8 +468,7 @@ func _handle(msg: Dictionary):
 				# MỌI thực thể (người chơi / quái / NPC): thời lượng 1 bước do server gửi -> WorldView trượt + quẫy chân đúng nhịp, KHÔNG tự đo
 				# lại từ khoảng cách giữa 2 gói (nhạy jitter mạng -> lúc nhanh lúc chậm). Gói dịch chuyển (giường, hồi sinh, bị đuổi khỏi nhà...)
 				# không có `ms` -> giữ nguyên step_dur cũ.
-				world.step_dur[mid] = clampf(float(msg["ms"]) / 1000.0, 0.06, 1.5)
-				world.step_from_ms[mid] = true
+				world.set_step_ms(mid, float(msg["ms"]) / 1000.0)
 			_move_mark(mid, Vector2i(int(msg["x"]), int(msg["y"])))
 		"say":
 			ui.add_log("local", "[color=#5fb0ff]%s:[/color] %s" % [msg.get("name", msg.get("id", "?")), _esc(str(msg.get("text", "")))])
