@@ -608,6 +608,7 @@ func _handle(msg: Dictionary):
 			ui.auto_panel.reset_loot_catalog()   # Auto Loot: danh sách món theo quái của map mới
 			world.clear_fields()
 			vfx.clear()   # [VFX] dọn hiệu ứng map cũ
+			VocSprite.preload_all()   # nạp sẵn atlas vocation: load lâu lúc vào map, trong map không khựng
 			_cancel_aim()
 			map_id = str(msg.get("id", "city"))
 			pending_dchest = false

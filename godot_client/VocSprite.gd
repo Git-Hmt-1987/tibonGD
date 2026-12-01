@@ -251,6 +251,7 @@ const SPECS := {
 
 static var _tex := {}      # voc (hoặc "voc:atk") -> Texture2D
 static var _tried := {}    # cùng khóa -> bool
+static var _preloaded: bool = false   # preload_all() đã chạy chưa
 static var _lie := {}      # voc -> {tex, size, feet}: khung idle xoay 90° làm tư thế gục (chỉ vocation có dead_fallback)
 
 ## Tên nghề (server gửi) -> mã vocation; -1 = không rõ.
@@ -358,6 +359,20 @@ static func _lie_info(voc: int) -> Dictionary:
 	_lie[voc] = {"tex": ImageTexture.create_from_image(part), "size": Vector2(part.get_size()),
 		"feet": Vector2(used.position.x + used.size.x / 2.0, used.position.y + used.size.y)}
 	return _lie[voc]
+
+## Nạp sẵn TẤT CẢ atlas vocation một lần (gọi khi vào map: load lâu hơn một chút nhưng giữa trận không khựng khi có vocation mới xuất hiện).
+static func preload_all() -> void:
+	if _preloaded:
+		return
+	_preloaded = true
+	for voc_key in SPECS.keys():
+		var v: int = int(voc_key)
+		var sp: Dictionary = SPECS[v]
+		var t1: Texture2D = texture(v)
+		if sp.has("attack_path"):
+			var t2: Texture2D = texture(v, true)
+			if t2 == null and t1 == null:
+				continue
 
 static func has(voc: int) -> bool:
 	return SPECS.has(voc) and texture(voc) != null

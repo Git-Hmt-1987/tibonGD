@@ -1422,14 +1422,61 @@ func _draw_deco(key: String, pos: Vector2, tint: Color, sy: float, mul: float) -
 	draw_texture_rect(t, Rect2(ground - feet, sz), false, tint)
 
 
+## ── Chia khối decor (tối ưu web): mỗi khung chỉ duyệt props/cây nằm gần khung nhìn thay vì cả map ──
+const DEC_CHUNK := 8
+const DEC_MARGIN_X := 3      # dư hai bên (ô) cho sprite rộng
+const DEC_MARGIN_TOP := 2
+const DEC_MARGIN_BOT := 10   # cây/props vẽ LÊN TRÊN gốc -> gốc nằm dưới màn hình vẫn có thể lộ tán
+var _dec_sig := ""
+var _dec_ch := {"prop": {}, "tree": {}}   # loại -> {Vector2i khối -> Array[int] chỉ số decor (tăng dần)}
+var _dec_vis := {"prop": [], "tree": []}
+var _dec_vis_key := Rect2i()
+
+func _dec_build() -> void:
+	_dec_sig = "%s|%d" % [map_id, decor.size()]
+	_dec_ch = {"prop": {}, "tree": {}}
+	_dec_vis_key = Rect2i()
+	for i in decor.size():
+		var d: Dictionary = decor[i]
+		var k: String = d["k"]
+		if not _dec_ch.has(k):
+			continue
+		var ck := Vector2i(int(d["x"]) >> 3, int(d["y"]) >> 3)
+		var m: Dictionary = _dec_ch[k]
+		if not m.has(ck):
+			m[ck] = []
+		m[ck].append(i)
+
+## Danh sách chỉ số decor loại `kind` trong khung nhìn (đã sắp tăng dần = giữ đúng thứ tự vẽ cũ). Cache theo khối đang thấy.
+func _dec_visible(kind: String) -> Array:
+	if _dec_sig != "%s|%d" % [map_id, decor.size()]:
+		_dec_build()
+	var vr := _visible_tiles()
+	var c0 := Vector2i((vr.position.x - DEC_MARGIN_X) >> 3, (vr.position.y - DEC_MARGIN_TOP) >> 3)
+	var c1 := Vector2i((vr.end.x + DEC_MARGIN_X) >> 3, (vr.end.y + DEC_MARGIN_BOT) >> 3)
+	var key := Rect2i(c0, c1 - c0)
+	if key != _dec_vis_key:
+		_dec_vis_key = key
+		for kd in ["prop", "tree"]:
+			var out: Array = []
+			var m: Dictionary = _dec_ch[kd]
+			for cy in range(c0.y, c1.y + 1):
+				for cx in range(c0.x, c1.x + 1):
+					var lst = m.get(Vector2i(cx, cy))
+					if lst != null:
+						out.append_array(lst)
+			out.sort()
+			_dec_vis[kd] = out
+	return _dec_vis[kind]
+
+
 func _draw_props() -> void:
 	if not MapArt.ready():
 		return
 	var tint: Color = MapArt.theme_def(map_theme)["prop_tint"]
 	var dmul := _deco_mul()
-	for d in decor:
-		if d["k"] != "prop":
-			continue
+	for i in _dec_visible("prop"):
+		var d: Dictionary = decor[i]
 		var pos := tile_to_screen(Vector2i(int(d["x"]), int(d["y"])))
 		if not _on_screen(pos):
 			continue
@@ -1444,10 +1491,8 @@ func _draw_trees() -> void:
 	var dmul := _deco_mul()
 	for pid in tiles:
 		occupied[tiles[pid]] = true
-	for i in decor.size():
+	for i in _dec_visible("tree"):
 		var d: Dictionary = decor[i]
-		if d["k"] != "tree":
-			continue
 		var key := str(d["f"])
 		var m: Array = MapArt.meta(key)
 		var cell := Vector2i(int(d["x"]), int(d["y"]))
