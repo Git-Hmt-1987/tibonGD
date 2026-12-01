@@ -137,6 +137,7 @@ static func clear_cache() -> void:
 	_tex.clear()
 	_pals.clear()
 	_defs.clear()
+	_wc_key = ""   # bỏ cache tường theo map (xem _ensure_wall_cache)
 
 
 ## Dict theme cho các chỗ khác trong game/editor đọc (khoá giống theme cũ; "dungeon" đánh dấu để MapArt chuyển về đây).
@@ -269,13 +270,28 @@ static func _wall_name(walls: Dictionary, w: int, h: int, x: int, y: int) -> Str
 static func draw_floors(ci: CanvasItem, vr: Rect2i, base: Vector2, tile: float, map_w: int, map_h: int, th: Dictionary) -> void:
 	var theme: String = th["dungeon"]
 	var kd := kit(theme)
+	# TỐI ƯU (web): lấy sẵn 4 mảnh sàn / 4 mảnh khối đặc 1 lần mỗi khung, không ghép chuỗi + tra cache cho từng ô nữa.
+	var fl_tex: Array = []
+	var dp_tex: Array = []
+	if kd["floor"] != "tex":
+		for i in 4:
+			fl_tex.append(_kit_tex(theme, "floor_%d" % i))
+	if kd["deep"] != "tex":
+		for i in 4:
+			dp_tex.append(_kit_tex(theme, "rock_%d" % i))
+	var sq := Vector2(tile + 1.0, tile + 1.0)
 	for ty in range(vr.position.y, vr.end.y):
 		for tx in range(vr.position.x, vr.end.x):
 			var pos := base + Vector2(tx, ty) * tile
 			if tx >= 0 and ty >= 0 and tx < map_w and ty < map_h:
-				_floor_cell(ci, theme, kd, tx, ty, pos, tile)
-			else:
+				if fl_tex.is_empty():
+					_floor_cell(ci, theme, kd, tx, ty, pos, tile)
+				else:
+					ci.draw_texture_rect(fl_tex[_h(tx, ty, 1) % 4], Rect2(pos, sq), false)
+			elif dp_tex.is_empty():
 				_deep_cell(ci, theme, kd, tx, ty, pos, tile)
+			else:
+				ci.draw_texture_rect(dp_tex[_h(tx, ty, 2) % 4], Rect2(pos, sq), false)
 
 
 ## Ô sàn của kit: ảnh CÓ SẴN trong assets (floor "tex", có tint) hoặc mảnh sinh bằng code.
@@ -296,28 +312,129 @@ static func _deep_cell(ci: CanvasItem, theme: String, kd: Dictionary, tx: int, t
 		ci.draw_texture_rect(_kit_tex(theme, "rock_%d" % (_h(tx, ty, 2) % 4)), Rect2(pos, Vector2(tile + 1.0, tile + 1.0)), false)
 
 
+# ------------------------------------------------------------------ CACHE TƯỜNG THEO MAP (tối ưu cho web)
+## Trước đây MỖI KHUNG, với mỗi ô tường đang thấy, code tính lại chữ ký tường (12 lần tra từ điển + 9 lần kiểm tra "khối đặc" + ghép chuỗi + tra cache
+## texture) và mảnh tường mới lần đầu thấy còn bị SINH BẰNG CODE (vẽ từng pixel) ngay lúc đang đi -> trên web (GDScript chậm hơn) bị khựng.
+## Giờ: khi vào map (lần vẽ đầu tiên) dựng 1 lần cho CẢ map: lưới loại ô + texture của từng ô tường, và sinh sẵn mọi mảnh cần dùng. Mỗi khung chỉ còn tra mảng.
+const WK_FLOOR := 0   # sàn
+const WK_SHADE := 1   # sàn có tường ở phía bắc (đổ bóng)
+const WK_DEEP := 2    # khối đặc / ngoài map
+const WK_WALL := 3    # tường có mặt (dùng texture riêng)
+static var _wc_key := ""
+static var _wc_w := 0
+static var _wc_h := 0
+static var _wc_flag := PackedByteArray()
+static var _wc_tex: Array = []            # chỉ số y*w+x -> Texture2D (ô WK_WALL), còn lại null
+static var _wc_shade: Texture2D = null
+static var _wc_deep: Array = []           # 4 mảnh khối đặc (khi deep không phải "tex")
+
+
+## Loại ô theo lưới byte: 0 = F (sàn), 1 = C (mép tường), 2 = R (khối đặc / ngoài map). Giống _kind() nhưng O(1) trên mảng.
+static func _wall_grid(walls: Dictionary, w: int, h: int) -> PackedByteArray:
+	var wg := PackedByteArray()
+	wg.resize(w * h)
+	for c in walls:
+		var v := c as Vector2i
+		if v.x >= 0 and v.y >= 0 and v.x < w and v.y < h:
+			wg[v.y * w + v.x] = 1
+	var kg := PackedByteArray()
+	kg.resize(w * h)
+	for y in h:
+		for x in w:
+			if wg[y * w + x] == 0:
+				continue
+			var deep := true
+			for dy in [-1, 0, 1]:
+				for dx in [-1, 0, 1]:
+					var nx: int = x + dx
+					var ny: int = y + dy
+					if nx >= 0 and ny >= 0 and nx < w and ny < h and wg[ny * w + nx] == 0:
+						deep = false
+			kg[y * w + x] = 2 if deep else 1
+	return kg
+
+
+static func _kc(kg: PackedByteArray, w: int, h: int, x: int, y: int) -> int:
+	if x < 0 or y < 0 or x >= w or y >= h:
+		return 2
+	return kg[y * w + x]
+
+
+## Cùng kết quả với _wall_name() nhưng dùng lưới kg.
+static func _wall_name_g(kg: PackedByteArray, w: int, h: int, x: int, y: int) -> String:
+	var kn := _kc(kg, w, h, x, y - 1)
+	var ke := _kc(kg, w, h, x + 1, y)
+	var ks := _kc(kg, w, h, x, y + 1)
+	var kw := _kc(kg, w, h, x - 1, y)
+	var d := ""
+	d += "1" if (kn != 0 and kw != 0 and _kc(kg, w, h, x - 1, y - 1) == 0 and x - 1 >= 0 and y - 1 >= 0) else "0"
+	d += "1" if (kn != 0 and ke != 0 and _kc(kg, w, h, x + 1, y - 1) == 0 and x + 1 < w and y - 1 >= 0) else "0"
+	d += "1" if (ks != 0 and ke != 0 and _kc(kg, w, h, x + 1, y + 1) == 0 and x + 1 < w and y + 1 < h) else "0"
+	d += "1" if (ks != 0 and kw != 0 and _kc(kg, w, h, x - 1, y + 1) == 0 and x - 1 >= 0 and y + 1 < h) else "0"
+	return "w_%s%s%s%s%s_%d" % ["FCR"[kn], "FCR"[ke], "FCR"[ks], "FCR"[kw], d, _h(x, y, 5) % 2]
+
+
+static func _ensure_wall_cache(wall_set: Dictionary, w: int, h: int, kit_id: String) -> void:
+	var key := "%s|%d|%d|%d" % [kit_id, w, h, wall_set.size()]
+	if key == _wc_key:
+		return
+	_wc_key = key
+	_wc_w = w
+	_wc_h = h
+	var kg := _wall_grid(wall_set, w, h)
+	_wc_flag = PackedByteArray()
+	_wc_flag.resize(w * h)
+	_wc_tex = []
+	_wc_tex.resize(w * h)
+	for y in h:
+		for x in w:
+			var i := y * w + x
+			var k := int(kg[i])
+			if k == 0:
+				_wc_flag[i] = WK_SHADE if (y > 0 and kg[(y - 1) * w + x] != 0 and wall_set.has(Vector2i(x, y - 1))) else WK_FLOOR
+			elif k == 2:
+				_wc_flag[i] = WK_DEEP
+			else:
+				_wc_flag[i] = WK_WALL
+				_wc_tex[i] = _kit_tex(kit_id, _wall_name_g(kg, w, h, x, y))   # sinh sẵn mảnh tường ngay lúc vào map
+	_wc_shade = _kit_tex(kit_id, "shade")
+	_wc_deep = []
+	if kit(kit_id)["deep"] != "tex":
+		for i in 4:
+			_wc_deep.append(_kit_tex(kit_id, "rock_%d" % i))
+
+
 static func draw_walls_over(ci: CanvasItem, vr: Rect2i, base: Vector2, tile: float, map_w: int, map_h: int,
 		wall_set: Dictionary, kit_id: String, t: float) -> void:
+	_ensure_wall_cache(wall_set, map_w, map_h, kit_id)
 	var kd := kit(kit_id)
 	var anim: Dictionary = kd.get("anim", {})
 	var ts := Vector2(tile + 1.0, tile + 1.0)
-	var shade: Texture2D = _kit_tex(kit_id, "shade")
+	var flags := _wc_flag
+	var has_anim := not anim.is_empty()
 	for ty in range(vr.position.y, vr.end.y):
 		for tx in range(vr.position.x, vr.end.x):
 			var pos := base + Vector2(tx, ty) * tile
 			var inside := tx >= 0 and ty >= 0 and tx < map_w and ty < map_h
-			if inside and not wall_set.has(Vector2i(tx, ty)):
-				if wall_set.has(Vector2i(tx, ty - 1)):
-					ci.draw_texture_rect(shade, Rect2(pos, ts), false)   # có tường phía bắc -> bóng đổ
+			var fl := WK_DEEP
+			if inside:
+				fl = flags[ty * map_w + tx]
+			if fl == WK_FLOOR:
 				continue
-			if not inside or _is_deep(wall_set, map_w, map_h, tx, ty):
-				_deep_cell(ci, kit_id, kd, tx, ty, pos, tile)
-				if not anim.is_empty():   # nước / dung nham nhấp nháy, mỗi ô lệch pha theo toạ độ
+			if fl == WK_SHADE:
+				ci.draw_texture_rect(_wc_shade, Rect2(pos, ts), false)   # có tường phía bắc -> bóng đổ
+				continue
+			if fl == WK_DEEP:
+				if _wc_deep.is_empty():
+					_deep_cell(ci, kit_id, kd, tx, ty, pos, tile)
+				else:
+					ci.draw_texture_rect(_wc_deep[_h(tx, ty, 2) % 4], Rect2(pos, ts), false)
+				if has_anim:   # nước / dung nham nhấp nháy, mỗi ô lệch pha theo toạ độ
 					var ac: Color = anim["c"]
 					var a := float(anim["a"]) + float(anim["b"]) * sin(t * 1.6 + float(_h(tx, ty, 9) % 628) / 100.0)
 					ci.draw_rect(Rect2(pos, ts), Color(ac.r, ac.g, ac.b, a))
 			else:
-				ci.draw_texture_rect(_kit_tex(kit_id, _wall_name(wall_set, map_w, map_h, tx, ty)), Rect2(pos, ts), false)
+				ci.draw_texture_rect(_wc_tex[ty * map_w + tx], Rect2(pos, ts), false)
 
 
 ## Nền + tường của theme kit (dùng khi theme chính là kit).
