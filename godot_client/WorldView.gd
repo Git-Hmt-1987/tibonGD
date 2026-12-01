@@ -81,8 +81,10 @@ var invisible := {}   # pid -> true: đang tàng hình (server gửi spawn.invis
 var auto_origin := Vector2i(-1, -1)   # điểm xuất phát của Auto (server gửi); x<0 = chưa bật -> vẽ thử quanh hero
 var auto_range := 0.0   # >0: bán kính (ô) vòng tròn nét đứt quanh hero khi AUTO bật (Main đặt mỗi frame)
 var vis := {}         # pid -> vị trí hiển thị (ô, số thực) trượt mượt tới tiles[pid]
-var step_dur := {}    # pid -> thời gian 1 bước (s): ưu tiên giá trị server gửi (`ms`, xem step_from_ms); chưa có thì ước lượng từ khoảng cách giữa 2 lần `move`
-var step_from_ms := {}  # pid -> true: step_dur lấy từ `ms` của server -> set_data KHÔNG đo/lerp lại (gói không có ms = dịch chuyển, giữ nguyên)
+var step_dur := {}      # pid -> thời gian 1 bước (s) dùng để trượt = max(nhịp thực đo được, nhịp danh nghĩa server gửi)
+var step_nominal := {}  # pid -> nhịp danh nghĩa (s) do server gửi (`ms`), nạp qua set_step_ms(). step_dur KHÔNG BAO GIỜ thấp hơn mức này -> hết "tăng tốc"
+var step_ema := {}      # pid -> nhịp thực đo từ khoảng cách giữa 2 gói `move` (làm mượt). Giữ phím: lệnh đến trễ 0-50ms nên nhịp thực > danh nghĩa -> trượt chậm lại theo, hết khựng
+var step_from_ms := {}  # (không còn dùng; giữ để bản Main.gd cũ gán vào vẫn chạy)
 var _guild_i := 0      # chỉ số đồ đạc Guild House đã vẽ trong lượt _draw (vẽ xen với nhân vật theo hàng)
 var walk_dist := {}   # pid -> quãng đường đã trượt (ô): pha animation đi tính theo quãng đường -> chân bám đất
 var cam_off := Vector2.ZERO  # lệch camera (ô) = vis của mình - ô của mình -> cuộn nền mượt
@@ -125,6 +127,8 @@ func _glide(dt: float) -> void:
 		if not tiles.has(id):
 			vis.erase(id)
 			step_dur.erase(id)
+			step_nominal.erase(id)
+			step_ema.erase(id)
 			step_from_ms.erase(id)
 			walk_dist.erase(id)
 	cam_off = Vector2.ZERO
@@ -137,13 +141,26 @@ func actor_screen(pid: String) -> Vector2:
 	var off: Vector2 = (vis.get(pid, Vector2(tiles[pid])) - Vector2(tiles[pid]))
 	return tile_to_screen(tiles[pid]) + off * TILE * z
 
+## Nhịp bước danh nghĩa (giây) server gửi trong gói move/creature_move (`ms`). Gói không có `ms` (dịch chuyển: giường, hồi sinh...) thì KHÔNG gọi hàm này.
+func set_step_ms(id: String, sec: float) -> void:
+	var nom := clampf(sec, 0.06, 1.5)
+	step_nominal[id] = nom
+	if not step_dur.has(id):
+		step_dur[id] = nom
+	elif float(step_dur[id]) < nom:
+		step_dur[id] = nom   # đổi tốc độ (haste/slow) -> áp ngay, không đợi gói sau
+
 func set_data(t: Dictionary, k: Dictionary, n: Dictionary, h: Dictionary, pid: String):
 	for id in t:
 		var cur: Vector2i = t[id]
 		if last_tile.has(id) and last_tile[id] != cur:
 			var dtm := anim - float(moved_at.get(id, -9.0))
-			if dtm < 1.0 and not step_from_ms.get(id, false):   # đã có `ms` từ server thì không đo lại (đo theo khoảng cách nhạy jitter)
-				step_dur[id] = lerpf(float(step_dur.get(id, dtm)), dtm, 0.5)   # làm mượt nhịp bước
+			if dtm < 1.0:
+				var nom: float = float(step_nominal.get(id, 0.0))                      # nhịp server gửi (0 = chưa có)
+				var meas: float = dtm if nom <= 0.0 else minf(dtm, nom * 1.35)          # gói trễ do mạng không kéo nhịp trượt chậm quá
+				var ema: float = lerpf(float(step_ema.get(id, meas)), meas, 0.5)         # làm mượt nhịp bước
+				step_ema[id] = ema
+				step_dur[id] = maxf(ema, nom)   # không nhanh hơn nhịp server (hết tăng tốc khi 2 gói dồn), chậm theo nhịp thực khi giữ phím (hết khựng)
 			if dtm >= _walk_gap(id):
 				walk_start[id] = anim   # chuỗi đi mới (đã đứng yên đủ lâu) -> chu kỳ chân bắt đầu từ khung đầu
 			moved_at[id] = anim
@@ -333,6 +350,8 @@ func forget(pid: String):
 	moved_at.erase(pid)   # dọn nốt trạng thái animation (trước đây rò -> id dùng lại thừa hưởng nhịp đi/nháy cũ)
 	flash.erase(pid)
 	step_dur.erase(pid)
+	step_nominal.erase(pid)
+	step_ema.erase(pid)
 	step_from_ms.erase(pid)
 	vis.erase(pid)
 	walk_dist.erase(pid)
