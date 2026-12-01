@@ -460,7 +460,7 @@ const KINDS := {
 	"na_quake": {"impact": [{"sheet": "na_quake", "size": 105.0, "additive": false, "pivot": "bottom", "offset": Vector2(0, 29)}]},   # FIELD lửa: than hồng trên mặt đất (1 ô)
 	"li_thunderclap": {"impact": [{"sheet": "li_thunderclap", "size": 117.0, "additive": false, "pivot": "bottom", "offset": Vector2(0, 44)}]},   # FIELD điện: nổ điện trên mặt đất (1 ô; phát lại mỗi 1,8s)
 	"na_toxic_puddle": {"impact": [{"sheet": "na_toxic_puddle", "size": 102.0, "additive": false, "pivot": "bottom", "offset": Vector2(0, 22), "loop": true}]},   # FIELD độc: vũng độc lặp (1 ô)
-	"sp_summon_burst": {"impact": [{"sheet": "sp_summon_burst", "size": 350.0, "additive": false, "pivot": "bottom", "offset": Vector2(0, 24)}]},   # quái xuất hiện trên map (VfxBridge.on_creature_spawn)
+	"sp_summon_burst": {"impact": [{"sheet": "sp_summon_burst", "size": 300.0, "additive": false, "pivot": "bottom", "offset": Vector2(0, 45)}]},   # quái xuất hiện trên map (VfxBridge.on_creature_spawn)
 	"sp_summon_rise": {"impact": [{"sheet": "sp_summon_rise", "size": 244.0, "additive": false, "pivot": "bottom", "offset": Vector2(0, 43)}]},   # triệu hồi quái (spawn) tại ô
 	"ui_level_up": {"impact": [{"sheet": "ui_level_up", "size": 203.0, "additive": false, "pivot": "bottom", "offset": Vector2(0, 44)}]},   # lên cấp: đặt tại chân nhân vật
 	"pk_chest_open": {"impact": [{"sheet": "pk_chest_open", "size": 172.0, "additive": false, "pivot": "bottom", "offset": Vector2(0, 28)}]},   # hòm rơi ra từ quái
