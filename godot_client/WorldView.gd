@@ -81,8 +81,10 @@ var invisible := {}   # pid -> true: đang tàng hình (server gửi spawn.invis
 var auto_origin := Vector2i(-1, -1)   # điểm xuất phát của Auto (server gửi); x<0 = chưa bật -> vẽ thử quanh hero
 var auto_range := 0.0   # >0: bán kính (ô) vòng tròn nét đứt quanh hero khi AUTO bật (Main đặt mỗi frame)
 var vis := {}         # pid -> vị trí hiển thị (ô, số thực) trượt mượt tới tiles[pid]
-var step_dur := {}    # pid -> thời gian 1 bước (s): ưu tiên giá trị server gửi (`ms`, xem step_from_ms); chưa có thì ước lượng từ khoảng cách giữa 2 lần `move`
-var step_from_ms := {}  # pid -> true: step_dur lấy từ `ms` của server -> set_data KHÔNG đo/lerp lại (gói không có ms = dịch chuyển, giữ nguyên)
+var step_dur := {}      # pid -> thời gian 1 bước (s) dùng để trượt = max(nhịp thực đo được, nhịp danh nghĩa server gửi)
+var step_nominal := {}  # pid -> nhịp danh nghĩa (s) do server gửi (`ms`), nạp qua set_step_ms(). step_dur KHÔNG BAO GIỜ thấp hơn mức này -> hết "tăng tốc"
+var step_ema := {}      # pid -> nhịp thực đo từ khoảng cách giữa 2 gói `move` (làm mượt). Giữ phím: lệnh đến trễ 0-50ms nên nhịp thực > danh nghĩa -> trượt chậm lại theo, hết khựng
+var step_from_ms := {}  # (không còn dùng; giữ để bản Main.gd cũ gán vào vẫn chạy)
 var _guild_i := 0      # chỉ số đồ đạc Guild House đã vẽ trong lượt _draw (vẽ xen với nhân vật theo hàng)
 var walk_dist := {}   # pid -> quãng đường đã trượt (ô): pha animation đi tính theo quãng đường -> chân bám đất
 var cam_off := Vector2.ZERO  # lệch camera (ô) = vis của mình - ô của mình -> cuộn nền mượt
@@ -91,7 +93,7 @@ var last_tile := {}   # pid -> ô trước đó (suy ra hướng đi; Main truy�
 # ---------- trượt + nhịp animation đi (chỉnh ở đây) ----------
 const GLIDE_OVERSPEED := 1.02    # trượt nhanh hơn nhịp server 2% (trước là 1.1: tới sớm rồi đứng chờ ~27ms mỗi ô)
 const WALK_END_EXTRA := 0.05     # đệm sau "lúc đáng lẽ đã tới ô": bù jitter mạng giữa 2 bước (không nháy về tư thế đứng),
-								 # dừng lại thì chỉ còn bước tại chỗ ~0.05s (trước là 0.45s = 1.5 bước)
+                                 # dừng lại thì chỉ còn bước tại chỗ ~0.05s (trước là 0.45s = 1.5 bước)
 
 func _process(dt):
 	_dt = dt
@@ -125,6 +127,8 @@ func _glide(dt: float) -> void:
 		if not tiles.has(id):
 			vis.erase(id)
 			step_dur.erase(id)
+			step_nominal.erase(id)
+			step_ema.erase(id)
 			step_from_ms.erase(id)
 			walk_dist.erase(id)
 	cam_off = Vector2.ZERO
@@ -137,13 +141,26 @@ func actor_screen(pid: String) -> Vector2:
 	var off: Vector2 = (vis.get(pid, Vector2(tiles[pid])) - Vector2(tiles[pid]))
 	return tile_to_screen(tiles[pid]) + off * TILE * z
 
+## Nhịp bước danh nghĩa (giây) server gửi trong gói move/creature_move (`ms`). Gói không có `ms` (dịch chuyển: giường, hồi sinh...) thì KHÔNG gọi hàm này.
+func set_step_ms(id: String, sec: float) -> void:
+	var nom := clampf(sec, 0.06, 1.5)
+	step_nominal[id] = nom
+	if not step_dur.has(id):
+		step_dur[id] = nom
+	elif float(step_dur[id]) < nom:
+		step_dur[id] = nom   # đổi tốc độ (haste/slow) -> áp ngay, không đợi gói sau
+
 func set_data(t: Dictionary, k: Dictionary, n: Dictionary, h: Dictionary, pid: String):
 	for id in t:
 		var cur: Vector2i = t[id]
 		if last_tile.has(id) and last_tile[id] != cur:
 			var dtm := anim - float(moved_at.get(id, -9.0))
-			if dtm < 1.0 and not step_from_ms.get(id, false):   # đã có `ms` từ server thì không đo lại (đo theo khoảng cách nhạy jitter)
-				step_dur[id] = lerpf(float(step_dur.get(id, dtm)), dtm, 0.5)   # làm mượt nhịp bước
+			if dtm < 1.0:
+				var nom: float = float(step_nominal.get(id, 0.0))                      # nhịp server gửi (0 = chưa có)
+				var meas: float = dtm if nom <= 0.0 else minf(dtm, nom * 1.35)          # gói trễ do mạng không kéo nhịp trượt chậm quá
+				var ema: float = lerpf(float(step_ema.get(id, meas)), meas, 0.5)         # làm mượt nhịp bước
+				step_ema[id] = ema
+				step_dur[id] = maxf(ema, nom)   # không nhanh hơn nhịp server (hết tăng tốc khi 2 gói dồn), chậm theo nhịp thực khi giữ phím (hết khựng)
 			if dtm >= _walk_gap(id):
 				walk_start[id] = anim   # chuỗi đi mới (đã đứng yên đủ lâu) -> chu kỳ chân bắt đầu từ khung đầu
 			moved_at[id] = anim
@@ -333,6 +350,8 @@ func forget(pid: String):
 	moved_at.erase(pid)   # dọn nốt trạng thái animation (trước đây rò -> id dùng lại thừa hưởng nhịp đi/nháy cũ)
 	flash.erase(pid)
 	step_dur.erase(pid)
+	step_nominal.erase(pid)
+	step_ema.erase(pid)
 	step_from_ms.erase(pid)
 	vis.erase(pid)
 	walk_dist.erase(pid)
@@ -1379,30 +1398,6 @@ func _deco_mul() -> float:
 	return 1.0 if map_id.begins_with("dgr_") else DECO_MUL
 
 
-## Vẽ sprite decor phóng `mul` lần quanh gốc (điểm chạm đất). mul = 1.0 -> MapArt.draw_sprite như cũ.
-## Tự vẽ ở đây (chỉ dùng MapArt.tex / meta có sẵn) nên KHÔNG phụ thuộc phiên bản MapArt.gd.
-func _draw_deco(key: String, pos: Vector2, tint: Color, sy: float, mul: float) -> void:
-	if is_equal_approx(mul, 1.0):
-		MapArt.draw_sprite(self, key, pos, float(TILE), tint, sy)
-		return
-	var t := MapArt.tex(key)
-	if t == null:
-		return
-	var m: Array = MapArt.meta(key)
-	var sz := Vector2(float(m[0]), float(m[1])) * MapArt.SCALE * mul
-	var feet := Vector2(float(m[2]), float(m[3])) * MapArt.SCALE * mul
-	sz.y *= sy
-	feet.y *= sy
-	var ground := pos + Vector2(float(TILE) / 2.0, float(TILE) - 1.0)
-	if MapArt._casts_shadow(MapKeys.canon(key)):   # bóng đổ mềm dưới gốc (giống MapArt.draw_sprite)
-		var sh := MapArt.tex("pixelcrawler/misc/shadow")
-		if sh != null:
-			var sw := clampf(sz.x * 0.8, 16.0, 120.0)
-			var shs := Vector2(sw, sw * 0.3)
-			draw_texture_rect(sh, Rect2(ground - Vector2(shs.x * 0.5, shs.y * 0.65), shs), false, Color(1, 1, 1, tint.a))
-	draw_texture_rect(t, Rect2(ground - feet, sz), false, tint)
-
-
 func _draw_props() -> void:
 	if not MapArt.ready():
 		return
@@ -1414,7 +1409,7 @@ func _draw_props() -> void:
 		var pos := tile_to_screen(Vector2i(int(d["x"]), int(d["y"])))
 		if not _on_screen(pos):
 			continue
-		_draw_deco(str(d["f"]), pos, tint, 1.0, dmul)
+		MapArt.draw_sprite(self, str(d["f"]), pos, float(TILE), tint, 1.0, dmul)
 
 ## Cây vẽ SAU quái, TRƯỚC hero. Có thực thể nào (hero hay quái) đứng trong vùng tán (rộng theo sprite, cao ~80% sprite phía trên gốc)
 ## thì cây mờ dần xuống TREE_FADE_ALPHA, rời đi thì rõ lại.
@@ -1447,4 +1442,4 @@ func _draw_trees() -> void:
 		a = move_toward(a, TREE_FADE_ALPHA if under else 1.0, _dt * 5.0)
 		tree_alpha[i] = a
 		var sway := 1.0 + 0.012 * sin(anim * 1.3 + float(d["ph"]))   # lắc nhẹ (co giãn dọc ~1%) vì sprite cây mới là ảnh tĩnh
-		_draw_deco(key, pos, Color(1, 1, 1, a), sway, dmul)
+		MapArt.draw_sprite(self, key, pos, float(TILE), Color(1, 1, 1, a), sway, dmul)
