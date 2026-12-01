@@ -48,6 +48,11 @@ var fx: Node                       # vfx_manager
 var enabled := true                # tắt = mọi hàm on_* không làm gì (Main quay về hiệu ứng cũ)
 
 var _pending := {}                 # "src>dst" -> {src, dst, cell, pos, dir, kind}: đòn đánh thường đang chờ vẽ
+const SPAWN_KIND := "sp_summon_burst"   # hiệu ứng quái xuất hiện (vfx_defs.gd KINDS)
+const SPAWN_QUIET_S := 2.5          # sau khi vào map / đổi map: bỏ qua loạt gói spawn ban đầu (quái có sẵn)
+const SPAWN_COOLDOWN_S := 30.0      # cùng 1 quái: không phát lại trong khoảng này (đi ra/vào tầm nhìn)
+var _spawn_quiet_until := 0.0
+var _spawn_last := {}              # id quái -> giây phát gần nhất
 var _recent_impact := {}           # Vector2i -> giây: ô vừa có hiệu ứng trúng
 var _status := {}                  # id -> {kind: {"sp": AnimatedSprite2D, "off": Vector2}}: icon trạng thái đang bám thực thể
 var _gates: Array = []             # node cổng (ar_portal)
@@ -173,7 +178,9 @@ func _self_fx(caster: String, spell: String) -> bool:
 		return false
 	var kind := VfxMap.spell_kind(spell)
 	# chỉ hồi máu / buff (kind ho_*): spell tấn công có gói fx không ô ở chỗ người cast sẽ KHÔNG bị vẽ hiệu ứng trúng lên người cast
-	if not kind.begins_with(SELF_FX_PREFIX) or not VfxDefs.KINDS.has(kind):
+	if not kind.begins_with(SELF_FX_PREFIX):
+		return false   # spell tấn công (ml_*, mv_*, fi_*...): bỏ qua êm, không phải lỗi
+	if not VfxDefs.KINDS.has(kind):
 		push_warning("VFX: spell '%s' trỏ tới id '%s' không có trong vfx_defs.gd KINDS" % [spell, kind])
 		return false
 	fx.impact_at(kind, _pos_of(caster), {"parent": layer})
@@ -388,6 +395,26 @@ func _end_cast(id: String, ok: bool) -> void:
 	_casts.erase(id)
 
 
+## Quái MỚI xuất hiện trên map (gói spawn kind=creature, gọi SAU Main._place): vòng ma thuật + nổ tại ô của nó.
+## Bỏ qua: loạt spawn lúc vừa vào/đổi map, quái tàng hình, quái vừa phát hiệu ứng (SPAWN_COOLDOWN_S).
+func on_creature_spawn(pid: String) -> void:
+	if not _ok() or not VfxDefs.KINDS.has(SPAWN_KIND):
+		return
+	var now := _now()
+	if now < _spawn_quiet_until:
+		return
+	if str(world.kinds.get(pid, "")) != "creature" or not world.tiles.has(pid):
+		return
+	if bool(world.invisible.get(pid, false)):
+		return
+	if now - float(_spawn_last.get(pid, -999.0)) < SPAWN_COOLDOWN_S:
+		return
+	_spawn_last[pid] = now
+	if _spawn_last.size() > 400:
+		_spawn_last.clear()
+	fx.impact_at(SPAWN_KIND, _pos_of(pid), {"parent": layer})
+
+
 ## creature_dead (gọi TRƯỚC Main._remove, khi tiles/looks/hps còn nguyên): quái chết bốc hơi.
 func on_creature_dead(pid: String) -> void:
 	if not _ok():
@@ -406,6 +433,7 @@ func on_creature_dead(pid: String) -> void:
 
 ## Đổi map / đăng xuất: dọn hiệu ứng đang chạy.
 func clear() -> void:
+	_spawn_quiet_until = _now() + SPAWN_QUIET_S
 	_pending.clear()
 	_recent_impact.clear()
 	_casts.clear()

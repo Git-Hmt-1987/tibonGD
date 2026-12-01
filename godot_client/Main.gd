@@ -52,7 +52,7 @@ var bestiary_panel: BestiaryPanel    # Bestiary + Charm (server bestiary.py): ic
 var friends_panel: FriendsPanel     # Bạn bè + tin nhắn riêng (server social.py): phím J
 var hunting_panel: HuntingPanel      # Hunting Task (server hunting.py): icon H trong ActionDock / phím H
 var dungeon_panel: DungeonPanel     # Dungeon (server dungeons.py): icon G trong ActionDock / phím G
-var dungeon_hud: DungeonHud         # HUD giữa-trên khi đang chạy dungeon
+var dungeon_hud: DungeonHud         # HUD dungeon (do TibiaUI dựng ở cột trái, dưới khung nhân vật)
 var dg_chest := {}                  # gói dungeon_chest mới nhất (+ end_at): áp lại lên world mỗi khi vào map boss
 var dg_portal := {}                 # gói dungeon_portal mới nhất (+ end_at)
 var pending_dchest := false         # click hòm dungeon khi còn xa: tới gần sẽ tự mở
@@ -125,9 +125,7 @@ func _ready():
 	dungeon_panel.build()
 	dungeon_panel.request.connect(func(m): _send(m))
 	ui.dungeon_pressed.connect(func(): dungeon_panel.toggle())
-	dungeon_hud = DungeonHud.new()
-	ui.add_child(dungeon_hud)
-	dungeon_hud.build()
+	dungeon_hud = ui.dungeon_hud   # HUD do TibiaUI dựng trong cột trái (ngay dưới khung nhân vật)
 	dungeon_hud.request.connect(func(m): _send(m))
 	friends_panel = FriendsPanel.new()
 	ui.add_child(friends_panel)
@@ -432,6 +430,8 @@ func _handle(msg: Dictionary):
 				str(msg.get("kind", "player")), str(msg.get("name", "")),
 				int(msg.get("hp", 1)), int(msg.get("max_hp", 1)))
 			world.sleeping[str(msg["id"])] = bool(msg.get("sleeping", false))   # người đang ngủ trên giường (server beds.py)
+			if str(msg.get("kind", "player")) == "creature":
+				vfx.on_creature_spawn(str(msg["id"]))   # [VFX] quái xuất hiện: vòng ma thuật + nổ (bỏ qua loạt spawn lúc vừa vào map)
 			if msg.has("harmony"):   # Monk: linh cầu Harmony có sẵn lúc spawn
 				world.set_harmony(str(msg["id"]), int(msg["harmony"]), int(msg.get("virtue", 0)))
 			if msg.has("party"):
@@ -464,8 +464,12 @@ func _handle(msg: Dictionary):
 			_push_battle()
 		"move", "creature_move":
 			var mid := str(msg["id"])
-			if msg.has("ms") and kinds.get(mid, "") == "npc":
-				world.step_dur[mid] = clampf(float(msg["ms"]) / 1000.0, 0.1, 1.5)   # NPC đi chậm: trượt + quẫy chân theo thời gian bước server gửi
+			if msg.has("ms"):
+				# MỌI thực thể (người chơi / quái / NPC): thời lượng 1 bước do server gửi -> WorldView trượt + quẫy chân đúng nhịp, KHÔNG tự đo
+				# lại từ khoảng cách giữa 2 gói (nhạy jitter mạng -> lúc nhanh lúc chậm). Gói dịch chuyển (giường, hồi sinh, bị đuổi khỏi nhà...)
+				# không có `ms` -> giữ nguyên step_dur cũ.
+				world.step_dur[mid] = clampf(float(msg["ms"]) / 1000.0, 0.06, 1.5)
+				world.step_from_ms[mid] = true
 			_move_mark(mid, Vector2i(int(msg["x"]), int(msg["y"])))
 		"say":
 			ui.add_log("local", "[color=#5fb0ff]%s:[/color] %s" % [msg.get("name", msg.get("id", "?")), _esc(str(msg.get("text", "")))])

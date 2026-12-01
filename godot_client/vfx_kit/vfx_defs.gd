@@ -97,6 +97,7 @@ const SHEETS := {
 	"ar_portal": {"count": 72, "cols": 8, "size": 142, "h": 110, "fps": 30.0},
 	"fi_fireball": {"count": 36, "cols": 6, "size": 224, "h": 56, "fps": 30.0},
 	"de_fireball": {"count": 36, "cols": 6, "size": 224, "h": 56, "fps": 30.0},
+	"fi_fire_wave": {"count": 8, "cols": 4, "size": 168, "h": 220, "fps": 14.0},
 	"fi_fire_tornado": {"count": 60, "cols": 8, "size": 104, "h": 143, "fps": 30.0},
 	"fi_flame_pillar": {"count": 96, "cols": 8, "size": 172, "h": 234, "fps": 30.0},
 	"fi_meteor": {"count": 111, "cols": 8, "size": 292, "h": 225, "fps": 30.0},
@@ -123,6 +124,7 @@ const SHEETS := {
 	"na_earth_spike": {"count": 103, "cols": 8, "size": 272, "h": 150, "fps": 30.0},
 	"sh_shadow_tendrils": {"count": 89, "cols": 8, "size": 144, "h": 96, "fps": 30.0},
 	"sh_necro_skulls": {"count": 90, "cols": 8, "size": 100, "h": 95, "fps": 30.0},
+	"sp_summon_burst": {"count": 60, "cols": 8, "size": 174, "h": 112, "fps": 46.0},   # 60 khung đầu của sp_summon_rise (vòng ma thuật + nổ), mờ dần ở cuối: quái xuất hiện
 	"sp_summon_rise": {"count": 135, "cols": 8, "size": 174, "h": 112, "fps": 30.0},
 	"ui_level_up": {"count": 97, "cols": 8, "size": 156, "h": 135, "fps": 30.0},
 	"st_bleeding": {"count": 72, "cols": 8, "size": 60, "h": 92, "fps": 30.0},
@@ -320,7 +322,7 @@ const KINDS := {
 			"trail": {"tex": "flame_01", "color": Color(1.0, 0.55, 0.15, 0.9),
 				"amount": 16, "life": 0.35, "size": 30.0},
 		},
-		"impact": [{"sheet": "px_circle_explosion", "size": 240.0, "additive": false}],
+		"impact": [{"sheet": "fi_fire_wave", "size": 76.0, "additive": false, "pivot": "bottom", "offset": Vector2(0, 22)}],   # trúng đích: đám cháy fi_fire_wave (thay px_circle_explosion)
 	},
 	"ice_px": {
 		"projectile": {
@@ -441,7 +443,7 @@ const KINDS := {
 	"na_earth_spike": {"impact": [{"sheet": "na_earth_spike", "size": 240.0, "additive": false, "pivot": "bottom", "offset": Vector2(0, 17)}]},   # earth đơn (Strong/Ultimate Terra Strike): gai đất trồi lên tại mục tiêu; bản vùng: AREAS cùng tên
 	"ho_smite": {"impact": [{"sheet": "ho_smite", "size": 146.0, "additive": false, "pivot": "bottom", "offset": Vector2(0, 37)}]},   # holy: cột sáng giáng xuống (bản AOE rơi ngẫu nhiên: AREAS ho_smite)
 	# --- Hồi máu / buff bản thân (cần VfxBridge xử lý heal/buff: xem VFX_NEW_GUIDE.md mục 6) ---
-	"ho_blessing": {"impact": [{"sheet": "ho_blessing", "size": 58.0, "additive": false, "pivot": "bottom", "offset": Vector2(0, 31), "loop": true, "duration": 1.8, "fade": 0.3}]},   # heal bản thân
+	"ho_blessing": {"impact": [{"sheet": "ho_blessing", "size": 85.0, "additive": false, "pivot": "bottom", "offset": Vector2(0, 50), "loop": true, "duration": 1.8, "fade": 0.3}]},   # heal bản thân
 	"ho_divine_shield": {"impact": [{"sheet": "ho_divine_shield", "size": 86.0, "additive": false, "pivot": "bottom", "offset": Vector2(0, 30), "loop": true, "duration": 3.0, "fade": 0.3}]},   # tăng giáp bản thân
 	"ho_feather_burst": {"impact": [{"sheet": "ho_feather_burst", "size": 192.0, "additive": false, "anchor": "art"}]},   # buff có ích bản thân (chùm lông vũ)
 	"ho_heal_aoe": {"impact": [{"sheet": "ho_heal_aoe", "size": 226.0, "additive": false, "pivot": "bottom", "offset": Vector2(0, 44)}]},   # heal AOE (AREAS cùng tên cho spell nhiều ô)
@@ -458,6 +460,7 @@ const KINDS := {
 	"na_quake": {"impact": [{"sheet": "na_quake", "size": 105.0, "additive": false, "pivot": "bottom", "offset": Vector2(0, 29)}]},   # FIELD lửa: than hồng trên mặt đất (1 ô)
 	"li_thunderclap": {"impact": [{"sheet": "li_thunderclap", "size": 117.0, "additive": false, "pivot": "bottom", "offset": Vector2(0, 44)}]},   # FIELD điện: nổ điện trên mặt đất (1 ô; phát lại mỗi 1,8s)
 	"na_toxic_puddle": {"impact": [{"sheet": "na_toxic_puddle", "size": 102.0, "additive": false, "pivot": "bottom", "offset": Vector2(0, 22), "loop": true}]},   # FIELD độc: vũng độc lặp (1 ô)
+	"sp_summon_burst": {"impact": [{"sheet": "sp_summon_burst", "size": 350.0, "additive": false, "pivot": "bottom", "offset": Vector2(0, 24)}]},   # quái xuất hiện trên map (VfxBridge.on_creature_spawn)
 	"sp_summon_rise": {"impact": [{"sheet": "sp_summon_rise", "size": 244.0, "additive": false, "pivot": "bottom", "offset": Vector2(0, 43)}]},   # triệu hồi quái (spawn) tại ô
 	"ui_level_up": {"impact": [{"sheet": "ui_level_up", "size": 203.0, "additive": false, "pivot": "bottom", "offset": Vector2(0, 44)}]},   # lên cấp: đặt tại chân nhân vật
 	"pk_chest_open": {"impact": [{"sheet": "pk_chest_open", "size": 172.0, "additive": false, "pivot": "bottom", "offset": Vector2(0, 28)}]},   # hòm rơi ra từ quái
@@ -606,9 +609,9 @@ const AREAS := {
 	},
 	# PIXEL (px_*): spell vùng, sóng lan trên mặt đất
 	"fire_px": {
-		"step": 0.045,
-		"tile": [{"sheet": "px_explosion", "size": 100.0, "additive": false}],
-		"center": [{"sheet": "px_circle_explosion", "size": 200.0, "additive": false}],
+		"step": 0.06,
+		"tile": [{"sheet": "fi_fire_wave", "size": 72.0, "additive": false, "pivot": "bottom", "offset": Vector2(0, 21)}],   # thay px_explosion
+		"center": [{"sheet": "fi_fire_wave", "size": 120.0, "additive": false, "pivot": "bottom", "offset": Vector2(0, 34)}],   # thay px_circle_explosion
 	},
 	"ice_px": {
 		"step": 0.05,
@@ -649,6 +652,10 @@ const AREAS := {
 	"fi_flame_pillar": {   # fire wave: mỗi ô một cột lửa, trễ theo khoảng cách -> sóng trước sau
 		"step": 0.12,
 		"tile": [{"sheet": "fi_flame_pillar", "size": 103.0, "additive": false, "pivot": "bottom", "offset": Vector2(0, 28)}],
+	},
+	"fi_fire_wave": {   # Fire Wave / Great Fire Wave: mỗi ô một đám cháy (8 khung), trễ theo khoảng cách -> sóng lửa lan ra
+		"step": 0.08,
+		"tile": [{"sheet": "fi_fire_wave", "size": 72.0, "additive": false, "pivot": "bottom", "offset": Vector2(0, 21)}],
 	},
 	"fi_fire_tornado": {   # fire wave: mỗi ô một lốc lửa, trễ theo khoảng cách
 		"step": 0.12,

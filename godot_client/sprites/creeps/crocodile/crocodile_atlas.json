@@ -39,7 +39,7 @@
   "attack": 2,
   "dead": 1
  },
- "source": "bang cá sấu 4x4 (crocodile_walk_4x4.png); idle = khung walk dau; attack/dead la placeholder tu khung walk",
+ "source": "pending/crocodile -> dung lai bang tools/build_creep_atlas.py (attack = walk[0] + walk[2], dead = keep)",
  "row_frames": {
   "walk_S": 4,
   "walk_N": 4,

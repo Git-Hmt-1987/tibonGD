@@ -39,7 +39,7 @@
   "attack": 2,
   "dead": 1
  },
- "source": "dragon walk/idle thay bang bang 4x4 moi (dragon_walk_4x4.png); attack/dead giu ban cu",
+ "source": "pending/dragon -> dung lai bang tools/build_creep_atlas.py (attack = walk[0] + walk[2], dead = flat-w, squash 0.45)",
  "row_frames": {
   "walk_S": 4,
   "walk_N": 4,

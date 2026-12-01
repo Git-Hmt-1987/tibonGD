@@ -28,13 +28,13 @@ terra	Terra Strike	Sorcerer/Druid	earth	tấn công đơn			na_leaf_storm	ani=SM
 flame	Flame Strike	Sorcerer/Druid	fire	tấn công đơn			fi_fire_tornado	ani=FIRE; me=FIREATTACK; mặc định hiện tại: fire
 ice	Ice Strike	Sorcerer/Druid	ice	tấn công đơn			ic_ice_lance	ani=SMALLICE; me=ICEATTACK; mặc định hiện tại: ice
 death_strike	Death Strike	Sorcerer	death	tấn công đơn			de_fireball	ani=DEATH; me=MORTAREA; mặc định hiện tại: death
-fire_wave	Fire Wave	Sorcerer	fire	tấn công vùng	12		fi_fire_tornado	me=HITBYFIRE; mặc định hiện tại: fire
+fire_wave	Fire Wave	Sorcerer	fire	tấn công vùng	12		fi_fire_wave	me=HITBYFIRE; mặc định hiện tại: fire
 energy_beam	Energy Beam	Sorcerer	energy	tấn công vùng	5			me=ENERGYHIT; mặc định hiện tại: energy
 ignite	Ignite	Sorcerer	fire	tấn công đơn			fi_fire_tornado	ani=FIRE; mặc định hiện tại: fire
 great_energy_beam	Great Energy Beam	Sorcerer	energy	tấn công vùng	8			me=ENERGYAREA; mặc định hiện tại: energy
 electrify	Electrify	Sorcerer	energy	tấn công đơn			ar_arcane_missiles	ani=ENERGY; me=ENERGYAREA; mặc định hiện tại: energy
 energy_wave	Energy Wave	Sorcerer	energy	tấn công vùng	11			ani=ENERGY; me=ENERGYAREA; mặc định hiện tại: energy
-great_fire_wave	Great Fire Wave	Sorcerer	fire	tấn công vùng	17		fi_fire_tornado	me=HITBYFIRE; mặc định hiện tại: fire
+great_fire_wave	Great Fire Wave	Sorcerer	fire	tấn công vùng	17		fi_fire_wave	me=HITBYFIRE; mặc định hiện tại: fire
 lightning	Lightning	Sorcerer	energy	tấn công đơn			mv_lightning_call	ani=ENERGY; me=ENERGYAREA; mặc định hiện tại: energy
 rage_of_the_skies	Rage of the Skies	Sorcerer	energy	tấn công vùng	85	2000	ar_star_fall	me=BIGCLOUDS; mặc định hiện tại: death
 hells_core	Hell's Core	Sorcerer	fire	tấn công vùng	61	2000	fi_meteor	me=FIREAREA; mặc định hiện tại: fire

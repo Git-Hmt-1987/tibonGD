@@ -1,7 +1,9 @@
 class_name DungeonHud
 extends PanelContainer
-## HUD trong dungeon (server tibia_py/dungeons.py, xem DUNGEONS.md): khung nhỏ giữa-trên màn hình, chỉ hiện khi đang trong một lượt.
-## Đồng hồ đếm ngược (deadline_s), tiến độ các map, quái còn lại ở map hiện tại, sau khi hạ boss: đếm ngược nhận thưởng; nút Rời.
+## HUD trong dungeon (server tibia_py/dungeons.py, xem DUNGEONS.md): khung nhỏ nằm CỘT TRÁI, ngay dưới khung nhân vật (cùng chỗ với panel Party / Skills),
+## chỉ hiện khi đang trong một lượt. TibiaUI dựng và gắn vào cột trái (`ui.dungeon_hud`); Main chỉ nối tín hiệu `request`.
+## 4 dòng:  1) Tên dungeon — độ khó + nút Close (X = Rời)   2) Các điểm sáng tiến độ: vàng (map thường), ĐỎ to hơn (map boss)
+##          3) Đồng hồ (căn giữa)   4) Thông báo (số quái còn lại / cổng đã mở / nhận thưởng...).
 ## Nguồn: gói `dungeon_run` (toàn bộ) + `dungeon_stage` (cập nhật từng map) + `dungeon_end`; map hiện tại lấy từ gói `map` (Main gọi set_map).
 ## Bo góc nhỏ (5px), viền mảnh (2px).
 
@@ -9,62 +11,129 @@ signal request(msg: Dictionary)     # Main gửi nguyên dict qua _send
 
 const R := 5
 const MAP_PREFIX := "dgr_"        # id map dungeon theo lượt (dungeon_maps.py)
+const INFO_W := 196.0             # bề rộng tối thiểu để dòng thông báo tự xuống dòng (cột trái rộng 240)
 
 var run: Dictionary = {}          # gói dungeon_run mới nhất
 var map_id := ""                  # map mình đang đứng
 var _t0 := 0.0                    # giây engine lúc nhận `run`
 var title_lab: Label
-var timer_lab: Label
-var chips_box: HBoxContainer
-var info_lab: Label
-var banner_lab: Label
 var leave_btn: Button
-const EDGE_MARGIN := 8.0          # lề tối thiểu với mép màn hình trái/phải
+var dots: StageDots
+var timer_lab: Label
+var info_lab: Label
+
+
+## Dòng 2: hàng điểm sáng tiến độ. Map thường = chấm VÀNG tỏa sáng; map boss (cuối) = chấm ĐỎ to hơn.
+## Sáng rõ = đã dọn hoặc đang đứng (có vòng nhấn + nhấp nháy nhẹ); mờ = chưa tới. Tên map + trạng thái nằm trong tooltip (rê chuột vào chấm).
+class StageDots extends Control:
+	const GOLD := Color(1.0, 0.82, 0.25)
+	const RED := Color(1.0, 0.22, 0.16)
+	var stages: Array = []
+	var cur := -1
+	var boss_dead := false
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(0, 28)
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mouse_filter = Control.MOUSE_FILTER_PASS
+
+	func set_data(st: Array, c: int, bd: bool) -> void:
+		stages = st
+		cur = c
+		boss_dead = bd
+		queue_redraw()
+
+	func _process(_dt: float) -> void:
+		if cur >= 0 and is_visible_in_tree():   # nhấp nháy nhẹ ở điểm đang đứng
+			queue_redraw()
+
+	func _slot_x(i: int, n: int) -> float:
+		var pad := 18.0
+		if n <= 1:
+			return size.x * 0.5
+		return pad + (size.x - 2.0 * pad) * float(i) / float(n - 1)
+
+	func _draw() -> void:
+		var n := stages.size()
+		if n == 0:
+			return
+		var cy := size.y * 0.5
+		draw_line(Vector2(_slot_x(0, n), cy), Vector2(_slot_x(n - 1, n), cy), Color(1, 1, 1, 0.10), 2.0)   # đường nối mờ
+		var t := Time.get_ticks_msec() / 1000.0
+		for i in n:
+			var s: Dictionary = stages[i]
+			var boss := bool(s.get("last", false))
+			var done := bool(s.get("cleared", false)) or (boss and boss_dead)
+			var here := i == cur
+			var col := RED if boss else GOLD
+			var core := 7.5 if boss else 4.5
+			var halo := 13.0 if boss else 9.0
+			var a := 1.0 if (done or here) else 0.28
+			var p := Vector2(_slot_x(i, n), cy)
+			if here:
+				halo *= 1.0 + 0.12 * sin(t * 4.0)
+			for k in 5:   # vầng sáng: các vòng đồng tâm mờ dần ra ngoài
+				var f := float(k) / 4.0
+				draw_circle(p, lerpf(halo, core, f), Color(col.r, col.g, col.b, a * (0.05 + 0.10 * f)))
+			draw_circle(p, core, Color(col.r, col.g, col.b, a))
+			draw_circle(p, core * 0.45, Color(1.0, 1.0, 0.92, a))   # lõi sáng
+			if here:
+				draw_arc(p, core + 3.0, 0.0, TAU, 20, Color(1, 1, 1, 0.85), 1.5)   # vòng nhấn: đang ở map này
+
+	func _get_tooltip(at_position: Vector2) -> String:
+		var n := stages.size()
+		for i in n:
+			if absf(at_position.x - _slot_x(i, n)) <= 14.0:
+				var s: Dictionary = stages[i]
+				var boss := bool(s.get("last", false))
+				var name_txt := ("Boss" if boss else "Map %d" % (i + 1)) + ": " + str(s.get("name", ""))
+				if bool(s.get("cleared", false)) or (boss and boss_dead):
+					return name_txt + " — đã dọn"
+				return name_txt + (" — đang ở đây" if i == cur else "")
+		return ""
 
 
 func build() -> void:
 	visible = false
 	add_theme_stylebox_override("panel", UiKit.panel_style())
 	UiKit.block_world(self)
-	set_anchors_preset(Control.PRESET_TOP_LEFT)   # vị trí giữa-trên như cũ, nhưng tự căn bằng _fit() để không bao giờ tràn mép trái
-	offset_top = 8
-	resized.connect(_fit)
-	visibility_changed.connect(_fit)
-	get_viewport().size_changed.connect(_fit)
-	z_index = 60
 	set_process(false)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 3)
+	v.add_theme_constant_override("separation", 4)
 	add_child(v)
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 10)
-	v.add_child(top)
-	title_lab = UiKit.lab("", 14, Color(0.1, 0.1, 0.15))
-	title_lab.add_theme_font_override("font", UiKit.bold_font())
+	# --- dòng 1: tên dungeon + độ khó | nút Close (X = Rời), header xanh như Party/Skills
+	var head := HBoxContainer.new()
+	v.add_child(head)
+	UiKit.head_sep(head)
+	title_lab = UiKit.title("", 14)
 	title_lab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_lab.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	top.add_child(title_lab)
-	timer_lab = UiKit.lab("0:00", 16, Color(0.1, 0.1, 0.15))
-	timer_lab.add_theme_font_override("font", UiKit.bold_font())
-	timer_lab.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	top.add_child(timer_lab)
-	leave_btn = RowKit.act_btn("Rời", true, 48, "plain", 24)
-	leave_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	title_lab.custom_minimum_size = Vector2(40, 0)
+	title_lab.clip_text = true
+	title_lab.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	head.add_child(title_lab)
+	leave_btn = Button.new()
+	leave_btn.text = "X"
+	leave_btn.focus_mode = Control.FOCUS_NONE
 	leave_btn.tooltip_text = "Rời dungeon (không vào lại được lượt này)"
 	leave_btn.pressed.connect(_ask_leave)
-	top.add_child(leave_btn)
-	chips_box = HBoxContainer.new()
-	chips_box.add_theme_constant_override("separation", 5)
-	chips_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_child(chips_box)
+	head.add_child(leave_btn)
+	# --- dòng 2: điểm sáng tiến độ (nền tối để vầng sáng nổi bật)
+	var strip := PanelContainer.new()
+	strip.add_theme_stylebox_override("panel", CharPanel._box(Color("#14172a"), Color("#2c3047"), 2, R))
+	dots = StageDots.new()
+	strip.add_child(dots)
+	v.add_child(strip)
+	# --- dòng 3: đồng hồ, căn giữa
+	timer_lab = UiKit.lab("0:00", 20, Color(0.1, 0.1, 0.15))
+	timer_lab.add_theme_font_override("font", UiKit.bold_font())
+	timer_lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(timer_lab)
+	# --- dòng 4: thông báo (số quái còn lại / cổng đã mở / hạ boss / nhận thưởng)
 	info_lab = UiKit.lab("", 12, Color(0.35, 0.35, 0.4))
 	info_lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	info_lab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info_lab.custom_minimum_size = Vector2(INFO_W, 0)   # label tự xuống dòng PHẢI có bề rộng tối thiểu
 	v.add_child(info_lab)
-	banner_lab = UiKit.lab("", 14, Color(0.7, 0.2, 0.15))
-	banner_lab.add_theme_font_override("font", UiKit.bold_font())
-	banner_lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	banner_lab.visible = false
-	v.add_child(banner_lab)
 
 
 # ---------------------------------------------------------------- nhận gói
@@ -138,55 +207,34 @@ func _stage_idx() -> int:
 func _rebuild() -> void:
 	if title_lab == null or run.is_empty():
 		return
-	title_lab.text = "%s — %s" % [str(run.get("name", "Dungeon")), _diff_name(str(run.get("diff", "")))]
-	for ch in chips_box.get_children():
-		chips_box.remove_child(ch)
-		ch.queue_free()
+	var ttl := "%s — %s" % [str(run.get("name", "Dungeon")), _diff_name(str(run.get("diff", "")))]
+	title_lab.text = ttl
+	title_lab.tooltip_text = ttl
 	var cur := _stage_idx()
-	var i := 0
-	var stages: Array = run.get("stages", [])
-	for s in stages:
-		var last := bool(s.get("last", false))
-		var done := bool(s.get("cleared", false))
-		var here := i == cur
-		var chip := PanelContainer.new()
-		var bg := Color("#e8dcc0")
-		var bd := Color("#c9b98f")
-		if done:
-			bg = Color("#d9efd3")
-			bd = Color("#7bb36f")
-		if here:
-			bg = UiTheme.accent().lightened(0.25)
-			bd = UiTheme.accent_dark()
-		chip.add_theme_stylebox_override("panel", CharPanel._box(bg, bd, 2, R))
-		chip.tooltip_text = "%s%s" % [str(s.get("name", "")), " — đã dọn" if done else ""]
-		var l := UiKit.lab_raw("B" if last else str(i + 1), 13, Color.WHITE if here else Color(0.15, 0.15, 0.2))
-		l.add_theme_font_override("font", UiKit.bold_font())
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.custom_minimum_size = Vector2(20, 0)
-		chip.add_child(l)
-		chips_box.add_child(chip)
-		i += 1
+	dots.set_data(run.get("stages", []), cur, bool(run.get("boss_dead", false)))
 	_update_info(cur)
+	_update_timer()
 
 
 func _update_info(cur: int) -> void:
 	var boss_dead := bool(run.get("boss_dead", false))
-	banner_lab.visible = boss_dead
+	var col := Color(0.35, 0.35, 0.4)
+	var txt := ""
 	if boss_dead:
-		info_lab.text = "Mở hòm thưởng ở giữa map rồi bước vào cổng warp để ra."
-		return
-	var stages: Array = run.get("stages", [])
-	if cur < 0 or cur >= stages.size():
-		info_lab.text = ""
-		return
-	var s: Dictionary = stages[cur]
-	if bool(s.get("last", false)):
-		info_lab.text = "Hạ boss!" if int(s.get("alive", 0)) <= 0 else "Hạ boss! Còn %d quân lính." % int(s.get("alive", 0))
-	elif bool(s.get("cleared", false)):
-		info_lab.text = "Cổng sang map sau đã mở."
+		txt = "Boss đã bị hạ! Mở hòm thưởng ở giữa map rồi bước vào cổng warp để ra."
+		col = Color(0.7, 0.2, 0.15)
 	else:
-		info_lab.text = "Còn %d quái. Dọn sạch để mở cổng." % int(s.get("alive", 0))
+		var stages: Array = run.get("stages", [])
+		if cur >= 0 and cur < stages.size():
+			var s: Dictionary = stages[cur]
+			if bool(s.get("last", false)):
+				txt = "Hạ boss!" if int(s.get("alive", 0)) <= 0 else "Hạ boss! Còn %d quân lính." % int(s.get("alive", 0))
+			elif bool(s.get("cleared", false)):
+				txt = "Cổng sang map sau đã mở."
+			else:
+				txt = "Còn %d quái. Dọn sạch để mở cổng." % int(s.get("alive", 0))
+	info_lab.text = txt
+	info_lab.add_theme_color_override("font_color", UiTheme.ink(col))
 
 
 func _diff_name(id: String) -> String:
@@ -200,44 +248,47 @@ func _diff_name(id: String) -> String:
 	return id
 
 
-## Căn giữa theo chiều ngang; nếu HUD rộng hơn khoảng trống thì kẹp vào trong màn hình (hiện đủ nội dung).
-func _fit() -> void:
-	if not is_inside_tree() or not visible:
-		return
-	var vw := get_viewport_rect().size.x
-	var w := size.x
-	var x := clampf((vw - w) * 0.5, EDGE_MARGIN, maxf(EDGE_MARGIN, vw - w - EDGE_MARGIN))
-	if absf(position.x - x) > 0.5:
-		position.x = x
-
-
-func _process(_dt: float) -> void:
-	_fit()
-	if not visible or run.is_empty():
-		set_process(false)
+## Dòng 3: đếm ngược tới hết giờ; sau khi hạ boss đổi thành đếm ngược nhận thưởng (màu vàng cam).
+func _update_timer() -> void:
+	if run.is_empty() or timer_lab == null:
 		return
 	var el := Time.get_ticks_msec() / 1000.0 - _t0
 	if bool(run.get("boss_dead", false)):
 		var left := maxf(0.0, float(run.get("end_s", 0)) - el)
-		timer_lab.text = ""
-		banner_lab.text = "Boss đã bị hạ! Còn %s để nhận thưởng" % _clock(int(ceil(left)))
+		timer_lab.text = "Nhận thưởng  " + _clock(int(ceil(left)))
+		timer_lab.add_theme_color_override("font_color", UiTheme.ink(Color(0.75, 0.45, 0.05)))
 		return
 	var dl := maxf(0.0, float(run.get("deadline_s", 0)) - el)
 	timer_lab.text = _clock(int(ceil(dl)))
 	timer_lab.add_theme_color_override("font_color", UiTheme.ink(Color(0.8, 0.15, 0.1) if dl <= 60.0 else Color(0.1, 0.1, 0.15)))
 
 
+func _process(_dt: float) -> void:
+	if not visible or run.is_empty():
+		set_process(false)
+		return
+	_update_timer()
+
+
 static func _clock(s: int) -> String:
 	return "%d:%02d" % [s / 60, s % 60]
+
+
+## HUD nằm trong cột trái (VBoxContainer): lớp phủ xác nhận phải gắn vào Control phủ cả màn hình, nên đi lên tới Control đầu tiên không phải Container (TibiaUI).
+func _overlay_parent() -> Node:
+	var n := get_parent()
+	while n != null and n is Container and n.get_parent() != null:
+		n = n.get_parent()
+	return n if n != null else get_tree().root
 
 
 const CONFIRM_NAME := "DungeonLeaveConfirm"
 const CONFIRM_W := 380.0
 
 
-## Hộp xác nhận rời dungeon: cùng phong cách khung Hướng dẫn (HelpPopup): nền mờ, header + nút X, thẻ sáng, nút cuối khung.
+## Hộp xác nhận rời dungeon (giữ nguyên thiết kế của bạn, chỉ đổi nơi gắn lớp phủ sang _overlay_parent): cùng phong cách khung Hướng dẫn (HelpPopup): nền mờ, header + nút X, thẻ sáng, nút cuối khung.
 func _ask_leave() -> void:
-	var parent: Node = get_parent() if get_parent() != null else get_tree().root
+	var parent: Node = _overlay_parent()
 	var old := parent.get_node_or_null(CONFIRM_NAME)
 	if old != null:
 		old.queue_free()

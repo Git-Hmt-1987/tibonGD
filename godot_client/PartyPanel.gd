@@ -38,7 +38,7 @@ func build() -> void:
 	add_theme_stylebox_override("panel", UiKit.panel_style())
 	UiKit.block_world(self)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 4)
+	v.add_theme_constant_override("separation", 6)   # cùng nhịp 6px với thân các panel khác
 	add_child(v)
 	var head := HBoxContainer.new()
 	v.add_child(head)
@@ -46,9 +46,10 @@ func build() -> void:
 	_title = UiKit.title("Party")
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(_title)
-	_share_btn = Button.new()
+	_share_btn = Button.new()   # nằm trong header: UiKit.head_sep tự tô kiểu chip trắng mờ như các panel khác
 	_share_btn.focus_mode = Control.FOCUS_NONE
 	_share_btn.add_theme_font_size_override("font_size", 11)
+	_share_btn.add_theme_font_override("font", UiKit.bold_font())
 	_share_btn.pressed.connect(func(): action.emit("party_share", {"on": not bool(data.get("share", false))}))
 	head.add_child(_share_btn)
 	_info = UiKit.lab("", 11, Color(0.62, 0.66, 0.72))
@@ -67,31 +68,27 @@ func build() -> void:
 	_inv_box = VBoxContainer.new()
 	v.add_child(_inv_box)
 	_invite_row = HBoxContainer.new()
-	_invite_row.add_theme_constant_override("separation", 4)
+	_invite_row.add_theme_constant_override("separation", 6)
 	v.add_child(_invite_row)
 	_name_edit = LineEdit.new()
 	_name_edit.placeholder_text = "Tên người chơi"
 	_name_edit.max_length = 20
 	_name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_name_edit.add_theme_font_size_override("font_size", 12)
+	_name_edit.custom_minimum_size = Vector2(0, 26)   # cao bằng nút bên cạnh
 	_name_edit.text_submitted.connect(func(_t): _on_invite())
 	_invite_row.add_child(_name_edit)
-	var inv_btn := Button.new()
-	inv_btn.text = "Mời"
-	inv_btn.focus_mode = Control.FOCUS_NONE
+	var inv_btn := RowKit.act_btn("Mời", true, 56, "primary", 26)
 	inv_btn.pressed.connect(_on_invite)
 	_invite_row.add_child(inv_btn)
 	_foot = HBoxContainer.new()
-	_foot.add_theme_constant_override("separation", 4)
+	_foot.add_theme_constant_override("separation", 6)
 	v.add_child(_foot)
-	_leave_btn = Button.new()
-	_leave_btn.text = "Rời party"
-	_leave_btn.focus_mode = Control.FOCUS_NONE
+	_leave_btn = RowKit.act_btn("Rời party", true, 80, "plain", 28)
 	_leave_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_leave_btn.pressed.connect(func(): action.emit("party_leave", {}))
 	_foot.add_child(_leave_btn)
-	_disband_btn = Button.new()
-	_disband_btn.focus_mode = Control.FOCUS_NONE
+	_disband_btn = RowKit.act_btn("Giải tán", true, 80, "danger", 28)
 	_disband_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_disband_btn.pressed.connect(_on_disband)
 	_foot.add_child(_disband_btn)
@@ -254,10 +251,10 @@ func _build_row(m: Dictionary, lead: bool) -> void:
 	var mid := str(m.get("id", ""))
 	var mname := str(m.get("name", ""))
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 1)
+	box.add_theme_constant_override("separation", 2)
 	_members_box.add_child(box)
 	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 2)
+	top.add_theme_constant_override("separation", 4)
 	box.add_child(top)
 	var nm := UiKit.lab("", 12)
 	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -265,7 +262,7 @@ func _build_row(m: Dictionary, lead: bool) -> void:
 	top.add_child(nm)
 	if lead and mid != my_id:
 		top.add_child(_small_btn("L", "Chuyển quyền leader cho %s" % mname, func(): action.emit("party_pass", {"name": mname})))
-		top.add_child(_small_btn("X", "Đuổi %s khỏi party" % mname, func(): action.emit("party_kick", {"name": mname})))
+		top.add_child(_small_btn("X", "Đuổi %s khỏi party" % mname, func(): action.emit("party_kick", {"name": mname}), "danger"))
 	var hp := UiKit.bar(Color(0.8, 0.15, 0.15), 9.0)
 	var hp_t := UiKit.bar_overlay(hp, 9)
 	box.add_child(hp)
@@ -275,13 +272,11 @@ func _build_row(m: Dictionary, lead: bool) -> void:
 	_rows[mid] = {"name": nm, "hp": hp, "hp_t": hp_t, "mp": mp, "mp_t": mp_t}
 
 
-func _small_btn(t: String, tip: String, cb: Callable) -> Button:
-	var b := Button.new()
-	b.text = t
+## Nút nhỏ trong hàng (L / X / Hủy / Nhận / Bỏ): cùng kiểu RowKit.act_btn với các panel khác. kind: primary | plain | danger.
+func _small_btn(t: String, tip: String, cb: Callable, kind := "plain", w := 24) -> Button:
+	var b := RowKit.act_btn(t, true, w, kind, 22)
 	b.tooltip_text = tip
-	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(20, 18)
-	b.add_theme_font_size_override("font_size", 10)
+	b.add_theme_font_size_override("font_size", 11)
 	b.pressed.connect(cb)
 	return b
 
@@ -302,7 +297,7 @@ func _refresh_pending(names: Array) -> void:
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		l.clip_text = true
 		row.add_child(l)
-		row.add_child(_small_btn("Hủy", "Thu hồi lời mời", func(): action.emit("party_kick", {"name": nn})))
+		row.add_child(_small_btn("Hủy", "Thu hồi lời mời", func(): action.emit("party_kick", {"name": nn}), "danger", 38))
 
 
 ## Lời mời MÌNH nhận được (đang chưa ở party hoặc đang ở party khác vẫn hiện): Nhận / Từ chối.
@@ -324,9 +319,5 @@ func _refresh_received() -> void:
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		l.clip_text = true
 		row.add_child(l)
-		var ok := _small_btn("Nhận", "Vào party của %s" % from, func(): action.emit("party_accept", {"from": from}))
-		ok.custom_minimum_size = Vector2(38, 20)
-		row.add_child(ok)
-		var no := _small_btn("Bỏ", "Từ chối", func(): action.emit("party_decline", {"from": from}))
-		no.custom_minimum_size = Vector2(30, 20)
-		row.add_child(no)
+		row.add_child(_small_btn("Nhận", "Vào party của %s" % from, func(): action.emit("party_accept", {"from": from}), "primary", 44))
+		row.add_child(_small_btn("Bỏ", "Từ chối", func(): action.emit("party_decline", {"from": from}), "plain", 34))

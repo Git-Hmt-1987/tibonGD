@@ -81,7 +81,8 @@ var invisible := {}   # pid -> true: đang tàng hình (server gửi spawn.invis
 var auto_origin := Vector2i(-1, -1)   # điểm xuất phát của Auto (server gửi); x<0 = chưa bật -> vẽ thử quanh hero
 var auto_range := 0.0   # >0: bán kính (ô) vòng tròn nét đứt quanh hero khi AUTO bật (Main đặt mỗi frame)
 var vis := {}         # pid -> vị trí hiển thị (ô, số thực) trượt mượt tới tiles[pid]
-var step_dur := {}    # pid -> thời gian 1 bước ước lượng (s), đo từ khoảng cách giữa 2 lần `move`
+var step_dur := {}    # pid -> thời gian 1 bước (s): ưu tiên giá trị server gửi (`ms`, xem step_from_ms); chưa có thì ước lượng từ khoảng cách giữa 2 lần `move`
+var step_from_ms := {}  # pid -> true: step_dur lấy từ `ms` của server -> set_data KHÔNG đo/lerp lại (gói không có ms = dịch chuyển, giữ nguyên)
 var _guild_i := 0      # chỉ số đồ đạc Guild House đã vẽ trong lượt _draw (vẽ xen với nhân vật theo hàng)
 var walk_dist := {}   # pid -> quãng đường đã trượt (ô): pha animation đi tính theo quãng đường -> chân bám đất
 var cam_off := Vector2.ZERO  # lệch camera (ô) = vis của mình - ô của mình -> cuộn nền mượt
@@ -124,6 +125,7 @@ func _glide(dt: float) -> void:
 		if not tiles.has(id):
 			vis.erase(id)
 			step_dur.erase(id)
+			step_from_ms.erase(id)
 			walk_dist.erase(id)
 	cam_off = Vector2.ZERO
 	if follow and tiles.has(player_id) and vis.has(player_id) and anchor == tiles[player_id]:
@@ -140,7 +142,7 @@ func set_data(t: Dictionary, k: Dictionary, n: Dictionary, h: Dictionary, pid: S
 		var cur: Vector2i = t[id]
 		if last_tile.has(id) and last_tile[id] != cur:
 			var dtm := anim - float(moved_at.get(id, -9.0))
-			if dtm < 1.0:
+			if dtm < 1.0 and not step_from_ms.get(id, false):   # đã có `ms` từ server thì không đo lại (đo theo khoảng cách nhạy jitter)
 				step_dur[id] = lerpf(float(step_dur.get(id, dtm)), dtm, 0.5)   # làm mượt nhịp bước
 			if dtm >= _walk_gap(id):
 				walk_start[id] = anim   # chuỗi đi mới (đã đứng yên đủ lâu) -> chu kỳ chân bắt đầu từ khung đầu
@@ -331,6 +333,7 @@ func forget(pid: String):
 	moved_at.erase(pid)   # dọn nốt trạng thái animation (trước đây rò -> id dùng lại thừa hưởng nhịp đi/nháy cũ)
 	flash.erase(pid)
 	step_dur.erase(pid)
+	step_from_ms.erase(pid)
 	vis.erase(pid)
 	walk_dist.erase(pid)
 
@@ -1368,17 +1371,26 @@ func _draw_ground(c: Vector2) -> void:
 		wall_set, MapArt.theme_def(map_theme), anim)
 	MapArtPC.draw_paths(self, decor, tile_to_screen(Vector2i.ZERO), float(TILE), _visible_tiles())   # đường lát do MapEditor vẽ (decor k="path")
 
+## >>> CHỈNH ĐỘ TO DECOR (cây / props) Ở ĐÂY: 1.0 = như cũ; 1.3 = to hơn 30%. Map dungeon (dgr_*) giữ 1.0 vì decor đã to sẵn.
+const DECO_MUL := 1.3
+
+
+func _deco_mul() -> float:
+	return 1.0 if map_id.begins_with("dgr_") else DECO_MUL
+
+
 func _draw_props() -> void:
 	if not MapArt.ready():
 		return
 	var tint: Color = MapArt.theme_def(map_theme)["prop_tint"]
+	var dmul := _deco_mul()
 	for d in decor:
 		if d["k"] != "prop":
 			continue
 		var pos := tile_to_screen(Vector2i(int(d["x"]), int(d["y"])))
 		if not _on_screen(pos):
 			continue
-		MapArt.draw_sprite(self, str(d["f"]), pos, float(TILE), tint)
+		MapArt.draw_sprite(self, str(d["f"]), pos, float(TILE), tint, 1.0, dmul)
 
 ## Cây vẽ SAU quái, TRƯỚC hero. Có thực thể nào (hero hay quái) đứng trong vùng tán (rộng theo sprite, cao ~80% sprite phía trên gốc)
 ## thì cây mờ dần xuống TREE_FADE_ALPHA, rời đi thì rõ lại.
@@ -1386,6 +1398,7 @@ func _draw_trees() -> void:
 	if not MapArt.ready():
 		return
 	var occupied := {}
+	var dmul := _deco_mul()
 	for pid in tiles:
 		occupied[tiles[pid]] = true
 	for i in decor.size():
@@ -1396,10 +1409,10 @@ func _draw_trees() -> void:
 		var m: Array = MapArt.meta(key)
 		var cell := Vector2i(int(d["x"]), int(d["y"]))
 		var pos := tile_to_screen(cell)
-		var sprite_h: float = float(m[1]) * MapArt.SCALE
+		var sprite_h: float = float(m[1]) * MapArt.SCALE * dmul
 		if not _on_screen(pos - Vector2(0, sprite_h)):
 			continue
-		var half_w := maxi(1, int(ceil(float(m[0]) * MapArt.SCALE / TILE / 2.0 - 0.01)))   # nửa bề ngang tán (ô)
+		var half_w := maxi(1, int(ceil(float(m[0]) * MapArt.SCALE * dmul / TILE / 2.0 - 0.01)))   # nửa bề ngang tán (ô)
 		var up := clampi(int(ceil(sprite_h * 0.8 / TILE)), 2, 4)                            # chiều cao tán (ô)
 		var under := false
 		for oy in range(-up, 1):
@@ -1410,4 +1423,4 @@ func _draw_trees() -> void:
 		a = move_toward(a, TREE_FADE_ALPHA if under else 1.0, _dt * 5.0)
 		tree_alpha[i] = a
 		var sway := 1.0 + 0.012 * sin(anim * 1.3 + float(d["ph"]))   # lắc nhẹ (co giãn dọc ~1%) vì sprite cây mới là ảnh tĩnh
-		MapArt.draw_sprite(self, key, pos, float(TILE), Color(1, 1, 1, a), sway)
+		MapArt.draw_sprite(self, key, pos, float(TILE), Color(1, 1, 1, a), sway, dmul)

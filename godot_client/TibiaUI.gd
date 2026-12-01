@@ -109,8 +109,10 @@ var battle_panel: PanelContainer
 var skills_panel: PanelContainer
 var vip_panel: PanelContainer
 var vip_rows: VBoxContainer
+var vip_title: Label
 var status_panel: PanelContainer
 var party_panel: PartyPanel     # Panel Party (cột trái, vị trí cũ của Trạng thái); Trạng thái nay nằm cột phải trên Battle
+var dungeon_hud: DungeonHud     # HUD dungeon (server dungeons.py): cột trái, ngay dưới HP/Mana, trên Party; chỉ hiện khi đang chạy dungeon
 var status_box: VBoxContainer
 var status_exp_bar: ProgressBar  # thanh % EXP trong card Trạng thái (chữ "Cấp độ: N (x%)" nằm ngoài thanh, bên trái)
 var train_bar: ProgressBar          # thanh Training (quỹ tập bù nhìn, trắng) dưới thanh Stamina
@@ -193,6 +195,7 @@ func build():
 	_build_top_right(right)
 	_build_top_center()
 	_build_vitals(left)  # TRÊN CÙNG, trước panel Trạng thái / Skills
+	_build_dungeon_hud(left)        # HUD dungeon: cột trái, ngay dưới HP/Mana (ẩn khi không ở trong dungeon)
 	_build_top_left_status(right)   # Trạng thái: cột phải, ngay dưới minimap và trên Battle
 	_build_party_panel(left)        # Party: cột trái, ngay dưới HP/Mana (vị trí cũ của Trạng thái)
 	_build_hotbar()
@@ -253,6 +256,12 @@ func _build_top_center():
 	hh.add_child(tgt_hp_text)
 
 # ---------- Panel Party (cột trái) ----------
+
+func _build_dungeon_hud(left: VBoxContainer):
+	dungeon_hud = DungeonHud.new()
+	left.add_child(dungeon_hud)
+	dungeon_hud.build()
+
 
 func _build_party_panel(left: VBoxContainer):
 	party_panel = PartyPanel.new()
@@ -590,9 +599,16 @@ func _build_side_popups(left: VBoxContainer, right: VBoxContainer):
 	right.add_child(vip_panel)
 	vip_panel.visible = false
 	var vv = VBoxContainer.new()
+	vv.add_theme_constant_override("separation", 6)
 	vip_panel.add_child(vv)
-	vv.add_child(_lab("Online", 12))
+	var vip_head := HBoxContainer.new()   # header xanh + tiêu đề giữa, giống Skills / Trạng thái / Battle
+	vv.add_child(vip_head)
+	UiKit.head_sep(vip_head)
+	vip_title = UiKit.title("VIP · Online")
+	vip_title.size_flags_horizontal = SIZE_EXPAND_FILL
+	vip_head.add_child(vip_title)
 	vip_rows = VBoxContainer.new()
+	vip_rows.add_theme_constant_override("separation", 3)
 	vv.add_child(vip_rows)
 	vip_pager = Pager.new()
 	vip_pager.page_changed.connect(func(_p): refresh_vip(_vip_cache))
@@ -1106,9 +1122,28 @@ func refresh_vip(players: Array):
 	_vip_cache = players
 	for c in vip_rows.get_children():
 		c.queue_free()
+	vip_title.text = "VIP · Online (%d)" % players.size()
 	vip_pager.set_total(players.size(), VIP_PER_PAGE)
-	for p in Pager.slice(players, vip_pager.page, VIP_PER_PAGE):
-		vip_rows.add_child(_lab("%s  (lv %s)" % [p.get("name", p.get("id", "?")), p.get("level", "?")], 12))
+	if players.is_empty():
+		var none := UiKit.lab("Chưa có ai online.", 11, UiTheme.muted())
+		none.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		vip_rows.add_child(none)
+		return
+	var page_items := Pager.slice(players, vip_pager.page, VIP_PER_PAGE)
+	for i in page_items.size():
+		var p: Dictionary = page_items[i]
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		var nm := UiKit.lab(str(p.get("name", p.get("id", "?"))), 12)
+		nm.add_theme_font_override("font", UiKit.bold_font())
+		nm.size_flags_horizontal = SIZE_EXPAND_FILL
+		nm.clip_text = true
+		row.add_child(nm)
+		var lv := UiKit.lab("Lv %s" % str(p.get("level", "?")), 11, UiTheme.muted())
+		row.add_child(lv)
+		vip_rows.add_child(row)
+		if i < page_items.size() - 1:
+			vip_rows.add_child(DashLine.new())   # kẻ đứt mờ ngăn cách, như danh sách Battle
 
 func refresh_backpack(items: Dictionary):
 	if auto_panel != null:
