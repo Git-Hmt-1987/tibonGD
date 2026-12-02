@@ -544,6 +544,7 @@ func _draw_levers() -> void:
 
 
 func set_map(walls_in: Array, gates_in: Array, bg_in: Array, temple: Vector2i):
+	_bake_rev += 1
 	walls = []
 	for w in walls_in:
 		walls.append(Vector2i(int(w[0]), int(w[1])))
@@ -561,6 +562,7 @@ func set_map(walls_in: Array, gates_in: Array, bg_in: Array, temple: Vector2i):
 	for wc in walls:
 		wall_set[wc] = true
 	decor = MapArt.gen_decor(map_id, map_w, map_h, wall_set, gates, temple, map_theme) if map_w > 0 else []
+	decor = _thin_decor(decor)
 	if MapArtGuild.active:   # Guild House (bố cục riêng): bỏ cây/props/đường lát nằm trong vùng tòa nhà
 		decor = decor.filter(func(d): return not MapArtGuild.in_guild(Vector2i(int(d["x"]), int(d["y"]))))
 	if train_zone.size.x > 0:   # khu tập bù nhìn: bỏ cây/bụi/đá tự sinh trong vùng trống
@@ -573,6 +575,7 @@ func set_map(walls_in: Array, gates_in: Array, bg_in: Array, temple: Vector2i):
 ## Main gọi TRƯỚC set_map: kích thước + id map (để sinh nền/decor theo map).
 ## Nhà của map (gói `map.houses`). Gọi SAU set_map: bỏ cây/props sinh ngẫu nhiên nằm trong chân nhà.
 func set_houses(list_in: Array) -> void:
+	_bake_rev += 1
 	houses = list_in.duplicate()
 	# Bỏ cây/props sinh ngẫu nhiên nằm trong chân nhà / trên đường cuội trước cửa / trong Guild House
 	# (guild chạy cả ở thành phố không có nhà, vd Necropolis/Cursed Haven -> không phụ thuộc houses rỗng).
@@ -659,6 +662,7 @@ func _in_any_house(c: Vector2i) -> bool:
 	return false
 
 func set_map_size(id: String, w: int, h: int) -> void:
+	_bake_rev += 1
 	map_id = id
 	map_w = w
 	map_h = h
@@ -856,6 +860,13 @@ func _draw():
 	draw_rect(Rect2(Vector2.ZERO, full_size), bg)   # nền vẽ trước, chưa zoom (phủ cả dải đáy màn hình)
 	draw_set_transform(c * (1.0 - zoom), 0.0, Vector2(zoom, zoom))   # zoom quanh tâm màn hình
 	_in_draw = true
+	if map_loading():
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		var msg := "Đang tải bản đồ..."
+		var fs := 22
+		var tw := font.get_string_size(msg, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		draw_string(font, Vector2((view_size.x - tw) * 0.5, view_size.y * 0.5), msg, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, 0.85))
+		return
 	var baked := _bake_ok()
 	if not dbg_off.has("ground"):
 		if baked:
@@ -921,6 +932,8 @@ func _draw():
 		var tail := pa.lerp(pb, clampf(u - 0.25, 0.0, 1.0))
 		draw_line(tail, head, Color(sc.r, sc.g, sc.b, 0.6), 2.0)   # vệt đuôi
 		draw_circle(head, 3.5, sc.lightened(0.35))
+	if show_mobs and not dbg_off.has("actors"):
+		_draw_mob_hitboxes()
 	# Thứ tự vẽ: ground/props -> quái -> CÂY (mờ nếu có ai đứng dưới tán) -> người chơi khác -> hero của mình.
 	# Hero luôn trên cùng; trong cùng nhóm ô phía dưới (y lớn) vẽ sau.
 	var order: Array = tiles.keys()
@@ -1405,31 +1418,117 @@ func _visible_tiles() -> Rect2i:
 ## ── NƯỚNG nền (ground + tường + đường lát + props) thành ảnh khối một lần lúc vào map ──
 ## Máy yếu tụt FPS vì số lệnh vẽ mỗi khung (nhà, deco, tường dungeon). Nướng xong mỗi khung chỉ vẽ ~vài chục ảnh khối.
 ## Lúc đang nướng (hoặc zoom/map vừa đổi) tự vẽ kiểu cũ nên không bao giờ trống màn hình. Nước/dung nham trong ảnh nướng đứng yên (t=0).
-var bake_on := true
+const bake_on := true   # luôn nướng nền mỗi lần vào map (quy tắc cố định, không có công tắc)
+var show_mobs := true   # viền cam quanh ô click-trúng của quái (Settings)
+var show_obst := true   # viền cam quanh vật cản (tường/cây/đá server chặn) vẽ vào ảnh nướng; bật/tắt ở Settings
 var _bake: MapBake = null
-const BAKE_MARGIN := 4        # ô lề quanh map được nướng; ngoài lề vẫn vẽ trực tiếp (dải hẹp)
+const BAKE_MARGIN := 3        # ô lề quanh map được nướng; ngoài lề vẫn vẽ trực tiếp (dải hẹp)
 const BAKE_MAX_CHUNKS := 160  # map quá lớn (tốn VRAM) thì không nướng
 
+var _bake_rev := 0              # tăng mỗi khi dữ liệu map đổi (set_map_size / set_map / set_houses / ...)
+var _bake_pending := ""
+var _bake_wait := 0
+var _loaded_map_sig := ""       # map đã nướng xong lần gần nhất
+var _bake_chunks := 0
+var _bake_skip := false         # map quá lớn: không nướng
+
+## Vùng click trúng target = ô logic của quái (entity_at). Vẽ viền cam + nền mờ để người chơi biết bấm vào đâu.
+func _draw_mob_hitboxes() -> void:
+	var T := float(TILE)
+	for pid in tiles:
+		if str(kinds.get(pid, "")) != "creature" or invisible.get(pid, false):
+			continue
+		if float(dead_until.get(pid, -9.0)) > anim:
+			continue
+		var p := tile_to_screen(tiles[pid])
+		if not _on_screen(p):
+			continue
+		var r := Rect2(p + Vector2(1, 1), Vector2(T - 2, T - 2))
+		draw_rect(r, Color(1.0, 0.55, 0.1, 0.13))
+		draw_rect(r, Color(1.0, 0.55, 0.1, 0.95), false, 2.0)
+
+func deco_count() -> int:
+	var n := 0
+	for d in decor:
+		var k := str(d.get("k", ""))
+		if k == "tree" or k == "prop":
+			n += 1
+	return n
+
+## >>> GIẢM DECOR: tỉ lệ GIỮ LẠI cây / props (1.0 = giữ hết). 0.7 = bỏ 30% cây, 0.6 = bỏ 40% props. Chọn ngẫu nhiên nhưng CỐ ĐỊNH theo (map, ô)
+## nên mọi máy thấy cùng một map. Decor chỉ để trang trí (vật cản thật do server gửi qua `walls`), đường lát (path) giữ nguyên.
+const DECOR_KEEP_TREE := 0.7
+const DECOR_KEEP_PROP := 0.6
+
+func _thin_decor(list: Array) -> Array:
+	var seed_m := hash(map_id)
+	var out: Array = []
+	for d in list:
+		var k := str(d.get("k", ""))
+		var keep := 1.0
+		if k == "tree":
+			keep = DECOR_KEEP_TREE
+		elif k == "prop":
+			keep = DECOR_KEEP_PROP
+		if keep < 1.0:
+			var h := (int(d["x"]) * 73856093) ^ (int(d["y"]) * 19349663) ^ seed_m
+			if float(h & 0xFFFF) / 65536.0 >= keep:
+				continue
+		out.append(d)
+	return out
+
+var bake_info := ""   # hiện cạnh FPS: kích thước map, số khối nướng, thời gian nướng
+var _bake_t0 := 0
+
+func _bake_map_sig() -> String:
+	return "%s|%d|%d|%d|%d|%d|%s|%s|%d|%d|%s|%s" % [map_id, map_w, map_h, decor.size(), wall_set.size(), _bake_rev, map_theme, MapArt.wall_kit,
+		MapFloor.cells.size(), houses.size(), str(gfx_off.has("props")) + str(show_obst), MapArt.ready()]
+
 func _bake_sig() -> String:
-	return "%s|%d|%d|%d|%d|%s|%.2f|%d|%s|%d" % [map_id, map_w, map_h, decor.size(), wall_set.size(), map_theme, zoom, MapFloor.cells.size(),
-		str(gfx_off.has("props")), MapArt.ready()]
+	return _bake_map_sig() + "|%.2f" % zoom
 
 func _bake_ok() -> bool:
 	return bake_on and _bake != null and MapArt.ready() and _bake.is_ready(_bake_sig())
+
+## true = đang tải/nướng MAP MỚI: màn hình chỉ hiện "Đang tải bản đồ..." và Main chặn thao tác. (Đổi zoom thì nướng lại ngầm, không chặn.)
+func map_loading() -> bool:
+	if not bake_on or _bake_skip or map_w <= 0 or not MapArt.ready() or dbg_off.has("ground"):
+		return false
+	return _loaded_map_sig != _bake_map_sig()
 
 func _bake_update() -> void:
 	if not bake_on or map_w <= 0 or not MapArt.ready() or dbg_off.has("ground"):
 		if _bake != null and _bake.sig != "":
 			_bake.clear()
+		_loaded_map_sig = ""
+		_bake_pending = ""
 		return
 	var sg := _bake_sig()
 	if _bake != null and _bake.sig == sg:
+		if _bake.done:
+			if _loaded_map_sig != _bake_map_sig():
+				bake_info = "map %dx%d, %d khối, nướng %d ms" % [map_w, map_h, _bake_chunks, Time.get_ticks_msec() - _bake_t0]
+			_loaded_map_sig = _bake_map_sig()
+		return
+	if sg != _bake_pending:
+		# dữ liệu map vừa đổi: bỏ ngay ảnh cũ (không bao giờ trộn hình map cũ/mới), chờ vài khung cho dữ liệu ổn định rồi mới nướng
+		_bake_pending = sg
+		_bake_wait = 4
+		if _bake != null:
+			_bake.clear()
+		if _bake_map_sig() != _loaded_map_sig:
+			_loaded_map_sig = ""
+		return
+	_bake_wait -= 1
+	if _bake_wait > 0:
 		return
 	var tiles := Rect2i(-BAKE_MARGIN, -BAKE_MARGIN, map_w + BAKE_MARGIN * 2, map_h + BAKE_MARGIN * 2)
 	var chunks := int(ceil(float(tiles.size.x) / MapBake.CH + 1)) * int(ceil(float(tiles.size.y) / MapBake.CH + 1))
-	if chunks > BAKE_MAX_CHUNKS:
-		if _bake != null:
-			_bake.clear()
+	_bake_skip = chunks > BAKE_MAX_CHUNKS
+	_bake_chunks = chunks
+	_bake_t0 = Time.get_ticks_msec()
+	if _bake_skip:
+		bake_info = "map %dx%d, %d khối: QUÁ LỚN, không nướng" % [map_w, map_h, chunks]
 		return
 	if _bake == null:
 		_bake = MapBake.new()
@@ -1443,8 +1542,30 @@ func _bake_paint(ci: CanvasItem, rect: Rect2i) -> void:
 	var th := MapArt.theme_def(map_theme)
 	MapArt.draw_ground(ci, vr, org, float(TILE), map_w, map_h, wall_set, th, 0.0)
 	MapArtPC.draw_paths(ci, decor, org, float(TILE), vr)
-	if gfx_off.has("props"):
-		return
+	if not gfx_off.has("props"):
+		_bake_props(ci, rect, org, th)
+	if show_obst:
+		_bake_obstacles(ci, rect, org)
+
+## Viền cam quanh các cụm ô vật cản (chỉ vẽ cạnh giữa ô chặn và ô thông), để vẫn thấy địa hình khi tắt cây/props.
+func _bake_obstacles(ci: CanvasItem, rect: Rect2i, org: Vector2) -> void:
+	var col := Color(1.0, 0.55, 0.1, 0.9)
+	var T := float(TILE)
+	for y in range(rect.position.y, rect.end.y):
+		for x in range(rect.position.x, rect.end.x):
+			if x < 0 or y < 0 or x >= map_w or y >= map_h or not wall_set.has(Vector2i(x, y)):
+				continue
+			var p := org + Vector2(x, y) * T
+			if x > 0 and not wall_set.has(Vector2i(x - 1, y)):
+				ci.draw_line(p, p + Vector2(0, T), col, 2.0)
+			if x < map_w - 1 and not wall_set.has(Vector2i(x + 1, y)):
+				ci.draw_line(p + Vector2(T, 0), p + Vector2(T, T), col, 2.0)
+			if y > 0 and not wall_set.has(Vector2i(x, y - 1)):
+				ci.draw_line(p, p + Vector2(T, 0), col, 2.0)
+			if y < map_h - 1 and not wall_set.has(Vector2i(x, y + 1)):
+				ci.draw_line(p + Vector2(0, T), p + Vector2(T, T), col, 2.0)
+
+func _bake_props(ci: CanvasItem, rect: Rect2i, org: Vector2, th: Dictionary) -> void:
 	var tint: Color = th["prop_tint"]
 	var dmul := _deco_mul()
 	for d in decor:
@@ -1460,25 +1581,7 @@ func _draw_ground_baked() -> void:
 	var vr := _visible_tiles()
 	var base := tile_to_screen(Vector2i.ZERO)
 	_bake.draw_visible(self, base, vr)
-	# phần màn hình nằm ngoài vùng đã nướng (hiếm: đứng sát mép map + zoom nhỏ) -> vẽ trực tiếp từng dải
-	var ar := _bake.area
-	if ar.encloses(vr):
-		return
-	var th := MapArt.theme_def(map_theme)
-	var strips: Array = []
-	if vr.position.y < ar.position.y:
-		strips.append(Rect2i(vr.position.x, vr.position.y, vr.size.x, ar.position.y - vr.position.y))
-	if vr.end.y > ar.end.y:
-		strips.append(Rect2i(vr.position.x, ar.end.y, vr.size.x, vr.end.y - ar.end.y))
-	var y0 := maxi(vr.position.y, ar.position.y)
-	var y1 := mini(vr.end.y, ar.end.y)
-	if y1 > y0:
-		if vr.position.x < ar.position.x:
-			strips.append(Rect2i(vr.position.x, y0, ar.position.x - vr.position.x, y1 - y0))
-		if vr.end.x > ar.end.x:
-			strips.append(Rect2i(ar.end.x, y0, vr.end.x - ar.end.x, y1 - y0))
-	for r in strips:
-		MapArt.draw_ground(self, r, base, float(TILE), map_w, map_h, wall_set, th, anim)
+	# Phần màn hình nằm ngoài vùng đã nướng (quá lề map) là vùng "hư không": KHÔNG vẽ gì thêm (chỉ có màu nền) -> rìa map không còn tốn FPS.
 
 func _draw_ground(c: Vector2) -> void:
 	if not MapArt.ready():   # chưa có asset -> nền màu phẳng như cũ

@@ -1090,6 +1090,8 @@ func _register_ui_blockers() -> void:
 			UiKit.block_world(c)
 
 func _unhandled_input(e):
+	if world.map_loading():
+		return   # đang nướng map mới: chưa cho thao tác (tránh đi/đánh khi nền chưa sẵn sàng)
 	if e is InputEventKey and get_viewport().gui_get_focus_owner() is LineEdit:
 		return  # đang gõ chat: chỉ chặn phím, chuột vẫn dùng được
 	if e is InputEventKey and e.pressed and not e.echo:
@@ -1464,7 +1466,7 @@ func _held_move(dt: float) -> void:
 	for k in _held_keys.duplicate():
 		if not Input.is_key_pressed(k as Key):
 			_held_keys.erase(k)
-	if not connected:
+	if not connected or world.map_loading():
 		_sent_dir = Vector2i.ZERO
 		return
 	var d := Vector2i.ZERO
@@ -1499,7 +1501,8 @@ func _apply_gfx(cfg: Dictionary) -> void:
 	if not bool(cfg.get("props", true)):
 		off["props"] = true
 	world.gfx_off = off
-	world.bake_on = bool(cfg.get("bake", true))
+	world.show_obst = bool(cfg.get("obst", true))
+	world.show_mobs = bool(cfg.get("mobs", true))
 	_apply_vfx_visibility()
 	if fps_label != null:
 		fps_label.visible = bool(cfg.get("fps", true))
@@ -1545,6 +1548,8 @@ func _update_fps(dt: float) -> void:
 		elif fps < FPS_GOOD or worst_ms >= FPS_SPIKE_MS:
 			col = Color(1.0, 0.85, 0.25)             # vàng
 		fps_label.text = "FPS: %d  (chậm nhất %d ms)" % [int(roundf(fps)), int(roundf(worst_ms))]
+		if world.map_w > 0:
+			fps_label.text += "\nMap: %dx%d\ndeco: %d khối" % [world.map_w, world.map_h, world.deco_count()]
 		if not dbg_off.is_empty():
 			fps_label.text += "  [TẮT: " + ", ".join(dbg_off.keys()) + "]"
 		fps_label.add_theme_color_override("font_color", col)
