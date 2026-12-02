@@ -7,7 +7,7 @@ extends PanelContainer
 signal changed(cfg: Dictionary)   # phát mỗi khi người chơi đổi; Main áp lên WorldView / VFX / nhãn FPS
 
 const PANEL_W := 460.0
-const PANEL_H := 400.0
+const PANEL_H := 440.0
 const SAVE_PATH := "user://gfx.cfg"
 
 ## Mức đồ họa dựng sẵn. Chỉnh ở đây nếu muốn đổi cái gì tắt ở mức nào.
@@ -18,7 +18,7 @@ const PRESETS := {
 }
 const PRESET_LABELS := {"high": "Cao", "mid": "Vừa", "low": "Thấp"}
 
-var cfg := {"trees": true, "props": true, "vfx": true, "fps": true}
+var cfg := {"trees": true, "props": true, "vfx": true, "fps": true, "bake": true}
 var _tabs := {}      # preset -> Button
 var _checks := {}    # khoá -> CheckButton
 var _syncing := false
@@ -71,6 +71,7 @@ func build() -> void:
 	_add_check(body, "props", "Vật trang trí nhỏ (bụi, đá, đạo cụ...)")
 	_add_check(body, "vfx", "Hiệu ứng kỹ năng (spell)")
 	body.add_child(HSeparator.new())
+	_add_check(body, "bake", "Nướng nền map (mượt hơn, vào map lâu hơn chút)")
 	_add_check(body, "fps", "Hiện FPS (cạnh panel nhân vật)")
 
 	var foot := HBoxContainer.new()

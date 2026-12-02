@@ -1499,6 +1499,7 @@ func _apply_gfx(cfg: Dictionary) -> void:
 	if not bool(cfg.get("props", true)):
 		off["props"] = true
 	world.gfx_off = off
+	world.bake_on = bool(cfg.get("bake", true))
 	_apply_vfx_visibility()
 	if fps_label != null:
 		fps_label.visible = bool(cfg.get("fps", true))

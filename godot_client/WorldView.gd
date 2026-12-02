@@ -104,6 +104,7 @@ func _process(dt):
 	_dt = dt
 	anim += dt
 	_glide(dt)
+	_bake_update()
 	queue_redraw()
 
 ## Trượt vis[pid] tới ô thật với vận tốc = 1 ô / step_dur (nhanh hơn server 2% để luôn kịp bước kế tiếp).
@@ -855,8 +856,12 @@ func _draw():
 	draw_rect(Rect2(Vector2.ZERO, full_size), bg)   # nền vẽ trước, chưa zoom (phủ cả dải đáy màn hình)
 	draw_set_transform(c * (1.0 - zoom), 0.0, Vector2(zoom, zoom))   # zoom quanh tâm màn hình
 	_in_draw = true
+	var baked := _bake_ok()
 	if not dbg_off.has("ground"):
-		_draw_ground(c)
+		if baked:
+			_draw_ground_baked()
+		else:
+			_draw_ground(c)
 	_draw_piles()
 	for g in gates:
 		var gp = tile_to_screen(g)
@@ -883,7 +888,7 @@ func _draw():
 	_draw_houses()
 	_draw_auto_range()
 	slashes.clear()   # gạch trắng khi hit đã bỏ (hàm slash() còn nhưng không vẽ)
-	if not dbg_off.has("deco") and not gfx_off.has("props"):
+	if not baked and not dbg_off.has("deco") and not gfx_off.has("props"):
 		_draw_props()
 	_draw_posts()
 	_draw_fields()
@@ -1397,6 +1402,84 @@ func _visible_tiles() -> Rect2i:
 	var side := int(ceil(full_size.x / zoom / TILE / 2.0)) + 2
 	return Rect2i(anchor.x - side, anchor.y - up, side * 2 + 1, up + down + 1)
 
+## ── NƯỚNG nền (ground + tường + đường lát + props) thành ảnh khối một lần lúc vào map ──
+## Máy yếu tụt FPS vì số lệnh vẽ mỗi khung (nhà, deco, tường dungeon). Nướng xong mỗi khung chỉ vẽ ~vài chục ảnh khối.
+## Lúc đang nướng (hoặc zoom/map vừa đổi) tự vẽ kiểu cũ nên không bao giờ trống màn hình. Nước/dung nham trong ảnh nướng đứng yên (t=0).
+var bake_on := true
+var _bake: MapBake = null
+const BAKE_MARGIN := 4        # ô lề quanh map được nướng; ngoài lề vẫn vẽ trực tiếp (dải hẹp)
+const BAKE_MAX_CHUNKS := 160  # map quá lớn (tốn VRAM) thì không nướng
+
+func _bake_sig() -> String:
+	return "%s|%d|%d|%d|%d|%s|%.2f|%d|%s|%d" % [map_id, map_w, map_h, decor.size(), wall_set.size(), map_theme, zoom, MapFloor.cells.size(),
+		str(gfx_off.has("props")), MapArt.ready()]
+
+func _bake_ok() -> bool:
+	return bake_on and _bake != null and MapArt.ready() and _bake.is_ready(_bake_sig())
+
+func _bake_update() -> void:
+	if not bake_on or map_w <= 0 or not MapArt.ready() or dbg_off.has("ground"):
+		if _bake != null and _bake.sig != "":
+			_bake.clear()
+		return
+	var sg := _bake_sig()
+	if _bake != null and _bake.sig == sg:
+		return
+	var tiles := Rect2i(-BAKE_MARGIN, -BAKE_MARGIN, map_w + BAKE_MARGIN * 2, map_h + BAKE_MARGIN * 2)
+	var chunks := int(ceil(float(tiles.size.x) / MapBake.CH + 1)) * int(ceil(float(tiles.size.y) / MapBake.CH + 1))
+	if chunks > BAKE_MAX_CHUNKS:
+		if _bake != null:
+			_bake.clear()
+		return
+	if _bake == null:
+		_bake = MapBake.new()
+		add_child(_bake)
+	_bake.begin(sg, tiles, Callable(self, "_bake_paint"), float(TILE), zoom, Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR)
+
+## Vẽ các ô thuộc khối `rect` lên `ci` (ô (x,y) nằm ở ((x-rect.x)*TILE, (y-rect.y)*TILE)).
+func _bake_paint(ci: CanvasItem, rect: Rect2i) -> void:
+	var org := -Vector2(rect.position) * float(TILE)
+	var vr := Rect2i(rect.position - Vector2i(1, 1), rect.size + Vector2i(2, 2))
+	var th := MapArt.theme_def(map_theme)
+	MapArt.draw_ground(ci, vr, org, float(TILE), map_w, map_h, wall_set, th, 0.0)
+	MapArtPC.draw_paths(ci, decor, org, float(TILE), vr)
+	if gfx_off.has("props"):
+		return
+	var tint: Color = th["prop_tint"]
+	var dmul := _deco_mul()
+	for d in decor:
+		if str(d["k"]) != "prop":
+			continue
+		var cx := int(d["x"])
+		var cy := int(d["y"])
+		if cx < rect.position.x - DEC_MARGIN_X or cx >= rect.end.x + DEC_MARGIN_X or cy < rect.position.y - DEC_MARGIN_TOP or cy >= rect.end.y + DEC_MARGIN_BOT:
+			continue
+		_draw_deco(str(d["f"]), org + Vector2(cx, cy) * float(TILE), tint, 1.0, dmul, ci)
+
+func _draw_ground_baked() -> void:
+	var vr := _visible_tiles()
+	var base := tile_to_screen(Vector2i.ZERO)
+	_bake.draw_visible(self, base, vr)
+	# phần màn hình nằm ngoài vùng đã nướng (hiếm: đứng sát mép map + zoom nhỏ) -> vẽ trực tiếp từng dải
+	var ar := _bake.area
+	if ar.encloses(vr):
+		return
+	var th := MapArt.theme_def(map_theme)
+	var strips: Array = []
+	if vr.position.y < ar.position.y:
+		strips.append(Rect2i(vr.position.x, vr.position.y, vr.size.x, ar.position.y - vr.position.y))
+	if vr.end.y > ar.end.y:
+		strips.append(Rect2i(vr.position.x, ar.end.y, vr.size.x, vr.end.y - ar.end.y))
+	var y0 := maxi(vr.position.y, ar.position.y)
+	var y1 := mini(vr.end.y, ar.end.y)
+	if y1 > y0:
+		if vr.position.x < ar.position.x:
+			strips.append(Rect2i(vr.position.x, y0, ar.position.x - vr.position.x, y1 - y0))
+		if vr.end.x > ar.end.x:
+			strips.append(Rect2i(ar.end.x, y0, vr.end.x - ar.end.x, y1 - y0))
+	for r in strips:
+		MapArt.draw_ground(self, r, base, float(TILE), map_w, map_h, wall_set, th, anim)
+
 func _draw_ground(c: Vector2) -> void:
 	if not MapArt.ready():   # chưa có asset -> nền màu phẳng như cũ
 		draw_rect(Rect2(Vector2.ZERO, full_size), bg)
@@ -1419,9 +1502,10 @@ func _deco_mul() -> float:
 
 ## Vẽ sprite decor phóng `mul` lần quanh gốc (điểm chạm đất). mul = 1.0 -> MapArt.draw_sprite như cũ.
 ## Tự vẽ ở đây (chỉ dùng MapArt.tex / meta có sẵn) nên KHÔNG phụ thuộc phiên bản MapArt.gd.
-func _draw_deco(key: String, pos: Vector2, tint: Color, sy: float, mul: float) -> void:
+func _draw_deco(key: String, pos: Vector2, tint: Color, sy: float, mul: float, ci: CanvasItem = null) -> void:
+	var cv: CanvasItem = ci if ci != null else self
 	if is_equal_approx(mul, 1.0):
-		MapArt.draw_sprite(self, key, pos, float(TILE), tint, sy)
+		MapArt.draw_sprite(cv, key, pos, float(TILE), tint, sy)
 		return
 	var t := MapArt.tex(key)
 	if t == null:
@@ -1437,8 +1521,8 @@ func _draw_deco(key: String, pos: Vector2, tint: Color, sy: float, mul: float) -
 		if sh != null:
 			var sw := clampf(sz.x * 0.8, 16.0, 120.0)
 			var shs := Vector2(sw, sw * 0.3)
-			draw_texture_rect(sh, Rect2(ground - Vector2(shs.x * 0.5, shs.y * 0.65), shs), false, Color(1, 1, 1, tint.a))
-	draw_texture_rect(t, Rect2(ground - feet, sz), false, tint)
+			cv.draw_texture_rect(sh, Rect2(ground - Vector2(shs.x * 0.5, shs.y * 0.65), shs), false, Color(1, 1, 1, tint.a))
+	cv.draw_texture_rect(t, Rect2(ground - feet, sz), false, tint)
 
 
 ## ── Chia khối decor (tối ưu web): mỗi khung chỉ duyệt props/cây nằm gần khung nhìn thay vì cả map ──
