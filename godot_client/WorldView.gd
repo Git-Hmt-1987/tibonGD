@@ -1457,8 +1457,8 @@ func deco_count() -> int:
 
 ## >>> GIẢM DECOR: tỉ lệ GIỮ LẠI cây / props (1.0 = giữ hết). 0.7 = bỏ 30% cây, 0.6 = bỏ 40% props. Chọn ngẫu nhiên nhưng CỐ ĐỊNH theo (map, ô)
 ## nên mọi máy thấy cùng một map. Decor chỉ để trang trí (vật cản thật do server gửi qua `walls`), đường lát (path) giữ nguyên.
-const DECOR_KEEP_TREE := 0.7
-const DECOR_KEEP_PROP := 0.6
+const DECOR_KEEP_TREE := 0.3
+const DECOR_KEEP_PROP := 0.3
 
 func _thin_decor(list: Array) -> Array:
 	var seed_m := hash(map_id)
