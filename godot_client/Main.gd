@@ -1439,21 +1439,32 @@ func _press_move(k: int) -> void:
 	var d := _held_dir()
 	_do_move(d.x, d.y)
 
-## Gọi mỗi khung hình: phím nào đã nhả (kể cả khi UI nuốt sự kiện nhả) thì bỏ; còn giữ thì lặp lệnh đi.
+## Gọi mỗi khung hình: phím nào đã nhả (kể cả khi UI nuốt sự kiện nhả) thì bỏ. Giữ phím = chỉ báo HƯỚNG cho server khi nó đổi
+## (+ nhắc lại mỗi HOLD_HEARTBEAT_S); server tự đi từng bước theo nhịp của nó (như click đất) nên không còn phụ thuộc ping/jitter.
+## Nhả hết phím = báo hướng (0,0). Bấm nhanh (tap) vẫn chỉ là 1 lệnh `move` từ _press_move.
+const HOLD_HEARTBEAT_S := 0.5
+var _sent_dir := Vector2i.ZERO
+var _hold_hb := 0.0
+
 func _held_move(dt: float) -> void:
 	for k in _held_keys.duplicate():
 		if not Input.is_key_pressed(k as Key):
 			_held_keys.erase(k)
-	world.smooth_hold = not _held_keys.is_empty() and connected   # WorldView: trượt kiểu "bám sau" khi giữ phím
-	if _held_keys.is_empty() or not connected:
+	if not connected:
+		_sent_dir = Vector2i.ZERO
 		return
-	if get_viewport().gui_get_focus_owner() is LineEdit:
-		return   # đang gõ chat
-	_hold_t -= dt
-	if _hold_t <= 0.0:
-		_hold_t = MOVE_HOLD_REPEAT_S
-		var d := _held_dir()
-		_do_move(d.x, d.y)
+	var d := Vector2i.ZERO
+	if not _held_keys.is_empty() and not (get_viewport().gui_get_focus_owner() is LineEdit):   # đang gõ chat thì không đi
+		d = _held_dir()
+	_hold_hb -= dt
+	if d != _sent_dir or (d != Vector2i.ZERO and _hold_hb <= 0.0):
+		var changed := d != _sent_dir
+		_sent_dir = d
+		_hold_hb = HOLD_HEARTBEAT_S
+		_send({"op": "walkdir", "dx": d.x, "dy": d.y})
+		if changed and d != Vector2i.ZERO:
+			_manual_override()
+			pending_npc = ""
 
 func _do_move(dx: int, dy: int):
 	_manual_override()
