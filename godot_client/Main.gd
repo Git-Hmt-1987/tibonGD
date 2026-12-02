@@ -47,6 +47,7 @@ const NPC_COLORS := {"Spell": [0.7, 0.45, 1.0], "Trang bị": [0.85, 0.55, 0.2],
 var npc_panel: NpcPanel
 var depot_panel: DepotPanel          # Hòm đồ + Bank (click NPC type depot)
 var boss_lever_panel: BossLeverPanel   # cần gạt boss + đồng hồ phòng boss (server boss_rooms.py)
+var settings_panel: SettingsPanel   # Cài đặt đồ họa (mức Cao/Vừa/Thấp, bật/tắt lớp): phím Z hoặc icon btn_setting trong ActionDock
 var miniboss_panel: MiniBossPanel   # Mini boss ngoài map kiểu Ragnarok (server world_bosses.py): icon N trong ActionDock / phím N
 var bestiary_panel: BestiaryPanel    # Bestiary + Charm (server bestiary.py): icon L trong ActionDock / phím L
 var friends_panel: FriendsPanel     # Bạn bè + tin nhắn riêng (server social.py): phím J
@@ -138,6 +139,12 @@ func _ready():
 	bestiary_panel.build()
 	bestiary_panel.request.connect(func(m): _send(m))
 	ui.bestiary_pressed.connect(func(): bestiary_panel.toggle())
+	settings_panel = SettingsPanel.new()
+	ui.add_child(settings_panel)
+	settings_panel.build()
+	settings_panel.changed.connect(_apply_gfx)
+	ui.dock.action.connect(func(id: String): if id == "setting": settings_panel.toggle())   # icon btn_setting trong Panel nút (ActionDock)
+	_apply_gfx(settings_panel.cfg)   # nạp cài đặt đồ họa đã lưu
 	miniboss_panel = MiniBossPanel.new()
 	ui.add_child(miniboss_panel)
 	miniboss_panel.build()
@@ -253,6 +260,7 @@ func _process(dt):
 	ui.dock.set_lit("hunt", hunting_panel.visible)
 	ui.dock.set_lit("dungeon", dungeon_panel.visible)
 	ui.dock.set_lit("bestiary", bestiary_panel.visible)
+	ui.dock.set_lit("setting", settings_panel.visible)
 	ui.dock.set_lit("wboss", miniboss_panel.visible)   # ô L sáng viền khi panel Bestiary đang mở
 	# arena AUTO: hiện khi Auto bật hoặc khi đang mở panel cấu hình (xem trước kích thước).
 	# Chase TẮT (đi tay): vùng săn bám theo người chơi (server neo lại mỗi tick); chase BẬT: neo ở điểm xuất phát server gửi.
@@ -1085,6 +1093,9 @@ func _unhandled_input(e):
 	if e is InputEventKey and get_viewport().gui_get_focus_owner() is LineEdit:
 		return  # đang gõ chat: chỉ chặn phím, chuột vẫn dùng được
 	if e is InputEventKey and e.pressed and not e.echo:
+		if e.ctrl_pressed and e.shift_pressed and e.keycode >= KEY_F1 and e.keycode <= KEY_F4:   # đo hiệu năng: tắt/bật từng lớp vẽ
+			_toggle_dbg(["ground", "deco", "actors", "vfx"][e.keycode - KEY_F1])
+			return
 		if e.keycode >= KEY_F1 and e.keycode <= KEY_F12:
 			ui.hotbar.activate(e.keycode - KEY_F1)  # hotbar F1..F12 như hotkey Tibia gốc
 			return
@@ -1103,6 +1114,7 @@ func _unhandled_input(e):
 			KEY_L: bestiary_panel.toggle()
 			KEY_N: miniboss_panel.toggle()
 			KEY_M: world_map_panel.toggle()
+			KEY_Z: settings_panel.toggle()
 			KEY_K: ui.toggle_popup("skills")
 			KEY_B: ui.toggle_popup("battle")
 			KEY_U: ui.toggle_popup("status")
@@ -1468,6 +1480,35 @@ func _held_move(dt: float) -> void:
 			_manual_override()
 			pending_npc = ""
 
+## Ctrl+Shift+F1 nền/tường · F2 cây+props · F3 nhân vật/quái · F4 hiệu ứng (vfx). Nhãn FPS hiện lớp đang tắt. Bấm lại để bật.
+var dbg_off := {}
+func _toggle_dbg(layer: String) -> void:
+	if dbg_off.has(layer):
+		dbg_off.erase(layer)
+	else:
+		dbg_off[layer] = true
+	world.dbg_off = dbg_off
+	_apply_vfx_visibility()
+	world.queue_redraw()
+
+## Áp cài đặt đồ họa từ SettingsPanel: cây / props (WorldView.gfx_off), hiệu ứng skill (lớp VFX), nhãn FPS.
+func _apply_gfx(cfg: Dictionary) -> void:
+	var off := {}
+	if not bool(cfg.get("trees", true)):
+		off["trees"] = true
+	if not bool(cfg.get("props", true)):
+		off["props"] = true
+	world.gfx_off = off
+	_apply_vfx_visibility()
+	if fps_label != null:
+		fps_label.visible = bool(cfg.get("fps", true))
+	world.queue_redraw()
+
+func _apply_vfx_visibility() -> void:
+	if vfx != null and vfx.layer != null:
+		var on := not dbg_off.has("vfx") and (settings_panel == null or bool(settings_panel.cfg.get("vfx", true)))
+		vfx.layer.visible = on
+
 # ---------- Đồng hồ FPS (bên phải panel nhân vật) ----------
 ## Xanh: tốt · Vàng: hơi lag · Đỏ: lag. Kèm "khung hình chậm nhất trong 1 giây" (ms): FPS cao mà số này vọt lên = có khung bị khựng.
 const FPS_GOOD := 50.0        # >= : xanh
@@ -1503,6 +1544,8 @@ func _update_fps(dt: float) -> void:
 		elif fps < FPS_GOOD or worst_ms >= FPS_SPIKE_MS:
 			col = Color(1.0, 0.85, 0.25)             # vàng
 		fps_label.text = "FPS: %d  (chậm nhất %d ms)" % [int(roundf(fps)), int(roundf(worst_ms))]
+		if not dbg_off.is_empty():
+			fps_label.text += "  [TẮT: " + ", ".join(dbg_off.keys()) + "]"
 		fps_label.add_theme_color_override("font_color", col)
 		_fps_acc = 0.0
 		_fps_frames = 0

@@ -28,6 +28,7 @@ const LAYOUT := [
 	["wboss", "btn_wboss", "N", "Mini Boss ngoài map (N)"],
 	["friends", "friend_icon", "J", "Bạn bè & tin nhắn (J)"],
 	["dungeon", "btn_dungeon", "G", "Dungeon (G)"],
+	["setting", "btn_setting", "Z", "Cài đặt đồ họa (Z)"],
 	["logout", "btn_logout", "", "Logout"],
 ]
 

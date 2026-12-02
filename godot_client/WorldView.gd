@@ -844,13 +844,19 @@ func _walking(pid: String) -> bool:
 func is_rift(cell: Vector2i) -> bool:
 	return gate_fx.has(cell) and cell.x >= 2 and cell.y >= 2 and cell.x <= map_w - 3 and cell.y <= map_h - 3
 
+## Đo hiệu năng: Main bật/tắt từng lớp vẽ (Ctrl+Shift+F1..F3) để xem lớp nào ngốn FPS. Rỗng = vẽ bình thường.
+var dbg_off := {}   # "ground" | "deco" | "actors"
+## Cài đặt đồ họa của người chơi (SettingsPanel): khoá có trong dict = TẮT lớp đó. "trees" | "props"
+var gfx_off := {}
+
 func _draw():
 	var c = center()
 	var font = UiSkin.font("world")
 	draw_rect(Rect2(Vector2.ZERO, full_size), bg)   # nền vẽ trước, chưa zoom (phủ cả dải đáy màn hình)
 	draw_set_transform(c * (1.0 - zoom), 0.0, Vector2(zoom, zoom))   # zoom quanh tâm màn hình
 	_in_draw = true
-	_draw_ground(c)
+	if not dbg_off.has("ground"):
+		_draw_ground(c)
 	_draw_piles()
 	for g in gates:
 		var gp = tile_to_screen(g)
@@ -877,7 +883,8 @@ func _draw():
 	_draw_houses()
 	_draw_auto_range()
 	slashes.clear()   # gạch trắng khi hit đã bỏ (hàm slash() còn nhưng không vẽ)
-	_draw_props()
+	if not dbg_off.has("deco") and not gfx_off.has("props"):
+		_draw_props()
 	_draw_posts()
 	_draw_fields()
 	fx_cells = fx_cells.filter(func(f): return anim < f["until"])
@@ -915,8 +922,11 @@ func _draw():
 	order.sort_custom(func(a, b): return _layer_key(a) < _layer_key(b))
 	var trees_done := false
 	for pid in order:
+		if dbg_off.has("actors"):
+			break
 		if not trees_done and kinds.get(pid) != "creature":
-			_draw_trees()
+			if not dbg_off.has("deco") and not gfx_off.has("trees"):
+				_draw_trees()
 			trees_done = true
 		_flush_guild(1000000 if pid == player_id else int(tiles[pid].y))   # đồ đạc Guild House ở hàng <= hàng nhân vật vẽ trước (hero luôn trên cùng)
 		var ap := actor_screen(pid)
@@ -926,7 +936,7 @@ func _draw():
 				_draw_sleep_overlay(ap)
 			if party_of.has(pid):
 				_draw_party_flag(pid, ap)
-	if not trees_done:
+	if not trees_done and not dbg_off.has("deco") and not gfx_off.has("trees"):
 		_draw_trees()
 	_flush_guild(1000000)
 	_draw_house_roofs()
