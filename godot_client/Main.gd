@@ -63,6 +63,7 @@ var market_panel: MarketPanel        # Chợ (server market.py): mở từ nút 
 var pointshop_panel: PointShopPanel   # NPC Cửa hàng điểm: đổi Hunting Task points / Boss Points (click NPC type pointshop, server points_shop.py)
 var house_panel: HousePanel          # NPC Nhà: mua / trả nhà (click NPC type house, server house_npc.py)
 var world_map_panel: WorldMapPanel   # bản đồ thế giới (phím M)
+var _fx_seen := {}   # [DEBUG] các hằng area_fx đã in
 var ground_panel: GroundPanel        # Mở hòm xác / đồ trên đất (server ground.py)
 var pending_pile := ""         # hòm vừa click khi còn xa: tới sát sẽ tự mở
 const PILE_RANGE := 1          # mirror config.GROUND_PICKUP_RANGE
@@ -567,6 +568,10 @@ func _handle(msg: Dictionary):
 		"area_fx":
 			# B4/A6: hiệu ứng CONST_ME_* trên từng ô của vùng (chiêu quái, rune, spell vùng). Khối màu tạm theo tên hằng.
 			if not vfx.on_area_fx(msg):   # [VFX] true = vfx_kit đã vẽ vùng (và loại đòn đánh thường trùng); false = vẽ như cũ
+				var _e := str(msg.get("effect", ""))                       # [DEBUG] thêm 4 dòng này
+				if not _fx_seen.has(_e):
+					_fx_seen[_e] = true
+					print("[VFX-FALLBACK] area_fx effect=", _e, " | ô: ", msg.get("tiles", []).size())
 				var acol = _const_fx_color(str(msg.get("effect", "")))
 				var adef := FxLib.for_cell(str(msg.get("effect", "")), "", "")   # [SKIN] sprite fx/me/<tên>.png nếu có
 				if acol.a > 0.0 or not adef.is_empty():
@@ -1674,7 +1679,6 @@ func _move_mark(pid: String, t: Vector2i):
 			world.dest = Vector2i(-1, -1)  # tới nơi
 		_npc_check()
 	_push_world()
-	_push_minimap()
 
 func _remove(pid: String):
 	world.looks.erase(pid)

@@ -39,6 +39,9 @@ var hero_level := 1
 var canvas: Control
 var info_lab: Label
 var pulse := 0.0
+var hero_layer: Control = null        # lớp riêng chỉ vẽ chấm hero nhấp nháy (rẻ) -> canvas lớn KHÔNG phải vẽ lại mỗi khung
+var _hero_px := Vector2(-1, -1)       # vị trí chấm hero trên canvas (do _draw_canvas tính)
+var _decor_cache := {}                # id map -> decor sinh sẵn (trước đây gen_decor chạy 2 lần cho mỗi ảnh nền)
 var sc := 1.5                     # px / đơn vị sơ đồ
 var view_c := Vector2.ZERO        # điểm sơ đồ nằm giữa canvas
 var user_moved := false           # người chơi đã tự phóng/kéo -> không tự vừa khung nữa
@@ -94,6 +97,11 @@ func build() -> void:
 	canvas.draw.connect(_draw_canvas)
 	canvas.gui_input.connect(_canvas_input)
 	body.add_child(canvas)
+	hero_layer = Control.new()
+	hero_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hero_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hero_layer.draw.connect(_draw_hero)
+	canvas.add_child(hero_layer)
 	# chip vàng góc trái-trên: bạn đang ở đâu / level
 	info_lab = Label.new()
 	var isb := StyleBoxFlat.new()
@@ -259,11 +267,14 @@ func set_data(msg: Dictionary) -> void:
 
 func set_hero(map_id: String, pos: Vector2i, level: int = 1) -> void:
 	var changed := map_id != hero_map
+	var moved := pos != hero_pos
 	hero_map = map_id
 	hero_pos = pos
 	hero_level = level
 	if visible and changed:
 		_refresh_info()
+	if visible and (changed or moved):
+		canvas.queue_redraw()   # canvas chỉ vẽ lại khi cần (hero đổi ô / thao tác), không phải mỗi khung
 
 func _refresh_info() -> void:
 	if info_lab == null:
@@ -295,8 +306,12 @@ func _run_queue() -> void:
 	_busy = false
 
 func _decor_of(id: String) -> Array:
+	if _decor_cache.has(id):
+		return _decor_cache[id]
 	var m: Dictionary = maps[id]
-	return MapArt.gen_decor(id, int(m.get("w", 64)), int(m.get("h", 64)), {}, [], Vector2i(-99, -99), str(m.get("theme", "grass")))
+	var res: Array = MapArt.gen_decor(id, int(m.get("w", 64)), int(m.get("h", 64)), {}, [], Vector2i(-99, -99), str(m.get("theme", "grass")))
+	_decor_cache[id] = res
+	return res
 
 ## Chọn cửa sổ 8x8 ô có nhiều cây/đồ trang trí nhất để ảnh nền trông "đã" như map thật.
 func _pick_window(id: String) -> Vector2i:
@@ -458,7 +473,7 @@ func _center() -> void:
 func _process(delta: float) -> void:
 	if visible:
 		pulse += delta
-		canvas.queue_redraw()
+		hero_layer.queue_redraw()   # chỉ chấm hero nhấp nháy; canvas lớn không vẽ lại mỗi khung (trước đây là nguyên nhân tụt FPS khi mở M)
 
 func _node_rect(m: Dictionary) -> Rect2:
 	var side := float(m.get("w", 64)) * SIDE_K * sc
@@ -670,10 +685,17 @@ func _draw_canvas() -> void:
 		var fx := clampf(float(hero_pos.x) / maxf(1.0, float(hm.get("w", 1))), 0.0, 1.0)
 		var fy := clampf(float(hero_pos.y) / maxf(1.0, float(hm.get("h", 1))), 0.0, 1.0)
 		var p := hero_rect.position + Vector2(fx, fy) * hero_rect.size
-		canvas.draw_circle(p, 6.0 + 2.0 * sin(pulse * 5.0), Color(1, 0.85, 0.2, 0.5))
-		canvas.draw_circle(p, 4.0, Color(1, 0.85, 0.2))
-		canvas.draw_circle(p, 2.0, Color.WHITE)
+		_hero_px = p
+	else:
+		_hero_px = Vector2(-1, -1)
 	_draw_legend(sz)
+
+func _draw_hero() -> void:
+	if _hero_px.x < 0.0:
+		return
+	hero_layer.draw_circle(_hero_px, 6.0 + 2.0 * sin(pulse * 5.0), Color(1, 0.85, 0.2, 0.5))
+	hero_layer.draw_circle(_hero_px, 4.0, Color(1, 0.85, 0.2))
+	hero_layer.draw_circle(_hero_px, 2.0, Color.WHITE)
 
 func _draw_legend(sz: Vector2) -> void:
 	var font := UiKit.bold_font()

@@ -102,6 +102,10 @@ const ME_KIND := {
 	"CONST_ME_HOLYDAMAGE": "holy", "CONST_ME_HOLYAREA": "holy",
 	"CONST_ME_HITAREA": "physical", "CONST_ME_DRAWBLOOD": "physical", "CONST_ME_GROUNDSHAKER": "physical",
 	"CONST_ME_ICETORNADO": "ice", "CONST_ME_BIGCLOUDS": "death",
+	"CONST_ME_GIANTICE": "ice",          # Ice Witch/Golem: vùng băng (9 ô) - trước đây hiện khối xanh tạm
+	"CONST_ME_MAGIC_RED": "ho_feather_burst", "CONST_ME_MAGIC_BLUE": "ho_feather_burst",   # chiêu quái: BUFF = chùm lông (nhiều ô -> ho_heal_aoe)
+	"CONST_ME_MAGIC_GREEN": "ho_blessing",                                                 # chiêu quái: HỒI MÁU = chòm sáng heal (vùng nhiều ô -> ho_heal_aoe, xem AREA_REMAP)
+	"CONST_ME_POFF": "physical",         # vùng khói/va chạm lớn của quái (57 ô) - trước đây hiện khối cam/đỏ tạm
 }
 
 ## Element của spell (trường `element` trong gói `spells`; chỉ biết với spell do CHÍNH MÌNH cast).
@@ -141,7 +145,7 @@ const WEAPON_ELEM_KIND := {
 ## Spell (kiểu suy ra từ đạn / hằng / element) -> hiệu ứng ĐÃ CHỌN. Spell đơn mục tiêu (1 ô) và spell vùng (>= 2 ô) tách riêng.
 ## Không áp cho SPELL_KIND (đã chọn đích danh).
 const SINGLE_REMAP := {"energy": "energy", "fire": "fire_px", "ice": "ice_px", "earth": "poison_px", "death": "death_skull"}
-const AREA_REMAP := {"fire": "fire_px", "ice": "ice_px", "earth": "na_root_snare", "death": "sh_shadow_tendrils", "energy": "li_thunderclap"}   # earth AOE = rễ trói, death AOE = xúc tu bóng tối
+const AREA_REMAP := {"fire": "fire_px", "ice": "wave_ice", "earth": "wave_terra", "death": "wave_death", "energy": "wave_energy", "ho_blessing": "ho_heal_aoe", "ho_feather_burst": "ho_heal_aoe"}   # AOE không có id riêng trong tsv (quái, rune...): bộ wave mới, khớp wave_fire. Về cũ: ice_px / na_root_snare / sh_shadow_tendrils / li_thunderclap
 
 
 static func remap_spell_kind(kind: String, is_area: bool) -> String:

@@ -10,7 +10,7 @@ const TILE := 32.0   # 1 ô = 32px (asset 64px vẽ tỉ lệ 0.5; sprite hero c
 const GRID_R := 13
 const TREE_FADE_ALPHA := 0.45   # độ mờ của cây khi có nhân vật/quái đứng dưới tán
 const DROP_TILES := 2.0   # hero đứng thấp hơn tâm màn hình 2 ô (cân đối hơn, thấy nhiều phía trên hơn)
-const ZOOM_LEVELS := [1.0, 1.3, 1.6]   # nấc phóng to (cuộn chuột đổi nấc)
+const ZOOM_LEVELS := [1.2, 1.4, 1.6]   # nấc phóng to (cuộn chuột đổi nấc)
 
 var tiles := {}    # id -> Vector2i
 var kinds := {}    # id -> String
@@ -936,21 +936,31 @@ func _draw():
 		_draw_mob_hitboxes()
 	# Thứ tự vẽ: ground/props -> quái -> CÂY (mờ nếu có ai đứng dưới tán) -> người chơi khác -> hero của mình.
 	# Hero luôn trên cùng; trong cùng nhóm ô phía dưới (y lớn) vẽ sau.
-	var order: Array = tiles.keys()
-	order.sort_custom(func(a, b): return _layer_key(a) < _layer_key(b))
+	# Chỉ lọc ra thực thể ĐANG TRONG KHUNG NHÌN rồi mới sắp xếp: map đông quái (vài chục - 110 con) thì phần lớn nằm ngoài màn hình, trước đây
+	# khung nào cũng sắp xếp CẢ map bằng hàm so sánh GDScript (~N·log N lần gọi _layer_key) rồi mới bỏ những con ngoài màn hình. Thứ tự vẽ
+	# giữa các thực thể nhìn thấy không đổi (cùng khóa _layer_key).
+	# Riêng map Guild House (MapArtGuild.active) giữ cách cũ (sắp xếp cả thực thể ngoài màn hình) vì đồ đạc được "xả" theo hàng của từng thực thể.
+	var order: Array = []
+	var scr := {}   # pid -> toạ độ màn hình (tính 1 lần/khung, dùng lại khi vẽ)
+	if not dbg_off.has("actors"):
+		var keep_all: bool = MapArtGuild.active
+		for pid in tiles:
+			var ap0 := actor_screen(pid)
+			if keep_all or _on_screen(ap0):
+				order.append(pid)
+				scr[pid] = ap0
+		order.sort_custom(func(a, b): return _layer_key(a) < _layer_key(b))
 	var trees_done := baked   # cây đã nướng: vẽ MỘT lần ngay đây (dưới mọi quái/người) -> không che ai, khỏi cần mờ/lắc
 	if baked and not gfx_off.has("trees") and not dbg_off.has("deco"):
 		var tvr := _visible_tiles()
 		_bake_t.draw_visible(self, tile_to_screen(Vector2i.ZERO), Rect2i(tvr.position, Vector2i(tvr.size.x, tvr.size.y + DEC_MARGIN_BOT)))
 	for pid in order:
-		if dbg_off.has("actors"):
-			break
 		if not trees_done and kinds.get(pid) != "creature":
 			if not dbg_off.has("deco") and not gfx_off.has("trees"):
 				_draw_trees()
 			trees_done = true
 		_flush_guild(1000000 if pid == player_id else int(tiles[pid].y))   # đồ đạc Guild House ở hàng <= hàng nhân vật vẽ trước (hero luôn trên cùng)
-		var ap := actor_screen(pid)
+		var ap: Vector2 = scr[pid]
 		if _on_screen(ap):
 			_draw_actor(pid, ap)
 			if sleeping.get(pid, false):
@@ -1021,6 +1031,8 @@ func _creep_bar_y(nm: String) -> float:
 		return -10.0
 	return minf(-10.0, float(TILE) - 1.0 - CreepSprite.body_height(nm) - 12.0)
 
+var _name_w := {}   # tên quái -> độ rộng chữ ở cỡ 16 (cache cho _draw_actor)
+
 func _draw_actor(pid: String, p: Vector2):
 	var font = UiSkin.font("world")
 	var is_me = pid == player_id
@@ -1046,8 +1058,11 @@ func _draw_actor(pid: String, p: Vector2):
 			var by := _creep_bar_y(nm)     # thanh HP + tên nằm TRÊN đỉnh đầu thật của quái (quái cao thì cao lên, không đè lên hình)
 			draw_rect(Rect2(p + Vector2(bx, by), Vector2(bw * frac, 6)), Color(0.2, 0.8, 0.2))
 			draw_rect(Rect2(p + Vector2(bx, by), Vector2(bw, 6)), Color(0, 0, 0, 0.7), false, 1.5)
-			var nsz := font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 16)
-			var npos := p + Vector2((TILE - nsz.x) * 0.5, by - 3)
+			var nw: float = float(_name_w.get(nm, -1.0))   # độ rộng tên đo 1 lần/tên (trước đây đo lại mỗi khung cho từng quái)
+			if nw < 0.0:
+				nw = font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+				_name_w[nm] = nw
+			var npos := p + Vector2((TILE - nw) * 0.5, by - 3)
 			draw_string_outline(font, npos, nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, CREEP_NAME_OUTLINE_PX, CREEP_NAME_OUTLINE)   # viền/bóng đen cho dễ đọc
 			draw_string(font, npos, nm,     # chỉ tên, không hiện số máu
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 16, CREEP_NAME_COL)
@@ -1465,8 +1480,8 @@ func deco_count() -> int:
 
 ## >>> GIẢM DECOR: tỉ lệ GIỮ LẠI cây / props (1.0 = giữ hết). 0.7 = bỏ 30% cây, 0.6 = bỏ 40% props. Chọn ngẫu nhiên nhưng CỐ ĐỊNH theo (map, ô)
 ## nên mọi máy thấy cùng một map. Decor chỉ để trang trí (vật cản thật do server gửi qua `walls`), đường lát (path) giữ nguyên.
-const DECOR_KEEP_TREE := 0.2
-const DECOR_KEEP_PROP := 0.2
+const DECOR_KEEP_TREE := 0.7
+const DECOR_KEEP_PROP := 0.6
 
 func _thin_decor(list: Array) -> Array:
 	var seed_m := hash(map_id)
