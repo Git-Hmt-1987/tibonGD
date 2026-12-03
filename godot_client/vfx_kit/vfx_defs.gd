@@ -97,7 +97,11 @@ const SHEETS := {
 	"ar_portal": {"count": 72, "cols": 8, "size": 142, "h": 110, "fps": 30.0},
 	"fi_fireball": {"count": 36, "cols": 6, "size": 224, "h": 56, "fps": 30.0},
 	"de_fireball": {"count": 36, "cols": 6, "size": 224, "h": 56, "fps": 30.0},
-	"fi_fire_wave": {"count": 8, "cols": 4, "size": 168, "h": 220, "fps": 14.0},
+	"wave_fire": {"count": 8, "cols": 4, "size": 168, "h": 220, "fps": 14.0},
+	"wave_ice": {"count": 8, "cols": 4, "size": 168, "h": 220, "fps": 14.0},
+	"wave_terra": {"count": 8, "cols": 4, "size": 168, "h": 220, "fps": 14.0},
+	"wave_death": {"count": 8, "cols": 4, "size": 168, "h": 220, "fps": 14.0},
+	"wave_energy": {"count": 8, "cols": 4, "size": 168, "h": 220, "fps": 14.0},
 	"fi_fire_tornado": {"count": 60, "cols": 8, "size": 104, "h": 143, "fps": 30.0},
 	"fi_flame_pillar": {"count": 96, "cols": 8, "size": 172, "h": 234, "fps": 30.0},
 	"fi_meteor": {"count": 111, "cols": 8, "size": 292, "h": 225, "fps": 30.0},
@@ -322,7 +326,7 @@ const KINDS := {
 			"trail": {"tex": "flame_01", "color": Color(1.0, 0.55, 0.15, 0.9),
 				"amount": 16, "life": 0.35, "size": 30.0},
 		},
-		"impact": [{"sheet": "fi_fire_wave", "size": 76.0, "additive": false, "pivot": "bottom", "offset": Vector2(0, 22)}],   # trúng đích: đám cháy fi_fire_wave (thay px_circle_explosion)
+		"impact": [{"sheet": "wave_fire", "size": 76.0, "additive": false, "pivot": "bottom", "offset": Vector2(0, 22)}],   # trúng đích: đám cháy wave_fire (thay px_circle_explosion)
 	},
 	"ice_px": {
 		"projectile": {
@@ -610,8 +614,8 @@ const AREAS := {
 	# PIXEL (px_*): spell vùng, sóng lan trên mặt đất
 	"fire_px": {
 		"step": 0.06,
-		"tile": [{"sheet": "fi_fire_wave", "size": 72.0, "additive": false, "pivot": "bottom", "offset": Vector2(0, 21)}],   # thay px_explosion
-		"center": [{"sheet": "fi_fire_wave", "size": 120.0, "additive": false, "pivot": "bottom", "offset": Vector2(0, 34)}],   # thay px_circle_explosion
+		"tile": [{"sheet": "wave_fire", "size": 72.0, "additive": false, "pivot": "bottom", "offset": Vector2(0, 21)}],   # thay px_explosion
+		"center": [{"sheet": "wave_fire", "size": 120.0, "additive": false, "pivot": "bottom", "offset": Vector2(0, 34)}],   # thay px_circle_explosion
 	},
 	"ice_px": {
 		"step": 0.05,
@@ -653,9 +657,25 @@ const AREAS := {
 		"step": 0.12,
 		"tile": [{"sheet": "fi_flame_pillar", "size": 103.0, "additive": false, "pivot": "bottom", "offset": Vector2(0, 28)}],
 	},
-	"fi_fire_wave": {   # Fire Wave / Great Fire Wave: mỗi ô một đám cháy (8 khung), trễ theo khoảng cách -> sóng lửa lan ra
+	"wave_fire": {   # Fire Wave / Great Fire Wave: mỗi ô một đám cháy (8 khung), trễ theo khoảng cách -> sóng lửa lan ra
 		"step": 0.08,
-		"tile": [{"sheet": "fi_fire_wave", "size": 72.0, "additive": false, "pivot": "bottom", "offset": Vector2(0, 21)}],
+		"tile": [{"sheet": "wave_fire", "size": 72.0, "additive": false, "pivot": "bottom", "offset": Vector2(0, 21)}],
+	},
+	"wave_ice": {   # Ice wave: giống wave_fire (8 khung 168x220, size 72, step 0,08)
+		"step": 0.08,
+		"tile": [{"sheet": "wave_ice", "size": 72.0, "additive": false, "pivot": "bottom", "offset": Vector2(0, 21)}],
+	},
+	"wave_terra": {   # Terra wave: giống wave_fire (8 khung 168x220, size 72, step 0,08)
+		"step": 0.08,
+		"tile": [{"sheet": "wave_terra", "size": 72.0, "additive": false, "pivot": "bottom", "offset": Vector2(0, 21)}],
+	},
+	"wave_death": {   # Death wave: giống wave_fire (8 khung 168x220, size 72, step 0,08)
+		"step": 0.08,
+		"tile": [{"sheet": "wave_death", "size": 72.0, "additive": false, "pivot": "bottom", "offset": Vector2(0, 21)}],
+	},
+	"wave_energy": {   # Energy wave: giống wave_fire (8 khung 168x220, size 72, step 0,08)
+		"step": 0.08,
+		"tile": [{"sheet": "wave_energy", "size": 72.0, "additive": false, "pivot": "bottom", "offset": Vector2(0, 21)}],
 	},
 	"fi_fire_tornado": {   # fire wave: mỗi ô một lốc lửa, trễ theo khoảng cách
 		"step": 0.12,

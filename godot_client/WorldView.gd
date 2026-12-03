@@ -938,7 +938,10 @@ func _draw():
 	# Hero luôn trên cùng; trong cùng nhóm ô phía dưới (y lớn) vẽ sau.
 	var order: Array = tiles.keys()
 	order.sort_custom(func(a, b): return _layer_key(a) < _layer_key(b))
-	var trees_done := false
+	var trees_done := baked   # cây đã nướng: vẽ MỘT lần ngay đây (dưới mọi quái/người) -> không che ai, khỏi cần mờ/lắc
+	if baked and not gfx_off.has("trees") and not dbg_off.has("deco"):
+		var tvr := _visible_tiles()
+		_bake_t.draw_visible(self, tile_to_screen(Vector2i.ZERO), Rect2i(tvr.position, Vector2i(tvr.size.x, tvr.size.y + DEC_MARGIN_BOT)))
 	for pid in order:
 		if dbg_off.has("actors"):
 			break
@@ -1422,8 +1425,13 @@ const bake_on := true   # luôn nướng nền mỗi lần vào map (quy tắc c
 var show_mobs := true   # viền cam quanh ô click-trúng của quái (Settings)
 var show_obst := true   # viền cam quanh vật cản (tường/cây/đá server chặn) vẽ vào ảnh nướng; bật/tắt ở Settings
 var _bake: MapBake = null
+var _bake_t: MapBake = null   # lớp CÂY nướng riêng (vẽ trước quái/người để không che ai)
 const BAKE_MARGIN := 3        # ô lề quanh map được nướng; ngoài lề vẫn vẽ trực tiếp (dải hẹp)
 const BAKE_MAX_CHUNKS := 160  # map quá lớn (tốn VRAM) thì không nướng
+const BAKE_MAX_PIXELS := 40_000_000   # ~160 MB VRAM (RGBA8) cho lớp nền; máy rất yếu: hạ 24_000_000. Mỗi khối nặng theo zoom².
+const BAKE_TIMEOUT_FRAMES := 600      # ~10 s ở 60 FPS. Đếm theo KHUNG (tab bị ẩn thì không có khung nên không bị tính nhầm)
+var _bake_failed_sig := ""
+var _bake_frames := 0
 
 var _bake_rev := 0              # tăng mỗi khi dữ liệu map đổi (set_map_size / set_map / set_houses / ...)
 var _bake_pending := ""
@@ -1457,8 +1465,8 @@ func deco_count() -> int:
 
 ## >>> GIẢM DECOR: tỉ lệ GIỮ LẠI cây / props (1.0 = giữ hết). 0.7 = bỏ 30% cây, 0.6 = bỏ 40% props. Chọn ngẫu nhiên nhưng CỐ ĐỊNH theo (map, ô)
 ## nên mọi máy thấy cùng một map. Decor chỉ để trang trí (vật cản thật do server gửi qua `walls`), đường lát (path) giữ nguyên.
-const DECOR_KEEP_TREE := 0.3
-const DECOR_KEEP_PROP := 0.3
+const DECOR_KEEP_TREE := 0.2
+const DECOR_KEEP_PROP := 0.2
 
 func _thin_decor(list: Array) -> Array:
 	var seed_m := hash(map_id)
@@ -1482,13 +1490,13 @@ var _bake_t0 := 0
 
 func _bake_map_sig() -> String:
 	return "%s|%d|%d|%d|%d|%d|%s|%s|%d|%d|%s|%s" % [map_id, map_w, map_h, decor.size(), wall_set.size(), _bake_rev, map_theme, MapArt.wall_kit,
-		MapFloor.cells.size(), houses.size(), str(gfx_off.has("props")) + str(show_obst), MapArt.ready()]
+		MapFloor.cells.size(), houses.size(), str(gfx_off.has("props")) + str(show_obst) + str(gfx_off.has("trees")), MapArt.ready()]
 
 func _bake_sig() -> String:
 	return _bake_map_sig() + "|%.2f" % zoom
 
 func _bake_ok() -> bool:
-	return bake_on and _bake != null and MapArt.ready() and _bake.is_ready(_bake_sig())
+	return bake_on and _bake != null and _bake_t != null and MapArt.ready() and _bake.is_ready(_bake_sig()) and _bake_t.is_ready(_bake_sig())
 
 ## true = đang tải/nướng MAP MỚI: màn hình chỉ hiện "Đang tải bản đồ..." và Main chặn thao tác. (Đổi zoom thì nướng lại ngầm, không chặn.)
 func map_loading() -> bool:
@@ -1500,22 +1508,38 @@ func _bake_update() -> void:
 	if not bake_on or map_w <= 0 or not MapArt.ready() or dbg_off.has("ground"):
 		if _bake != null and _bake.sig != "":
 			_bake.clear()
+		if _bake_t != null:
+			_bake_t.clear()
 		_loaded_map_sig = ""
 		_bake_pending = ""
 		return
 	var sg := _bake_sig()
+	if sg == _bake_failed_sig:
+		return   # lần nướng này đã quá hạn: vẽ kiểu cũ cho tới khi dữ liệu/zoom đổi
 	if _bake != null and _bake.sig == sg:
-		if _bake.done:
+		if _bake.done and _bake_t.done:
 			if _loaded_map_sig != _bake_map_sig():
 				bake_info = "map %dx%d, %d khối, nướng %d ms" % [map_w, map_h, _bake_chunks, Time.get_ticks_msec() - _bake_t0]
 			_loaded_map_sig = _bake_map_sig()
+		else:
+			_bake_frames += 1
+			if _bake_frames > BAKE_TIMEOUT_FRAMES:   # nướng không xong: mở khóa thao tác, vẽ kiểu cũ (không kẹt màn hình tải)
+				_bake.clear()
+				_bake_t.clear()
+				_bake_failed_sig = sg
+				_loaded_map_sig = _bake_map_sig()
+				bake_info = "nướng quá lâu: vẽ kiểu cũ"
 		return
 	if sg != _bake_pending:
 		# dữ liệu map vừa đổi: bỏ ngay ảnh cũ (không bao giờ trộn hình map cũ/mới), chờ vài khung cho dữ liệu ổn định rồi mới nướng
 		_bake_pending = sg
 		_bake_wait = 4
+		_bake_skip = false
+		_bake_frames = 0
 		if _bake != null:
 			_bake.clear()
+		if _bake_t != null:
+			_bake_t.clear()
 		if _bake_map_sig() != _loaded_map_sig:
 			_loaded_map_sig = ""
 		return
@@ -1524,7 +1548,8 @@ func _bake_update() -> void:
 		return
 	var tiles := Rect2i(-BAKE_MARGIN, -BAKE_MARGIN, map_w + BAKE_MARGIN * 2, map_h + BAKE_MARGIN * 2)
 	var chunks := int(ceil(float(tiles.size.x) / MapBake.CH + 1)) * int(ceil(float(tiles.size.y) / MapBake.CH + 1))
-	_bake_skip = chunks > BAKE_MAX_CHUNKS
+	var px := int(ceil(MapBake.CH * float(TILE) * zoom))
+	_bake_skip = chunks > BAKE_MAX_CHUNKS or chunks * px * px > BAKE_MAX_PIXELS
 	_bake_chunks = chunks
 	_bake_t0 = Time.get_ticks_msec()
 	if _bake_skip:
@@ -1533,7 +1558,36 @@ func _bake_update() -> void:
 	if _bake == null:
 		_bake = MapBake.new()
 		add_child(_bake)
-	_bake.begin(sg, tiles, Callable(self, "_bake_paint"), float(TILE), zoom, Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR)
+		_bake_t = MapBake.new()
+		add_child(_bake_t)
+	var flt := Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR
+	_bake.begin(sg, tiles, Callable(self, "_bake_paint"), float(TILE), zoom, flt)
+	_bake_t.begin(sg, tiles, Callable(self, "_bake_paint_trees"), float(TILE), zoom, flt, Callable(self, "_bake_tree_need"))
+
+## Khối có cây (kể cả cây ở khối lân cận có tán tràn sang) thì mới tạo ảnh.
+func _bake_tree_need(rect: Rect2i) -> bool:
+	if gfx_off.has("trees"):
+		return false
+	for d in decor:
+		if str(d["k"]) != "tree":
+			continue
+		var cx := int(d["x"])
+		var cy := int(d["y"])
+		if cx >= rect.position.x - DEC_MARGIN_X and cx < rect.end.x + DEC_MARGIN_X and cy >= rect.position.y - DEC_MARGIN_TOP and cy < rect.end.y + DEC_MARGIN_BOT:
+			return true
+	return false
+
+func _bake_paint_trees(ci: CanvasItem, rect: Rect2i) -> void:
+	var org := -Vector2(rect.position) * float(TILE)
+	var dmul := _deco_mul()
+	for d in decor:
+		if str(d["k"]) != "tree":
+			continue
+		var cx := int(d["x"])
+		var cy := int(d["y"])
+		if cx < rect.position.x - DEC_MARGIN_X or cx >= rect.end.x + DEC_MARGIN_X or cy < rect.position.y - DEC_MARGIN_TOP or cy >= rect.end.y + DEC_MARGIN_BOT:
+			continue
+		_draw_deco(str(d["f"]), org + Vector2(cx, cy) * float(TILE), Color.WHITE, 1.0, dmul, ci)
 
 ## Vẽ các ô thuộc khối `rect` lên `ci` (ô (x,y) nằm ở ((x-rect.x)*TILE, (y-rect.y)*TILE)).
 func _bake_paint(ci: CanvasItem, rect: Rect2i) -> void:

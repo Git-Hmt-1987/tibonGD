@@ -28,13 +28,13 @@ terra	Terra Strike	Sorcerer/Druid	earth	tấn công đơn			na_leaf_storm	ani=SM
 flame	Flame Strike	Sorcerer/Druid	fire	tấn công đơn			fi_fire_tornado	ani=FIRE; me=FIREATTACK; mặc định hiện tại: fire
 ice	Ice Strike	Sorcerer/Druid	ice	tấn công đơn			ic_ice_lance	ani=SMALLICE; me=ICEATTACK; mặc định hiện tại: ice
 death_strike	Death Strike	Sorcerer	death	tấn công đơn			de_fireball	ani=DEATH; me=MORTAREA; mặc định hiện tại: death
-fire_wave	Fire Wave	Sorcerer	fire	tấn công vùng	12		fi_fire_wave	me=HITBYFIRE; mặc định hiện tại: fire
+fire_wave	Fire Wave	Sorcerer	fire	tấn công vùng	12		wave_fire	me=HITBYFIRE; mặc định hiện tại: fire
 energy_beam	Energy Beam	Sorcerer	energy	tấn công vùng	5			me=ENERGYHIT; mặc định hiện tại: energy
 ignite	Ignite	Sorcerer	fire	tấn công đơn			fi_fire_tornado	ani=FIRE; mặc định hiện tại: fire
 great_energy_beam	Great Energy Beam	Sorcerer	energy	tấn công vùng	8			me=ENERGYAREA; mặc định hiện tại: energy
 electrify	Electrify	Sorcerer	energy	tấn công đơn			ar_arcane_missiles	ani=ENERGY; me=ENERGYAREA; mặc định hiện tại: energy
-energy_wave	Energy Wave	Sorcerer	energy	tấn công vùng	11			ani=ENERGY; me=ENERGYAREA; mặc định hiện tại: energy
-great_fire_wave	Great Fire Wave	Sorcerer	fire	tấn công vùng	17		fi_fire_wave	me=HITBYFIRE; mặc định hiện tại: fire
+energy_wave	Energy Wave	Sorcerer	energy	tấn công vùng	11		wave_energy	ani=ENERGY; me=ENERGYAREA; mặc định hiện tại: energy
+great_fire_wave	Great Fire Wave	Sorcerer	fire	tấn công vùng	17		wave_fire	me=HITBYFIRE; mặc định hiện tại: fire
 lightning	Lightning	Sorcerer	energy	tấn công đơn			mv_lightning_call	ani=ENERGY; me=ENERGYAREA; mặc định hiện tại: energy
 rage_of_the_skies	Rage of the Skies	Sorcerer	energy	tấn công vùng	85	2000	ar_star_fall	me=BIGCLOUDS; mặc định hiện tại: death
 hells_core	Hell's Core	Sorcerer	fire	tấn công vùng	61	2000	fi_meteor	me=FIREAREA; mặc định hiện tại: fire
@@ -85,12 +85,12 @@ energy_bomb_rune	Energy Bomb Rune	Sorcerer	-	tạo rune/đồ			ho_feather_burst
 conjure_wand_of_darkness	Conjure Wand of Darkness	Sorcerer	-	tạo rune/đồ			ho_feather_burst	
 energy_wall_rune	Energy Wall Rune	Sorcerer/Druid	-	tạo rune/đồ			ho_feather_burst	
 sudden_death_rune	Sudden Death Rune	Sorcerer	-	tạo rune/đồ			ho_feather_burst	
-chill_out	Chill Out	Druid	ice	tấn công vùng	12		ic_ice_spikes	me=ICEAREA; mặc định hiện tại: ice
+chill_out	Chill Out	Druid	ice	tấn công vùng	12		wave_ice	me=ICEAREA; mặc định hiện tại: ice
 mud_attack	Mud Attack	Druid	earth	tấn công đơn				ani=SMALLEARTH; me=CARNIPHILA; mặc định hiện tại: earth
 physical_strike	Physical Strike	Druid	physical	tấn công đơn				ani=EXPLOSION; me=EXPLOSIONAREA; mặc định hiện tại: fire
-ice_wave	Ice Wave	Druid	ice	tấn công vùng	12		ic_ice_spikes	me=ICEAREA; mặc định hiện tại: ice
-terra_wave	Terra Wave	Druid	earth	tấn công vùng	11		na_earth_spike	me=SMALLPLANTS; mặc định hiện tại: earth
-strong_ice_wave	Strong Ice Wave	Druid	ice	tấn công vùng	7		ic_ice_spikes	me=ICEAREA; mặc định hiện tại: ice
+ice_wave	Ice Wave	Druid	ice	tấn công vùng	12		wave_ice	me=ICEAREA; mặc định hiện tại: ice
+terra_wave	Terra Wave	Druid	earth	tấn công vùng	11		wave_terra	me=SMALLPLANTS; mặc định hiện tại: earth
+strong_ice_wave	Strong Ice Wave	Druid	ice	tấn công vùng	7		wave_ice	me=ICEAREA; mặc định hiện tại: ice
 envenom	Envenom	Druid	earth	tấn công đơn				ani=EARTH; me=SMALLPLANTS; mặc định hiện tại: earth
 wrath_of_nature	Wrath of Nature	Druid	earth	tấn công vùng	85	2000	na_root_snare_big	me=SMALLPLANTS; mặc định hiện tại: earth
 eternal_winter	Eternal Winter	Druid	ice	tấn công vùng	61	2000	ic_icicle_fall_aoe	me=ICETORNADO; mặc định hiện tại: ice

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bmkpbgyw7hhdf"
-path="res://.godot/imported/fi_fire_wave.png-90f239336c8dc91aaa8f79f038f3ad9e.ctex"
+uid="uid://dbhtl4iqvdrey"
+path="res://.godot/imported/wave_ice.png-6b26f34608a13fb57065d4454405411e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://vfx_kit/sheets/fi_fire_wave.png"
-dest_files=["res://.godot/imported/fi_fire_wave.png-90f239336c8dc91aaa8f79f038f3ad9e.ctex"]
+source_file="res://vfx_kit/sheets/wave_ice.png"
+dest_files=["res://.godot/imported/wave_ice.png-6b26f34608a13fb57065d4454405411e.ctex"]
 
 [params]
 

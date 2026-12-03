@@ -31,7 +31,7 @@ class Painter extends Node2D:
 
 
 ## tiles: vùng ô cần phủ (map + lề). scale: = zoom hiện tại (nướng đúng độ phân giải đang hiển thị -> sắc nét như vẽ trực tiếp).
-func begin(new_sig: String, tiles: Rect2i, paint_cb: Callable, tile: float, scale_px: float, filter: int) -> void:
+func begin(new_sig: String, tiles: Rect2i, paint_cb: Callable, tile: float, scale_px: float, filter: int, need_cb: Callable = Callable()) -> void:
 	clear()
 	sig = new_sig
 	_paint = paint_cb
@@ -43,6 +43,9 @@ func begin(new_sig: String, tiles: Rect2i, paint_cb: Callable, tile: float, scal
 	area = Rect2i(c0 * CH, (c1 - c0) * CH)
 	for cy in range(c0.y, c1.y):
 		for cx in range(c0.x, c1.x):
+			# need_cb(rect) = false -> khối trống, khỏi tạo (tiết kiệm VRAM cho lớp thưa như cây)
+			if need_cb.is_valid() and not need_cb.call(Rect2i(cx * CH, cy * CH, CH, CH)):
+				continue
 			_todo.append(Vector2i(cx, cy))
 	set_process(true)
 
