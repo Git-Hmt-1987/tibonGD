@@ -10,7 +10,7 @@ const TILE := 32.0   # 1 ô = 32px (asset 64px vẽ tỉ lệ 0.5; sprite hero c
 const GRID_R := 13
 const TREE_FADE_ALPHA := 0.45   # độ mờ của cây khi có nhân vật/quái đứng dưới tán
 const DROP_TILES := 2.0   # hero đứng thấp hơn tâm màn hình 2 ô (cân đối hơn, thấy nhiều phía trên hơn)
-const ZOOM_LEVELS := [1.2, 1.4, 1.6]   # nấc phóng to (cuộn chuột đổi nấc)
+const ZOOM_LEVELS := [1.0, 1.3, 1.6]   # nấc phóng to (cuộn chuột đổi nấc)
 
 var tiles := {}    # id -> Vector2i
 var kinds := {}    # id -> String
@@ -663,6 +663,11 @@ func _in_any_house(c: Vector2i) -> bool:
 
 func set_map_size(id: String, w: int, h: int) -> void:
 	_bake_rev += 1
+	if id != map_id:
+		_portal_start = anim   # đổi map (hoặc vào game lần đầu): phát hiệu ứng cổng thay màn hình chờ
+		_trans_pending = _portal_texture() != null
+		_open_start = -100.0
+		_snap_take(map_id != "")   # chụp khung hình map cũ (có nhân vật) để giữ nguyên trên màn hình trong lúc phát hiệu ứng
 	map_id = id
 	map_w = w
 	map_h = h
@@ -855,6 +860,10 @@ var dbg_off := {}   # "ground" | "deco" | "actors"
 var gfx_off := {}
 
 func _draw():
+	_draw_world()
+	_draw_open_blinds()
+
+func _draw_world():
 	var c = center()
 	var font = UiSkin.font("world")
 	draw_rect(Rect2(Vector2.ZERO, full_size), bg)   # nền vẽ trước, chưa zoom (phủ cả dải đáy màn hình)
@@ -862,11 +871,12 @@ func _draw():
 	_in_draw = true
 	if map_loading():
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		var msg := "Đang tải bản đồ..."
-		var fs := 22
-		var tw := font.get_string_size(msg, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		draw_string(font, Vector2((view_size.x - tw) * 0.5, view_size.y * 0.5), msg, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, 0.85))
+		_draw_transition(font)
 		return
+	_snap = null   # xong: bỏ ảnh chụp map cũ
+	if _trans_pending:   # map mới đã nướng xong: bắt đầu "mở" rèm
+		_trans_pending = false
+		_open_start = anim
 	var baked := _bake_ok()
 	if not dbg_off.has("ground"):
 		if baked:
@@ -1517,7 +1527,113 @@ func _bake_ok() -> bool:
 func map_loading() -> bool:
 	if not bake_on or _bake_skip or map_w <= 0 or not MapArt.ready() or dbg_off.has("ground"):
 		return false
+	if _close_active():
+		return true   # cổng + rèm đóng chưa xong: chưa vào map (kể cả khi nướng xong sớm)
 	return _loaded_map_sig != _bake_map_sig()
+
+## ── HIỆU ỨNG CỔNG KHI ĐỔI MAP (thay màn hình chờ) ── sheet spawn_portal: 115 khung 208x150, 10 cột, 30 fps; từ khung ~100 trở đi đã trống.
+const PORTAL_PATH := "res://vfx_kit/sheets/spawn_portal.png"
+const PORTAL_FRAMES := 115
+const PORTAL_SHOW_FRAMES := 100   # chỉ phát tới khung này (phần sau trống)
+const PORTAL_SPEED := 1.3         # 1.0 = đúng tốc độ gốc (3,3 s); 1.3 = ~2,6 s. Tăng để nhanh hơn
+const PORTAL_SCALE := 1        # x zoom; ~1,5 ô bề ngang quanh chân nhân vật
+const PORTAL_Y_ADJ := 0.0           # px (chưa nhân zoom): + = hạ cổng xuống, - = nâng lên, nếu thấy cổng lệch khỏi chân nhân vật
+const TRANS_CLOSE := 0.35        # giây: rèm đóng lại sau khi cổng phát xong
+const TRANS_OPEN := 0.4          # giây: rèm mở ra để lộ map mới
+const TRANS_STRIPS := 10
+var _trans_pending := false
+var _open_start := -100.0
+static var _portal_tex: Texture2D = null
+static var _portal_tried := false
+var _portal_start := -100.0
+
+func _portal_texture() -> Texture2D:
+	if not _portal_tried:
+		_portal_tried = true
+		if ResourceLoader.exists(PORTAL_PATH):
+			_portal_tex = load(PORTAL_PATH)
+	return _portal_tex
+
+func _portal_total() -> float:
+	return float(PORTAL_SHOW_FRAMES) / (30.0 * PORTAL_SPEED)
+
+func _close_active() -> bool:
+	if _portal_texture() == null:
+		return false
+	return anim - _portal_start < _portal_total() + TRANS_CLOSE
+
+func _portal_active() -> bool:
+	if _portal_texture() == null:
+		return false
+	return anim - _portal_start < float(PORTAL_SHOW_FRAMES) / (30.0 * PORTAL_SPEED)
+
+func _draw_portal() -> void:
+	var tex := _portal_texture()
+	var i := clampi(int((anim - _portal_start) * 30.0 * PORTAL_SPEED), 0, PORTAL_FRAMES - 1)
+	var src := Rect2(float((i % 10) * 208), float((i / 10) * 150), 208.0, 150.0)
+	var sc := PORTAL_SCALE * zoom
+	var pos := _snap_feet - Vector2(104.0, 122.0) * sc   # điểm chân cổng (pivot 104,122) đặt đúng chân nhân vật lúc chụp
+	draw_texture_rect_region(tex, Rect2(pos, Vector2(208.0, 150.0) * sc), src)
+
+## Rèm dọc (kiểu trình chiếu): f = 0 mở hết, 1 đóng kín. Các dải lệch pha nhau từ trái sang phải.
+func _draw_blinds(f: float, col: Color) -> void:
+	var w := full_size.x / float(TRANS_STRIPS)
+	for i in TRANS_STRIPS:
+		var l := clampf(f * 1.6 - float(i) / float(TRANS_STRIPS) * 0.6, 0.0, 1.0)
+		if l > 0.0:
+			draw_rect(Rect2(w * i + w * (1.0 - l) * 0.5 - 0.5, 0.0, w * l + 1.0, full_size.y), col)
+
+func _draw_open_blinds() -> void:
+	var t := anim - _open_start
+	if t < 0.0 or t >= TRANS_OPEN or map_loading():
+		return
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_draw_blinds(1.0 - t / TRANS_OPEN, Color(0.035, 0.03, 0.07))
+
+## Ảnh chụp khung hình map CŨ: giữ nguyên trên màn hình (nhân vật đứng im) trong lúc phát cổng; xong + map mới nướng xong mới chuyển.
+const SHAKE_MAX := 3.0   # biên độ rung tối đa (px), tăng dần theo tiến độ hiệu ứng
+var _snap: Texture2D = null
+var _snap_feet := Vector2.ZERO   # chân nhân vật trên màn hình lúc chụp (có thể lệch tâm vì đang bước vào cổng)
+
+func _snap_take(has_old: bool) -> void:
+	_snap = null
+	_snap_feet = center() + Vector2(0.0, TILE * 0.5 - 1.0 + PORTAL_Y_ADJ) * zoom   # camera bám hero nên hero luôn ở tâm; chân = đáy ô hero
+	if not has_old or _portal_texture() == null or not is_inside_tree():
+		return
+	var vp := get_viewport()
+	var img := vp.get_texture().get_image()   # khung hình đã vẽ xong gần nhất = map cũ
+	if img == null or img.is_empty():
+		return
+	var vr := vp.get_visible_rect().size
+	var k := float(img.get_width()) / maxf(vr.x, 1.0)
+	var gp: Vector2 = get_global_transform_with_canvas().origin * k
+	var rc := Rect2i(Vector2i(gp), Vector2i(full_size * k)).intersection(Rect2i(0, 0, img.get_width(), img.get_height()))
+	if rc.size.x < 8 or rc.size.y < 8:
+		return
+	_snap = ImageTexture.create_from_image(img.get_region(rc))
+
+func _draw_transition(font: Font) -> void:
+	var t := anim - _portal_start
+	var total := _portal_total()
+	var dark := Color(0.035, 0.03, 0.07)
+	var active := t < total
+	var off := Vector2.ZERO
+	if active and _snap != null:   # rung dần lên như chuẩn bị dịch chuyển
+		var amp := SHAKE_MAX * clampf(t / (total * 0.7), 0.0, 1.0)
+		off = Vector2(sin(t * 71.0), cos(t * 89.0)) * amp
+	draw_rect(Rect2(Vector2.ZERO, full_size), dark)
+	if _snap != null:
+		draw_texture_rect(_snap, Rect2(off - Vector2(6, 6), full_size + Vector2(12, 12)), false)
+	if active and _portal_texture() != null:
+		_draw_portal()
+		return
+	if _portal_texture() != null and t < total + TRANS_CLOSE:   # rèm đóng lại
+		_draw_blinds((t - total) / TRANS_CLOSE, dark)
+		return
+	draw_rect(Rect2(Vector2.ZERO, full_size), dark)   # rèm đã đóng kín, map mới chưa nướng xong
+	var msg := "Đang tải bản đồ..."
+	var tw := font.get_string_size(msg, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+	draw_string(font, Vector2((view_size.x - tw) * 0.5, view_size.y * 0.5), msg, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1, 1, 1, 0.85))
 
 func _bake_update() -> void:
 	if not bake_on or map_w <= 0 or not MapArt.ready() or dbg_off.has("ground"):
