@@ -178,8 +178,8 @@ func _field(ph: String, secret := false, max_len := 64) -> LineEdit:
 	e.add_theme_font_size_override("font_size", UiTheme.fs(14))
 	e.add_theme_color_override("font_color", Color(0.1, 0.1, 0.15))
 	e.add_theme_color_override("font_placeholder_color", Color(0.55, 0.55, 0.6))
-	var sn := _box(Color("#fffdf6"), Color("#c9bfa0"), 2, R)
-	var sf := _box(Color("#fffdf6"), UiTheme.accent(), 2, R)
+	var sn := _box(UiTheme.s(Color("#fffdf6")), UiTheme.s(Color("#c9bfa0")), 2, R)
+	var sf := _box(UiTheme.s(Color("#fffdf6")), UiTheme.accent(), 2, R)
 	for sb in [sn, sf]:
 		sb.content_margin_left = 12
 		sb.content_margin_right = 12
@@ -203,7 +203,7 @@ func _button(t: String, cb: Callable, kind := "primary", h := 38) -> Button:
 		bg = DANGER
 		bd = DANGER.darkened(0.3)
 	elif kind == "plain":
-		bg = Color("#efe6cc")
+		bg = UiTheme.s(Color("#efe6cc"))
 		bd = Color("#b9ac85")
 		fc = Color("#2a3354")
 	b.add_theme_stylebox_override("normal", _box(bg, bd, 2, R))
@@ -264,7 +264,7 @@ func _set_mode(m: String) -> void:
 	for k in _tab_btns:
 		var b: Button = _tab_btns[k]
 		var on: bool = (k == m)
-		var bg := UiTheme.accent().lightened(0.1) if on else Color("#efe6cc")
+		var bg := UiTheme.accent().lightened(0.1) if on else UiTheme.s(Color("#efe6cc"))
 		var bd := UiTheme.accent_dark() if on else Color("#b9ac85")
 		for st in ["normal", "hover", "pressed"]:
 			b.add_theme_stylebox_override(st, _box(bg if st != "hover" else bg.lightened(0.1), bd, 2, R))
@@ -345,10 +345,10 @@ func _slot_card(i: int) -> Control:
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(0, 210)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var bg := Color("#fff4d0") if sel else Color("#fffdf6")
+	var bg := UiTheme.s(Color("#fff4d0")) if sel else UiTheme.s(Color("#fffdf6"))
 	var bd := GOLD if sel else Color("#c9bfa0")
 	b.add_theme_stylebox_override("normal", _box(bg, bd, 2, R))
-	b.add_theme_stylebox_override("hover", _box(bg.lightened(0.0) if sel else Color("#f4f0ff"), GOLD if sel else UiTheme.accent(), 2, R))
+	b.add_theme_stylebox_override("hover", _box(bg.lightened(0.0) if sel else UiTheme.s(Color("#f4f0ff")), GOLD if sel else UiTheme.accent(), 2, R))
 	b.add_theme_stylebox_override("pressed", _box(bg.darkened(0.05), bd, 2, R))
 	var v := VBoxContainer.new()
 	v.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -365,7 +365,7 @@ func _slot_card(i: int) -> Control:
 		var pv := VocView.new()
 		pv.voc = voc
 		pv.zoom = 1.6
-		pv.bg = Color("#ffe6ee") if sel else UiTheme.accent_light()
+		pv.bg = UiTheme.s(Color("#ffe6ee")) if sel else UiTheme.accent_light()
 		pv.custom_minimum_size = Vector2(0, 96)
 		pv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.add_child(pv)
@@ -496,7 +496,7 @@ func _pick_voc(vid: int) -> void:
 	for k in _voc_btns:
 		var b: Button = _voc_btns[k]
 		var on: bool = (k == vid)
-		var bg := Color("#fff4d0") if on else Color("#fffdf6")
+		var bg := UiTheme.s(Color("#fff4d0")) if on else UiTheme.s(Color("#fffdf6"))
 		var bd := GOLD if on else Color("#c9bfa0")
 		b.add_theme_stylebox_override("normal", _box(bg, bd, 2, R))
 		b.add_theme_stylebox_override("hover", _box(bg, GOLD if on else UiTheme.accent(), 2, R))
@@ -510,7 +510,7 @@ func _fill_preview() -> void:
 		c.queue_free()
 	var info: Dictionary = VOC_INFO[_sel_voc]
 	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", _box(Color("#fffdf6"), Color("#c9bfa0"), 2, R))
+	card.add_theme_stylebox_override("panel", _box(UiTheme.s(Color("#fffdf6")), UiTheme.s(Color("#c9bfa0")), 2, R))
 	_pv.add_child(card)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 6)

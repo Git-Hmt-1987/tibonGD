@@ -63,8 +63,8 @@ func build() -> void:
 		tb.custom_minimum_size = Vector2(0, 34)
 		tb.add_theme_font_size_override("font_size", 14)
 		tb.add_theme_font_override("font", UiKit.bold_font())
-		tb.add_theme_stylebox_override("normal", CharPanel._box(Color("#e8dcc0"), Color("#c9b98f"), 2, 5))
-		tb.add_theme_stylebox_override("hover", CharPanel._box(Color("#f1e7cc"), UiTheme.accent(), 2, 5))
+		tb.add_theme_stylebox_override("normal", CharPanel._box(UiTheme.s(Color("#e8dcc0")), UiTheme.s(Color("#c9b98f")), 2, 5))
+		tb.add_theme_stylebox_override("hover", CharPanel._box(UiTheme.s(Color("#f1e7cc")), UiTheme.accent(), 2, 5))
 		tb.add_theme_stylebox_override("pressed", CharPanel._box(UiTheme.accent(), UiTheme.accent_dark(), 2, 5))
 		tb.add_theme_stylebox_override("hover_pressed", CharPanel._box(UiTheme.accent(), UiTheme.accent_dark(), 2, 5))
 		for cn in ["font_pressed_color", "font_hover_pressed_color"]:
@@ -217,7 +217,7 @@ func _card(title: String, sub: String, accent: Color, tex: Texture2D, tip: Strin
 	ph.custom_minimum_size = Vector2(38, 38)
 	ph.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ph.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	ph.add_theme_stylebox_override("panel", CharPanel._box(Color("#e8dcc0"), accent, 2, 5))
+	ph.add_theme_stylebox_override("panel", CharPanel._box(UiTheme.s(Color("#e8dcc0")), accent, 2, 5))
 	if tex != null:
 		var ic := TextureRect.new()
 		ic.texture = tex

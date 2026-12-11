@@ -27,29 +27,19 @@ func setup(i: int, key_text: String) -> void:
 	cnt_lab = _corner_label("", HORIZONTAL_ALIGNMENT_RIGHT, VERTICAL_ALIGNMENT_BOTTOM, Color.WHITE)
 	cnt_lab.offset_right = -4
 	cnt_lab.offset_bottom = -2
-	# nhãn phím: viên thuốc trắng nằm vắt lên mép trên ô (như mẫu)
+	# nhãn phím: chữ nhỏ có viền ở GÓC TRÊN-TRÁI trong ô (như mẫu)
 	key_lab = Label.new()
 	key_lab.text = key_text
 	key_lab.add_theme_font_size_override("font_size", 10)
 	key_lab.add_theme_font_override("font", UiKit.bold_font())
-	key_lab.add_theme_color_override("font_color", Color.BLACK)
-	var ksb := StyleBoxFlat.new()   # ô vuông nền trắng, bo nhẹ, chữ đen
-	ksb.bg_color = Color.WHITE
-	ksb.set_corner_radius_all(3)
-	ksb.content_margin_left = 3
-	ksb.content_margin_right = 3
-	ksb.content_margin_top = 0
-	ksb.content_margin_bottom = 0
-	key_lab.add_theme_stylebox_override("normal", ksb)
-	key_lab.custom_minimum_size = Vector2(22, 0)
-	key_lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	key_lab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	key_lab.add_theme_color_override("font_color", Color("#efe4cc"))
+	key_lab.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.95))
+	key_lab.add_theme_constant_override("outline_size", 3)
 	key_lab.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(key_lab)
-	key_lab.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	key_lab.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	key_lab.offset_top = -Hotbar.KEY_H
-	key_lab.offset_bottom = -4
+	key_lab.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	key_lab.offset_left = 4
+	key_lab.offset_top = 1
 	cd_rect = ColorRect.new()
 	cd_rect.color = Color(0, 0, 0, 0.65)
 	cd_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -87,7 +77,7 @@ static func _box(border: Color, bg := Color("#26262b"), bw := 1) -> StyleBoxFlat
 	sb.bg_color = bg
 	sb.set_border_width_all(bw)
 	sb.border_color = border
-	sb.set_corner_radius_all(4)
+	sb.set_corner_radius_all(6 if UiTheme.DARK_GLASS else 4)
 	sb.set_content_margin_all(2)
 	return sb
 
@@ -97,7 +87,7 @@ func _draw() -> void:
 	if kind != "":
 		return
 	var c := size * 0.5
-	var col := Color("#4a4a53")
+	var col := Color("#5a4a36") if UiTheme.DARK_GLASS else Color("#4a4a53")
 	draw_line(c - Vector2(6, 0), c + Vector2(6, 0), col, 2.0, true)
 	draw_line(c - Vector2(0, 6), c + Vector2(0, 6), col, 2.0, true)
 
@@ -112,6 +102,13 @@ func set_content(p_kind: String, p_ref: String, label: String, tip: String, tex:
 		border = Color("#8c97b8")   # ô có đồ: viền xám xanh sáng hơn
 		bg = Color("#2c2c33")
 		bw = 2
+	if UiTheme.DARK_GLASS:   # kính tối: ô nâu than lõm, viền đồng mờ
+		border = Color("#4a3d2c")
+		bg = Color("#171310")
+		bw = 2
+		if kind == "item" or kind == "spell":
+			border = Color("#8a7048")
+			bg = Color("#221c17")
 	# [SKIN] có assets/ui/slots/slot_<kind>_<state>.png / slot_<state>.png thì dùng ảnh, chưa có thì hộp viền màu như cũ
 	add_theme_stylebox_override("normal", UiSkin.slot("normal", kind, _box(border, bg, bw)))
 	add_theme_stylebox_override("hover", UiSkin.slot("hover", kind, _box(GOLD_HOVER, bg.lightened(0.15), 2)))

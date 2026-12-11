@@ -29,15 +29,22 @@ var fight_btns := {}
 var prem_btn: IconBtn  # icon Premium (chỉ hiển thị: sáng = có Premium, xám = không), căn phải cùng hàng fight
 var _prem := false
 
+const ICON_SZ := 24   # cỡ icon trạng thái (hàng dưới panel nhân vật)
+
+var train_bar: ProgressBar   # thanh Training (quỹ tập bù nhìn) nằm ngay dưới MP
+var train_time: Label
+var fight_row: VBoxContainer   # 3 icon Attack / Balance / Defense xếp DỌC: TibiaUI đặt sát bên phải panel nhân vật
+var icons: HFlowContainer    # hàng icon trạng thái đặt NGAY DƯỚI panel nhân vật (TibiaUI add_child sau vitals)
+
 func build() -> void:
 	add_theme_stylebox_override("panel", UiKit.panel_style())
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 4)
 	add_child(v)
 	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 6)
+	top.add_theme_constant_override("separation", 8)
 	v.add_child(top)
-	# cột trái: avatar tròn + huy hiệu "Lv N" (pill vàng) đè lên mép dưới avatar
+	# cột trái: avatar tròn + huy hiệu "Lv N" (pill) đè lên mép dưới avatar
 	var left := VBoxContainer.new()
 	left.add_theme_constant_override("separation", -9)
 	left.size_flags_vertical = Control.SIZE_SHRINK_CENTER   # avatar nằm GIỮA chiều cao panel nhân vật
@@ -47,15 +54,15 @@ func build() -> void:
 	av.circle = true
 	av.custom_minimum_size = Vector2(58, 58)
 	left.add_child(av)
-	lvl_lab = UiKit.lab_raw("Lv 1", 12, Color(0.25, 0.15, 0.05))
+	lvl_lab = UiKit.lab_raw("Lv.1", 11, Color("#efe4cc"))
 	lvl_lab.add_theme_font_override("font", UiKit.bold_font())
 	lvl_lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lvl_lab.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var lsb := StyleBoxFlat.new()
-	lsb.bg_color = Color(1.0, 0.85, 0.45)
+	lsb.bg_color = Color(0.1, 0.085, 0.07, 0.95)
 	lsb.set_corner_radius_all(9)
-	lsb.set_border_width_all(2)
-	lsb.border_color = Color(0.55, 0.38, 0.15)
+	lsb.set_border_width_all(1)
+	lsb.border_color = Color("#a98650")
 	lsb.content_margin_left = 8
 	lsb.content_margin_right = 8
 	lsb.content_margin_top = 0
@@ -63,7 +70,15 @@ func build() -> void:
 	lvl_lab.add_theme_stylebox_override("normal", lsb)
 	lvl_lab.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	left.add_child(lvl_lab)
-	# cột phải: tên (đậm) + job (nhỏ, xám) rồi các thanh có nhãn HP / MP / ST ở đầu thanh
+	# vocation nằm DƯỚI ô tròn avatar (dưới huy hiệu Lv)
+	job_lab = UiKit.lab("", 11, Color(0.8, 0.74, 0.62))
+	job_lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	job_lab.custom_minimum_size = Vector2(58, 0)
+	var jsb := StyleBoxEmpty.new()
+	jsb.content_margin_top = 10   # bù khoảng chồng -9 của cột avatar
+	job_lab.add_theme_stylebox_override("normal", jsb)
+	left.add_child(job_lab)
+	# cột phải: tên (đậm) + job (nhỏ) rồi các thanh HP / MP / Training
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override("separation", 3)
@@ -71,51 +86,69 @@ func build() -> void:
 	var nr := HBoxContainer.new()
 	nr.add_theme_constant_override("separation", 6)
 	col.add_child(nr)
-	name_lab = UiKit.lab("—", 15, Color(1, 1, 1))   # tự đổi sang màu chữ tối
+	name_lab = UiKit.lab("—", 15, Color(1, 1, 1))
 	name_lab.add_theme_font_override("font", UiKit.bold_font())
 	nr.add_child(name_lab)
-	job_lab = UiKit.lab("", 11, Color(0.65, 0.7, 0.82))
-	job_lab.size_flags_vertical = Control.SIZE_SHRINK_END
-	nr.add_child(job_lab)
-	hp = UiKit.bar(Color(0.8, 0.12, 0.12), 18.0, "hp")
+	hp = UiKit.bar(Color(0.8, 0.12, 0.12), 16.0, "hp")
 	col.add_child(hp)
 	_bar_tag(hp, "HP")
 	hp_text = UiKit.bar_overlay(hp)
-	mp = UiKit.bar(Color(0.15, 0.3, 0.85), 18.0, "mana")
+	mp = UiKit.bar(Color(0.15, 0.3, 0.85), 16.0, "mana")
 	col.add_child(mp)
 	_bar_tag(mp, "MP")
 	mp_text = UiKit.bar_overlay(mp)
-	# 3 icon chế độ chiến đấu (thay 3 nút chữ Attack/Balance/Defense; cùng logic: gửi op `fight`)
-	var fr := HBoxContainer.new()
-	fr.add_theme_constant_override("separation", 4)
-	col.add_child(fr)   # nằm trong cột thanh HP/MP/ST -> thụt vào cân mép trái/phải với các thanh
+	# thanh Training (quỹ tập bù nhìn) ngay dưới MP — nền tối, phần đầy trắng
+	train_bar = UiKit.bar(Color.WHITE, 14.0, "stamina")
+	col.add_child(train_bar)
+	UiSkin.tint_bar_fill(train_bar, Color(0.92, 0.9, 0.84))
+	train_time = UiKit.bar_overlay(train_bar, 10)
+	train_time.text = "0:00"
+	_bar_tag(train_bar, "Training")
+	train_bar.tooltip_text = "Training: quỹ thời gian tập bù nhìn (tối đa 12:00, chỉ Premium).\nĐang tập: giảm 1 giây/giây. Không tập: hồi 1 giây/giây."
+	# HÀNG ICON TRẠNG THÁI (nằm ngay dưới panel nhân vật, không nằm trong panel): chế độ đánh + Premium; TibiaUI thêm No / Cap / PvP / condition vào cùng hàng
+	icons = HFlowContainer.new()
+	icons.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icons.add_theme_constant_override("h_separation", 5)
+	icons.add_theme_constant_override("v_separation", 5)
+	fight_row = VBoxContainer.new()
+	fight_row.add_theme_constant_override("separation", 5)
 	for m in FIGHT_MODES:
 		var b := IconBtn.new()
 		b.toggle_mode = true
 		b.track_lit = true
-		b.setup("fight_" + str(m[0]), str(m[1]), str(m[2]), Vector2(24, 24), m[3])
+		b.setup("fight_" + str(m[0]), str(m[1]), str(m[2]), Vector2(ICON_SZ, ICON_SZ), m[3])
+		_no_bg(b)
 		b.pressed.connect(_on_fight.bind(str(m[0])))
-		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		fr.add_child(b)
+		fight_row.add_child(b)
 		fight_btns[str(m[0])] = b
-	# icon Premium: đẩy sang phải bằng 1 spacer giãn; không bấm được (bấm xong tự trả về trạng thái server)
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	fr.add_child(spacer)
 	prem_btn = IconBtn.new()
 	prem_btn.toggle_mode = true
 	prem_btn.track_lit = true
-	prem_btn.setup("status_premium", "Pre", "Premium: không", Vector2(24, 24), Color(0.95, 0.75, 0.2))
+	prem_btn.setup("status_premium", "Pre", "Premium: không", Vector2(ICON_SZ, ICON_SZ), Color(0.95, 0.75, 0.2))
 	prem_btn.pressed.connect(func(): prem_btn.button_pressed = _prem)
-	prem_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	fr.add_child(prem_btn)
+	_no_bg(prem_btn)
+	# Premium: góc TRÊN-PHẢI panel nhân vật (lớp phủ, không chiếm chỗ trong bố cục)
+	var ov := Control.new()
+	ov.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(ov)
+	prem_btn.anchor_left = 1.0
+	prem_btn.anchor_right = 1.0
+	prem_btn.offset_left = -ICON_SZ - 2
+	prem_btn.offset_right = -2
+	prem_btn.offset_top = -2
+	prem_btn.offset_bottom = ICON_SZ - 2
+	ov.add_child(prem_btn)
 	set_fight("attack")
 	set_premium(_prem)
 
 func _on_fight(mode: String) -> void:
 	set_fight(mode)
 	fight_selected.emit(mode)
+
+## Nền trong suốt cho nút icon (chỉ còn icon; tắt = xám mờ do modulate).
+func _no_bg(b: Button) -> void:
+	for st in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+		b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
 
 func set_fight(mode: String) -> void:
 	for k in fight_btns:
@@ -134,7 +167,7 @@ func set_identity(nm: String, level: int, voc_name: String) -> void:
 		portrait.voc = VocSprite.voc_of_name(voc_name)   # avatar cắt từ sprite nhân vật
 		portrait.icon_tex = UiAssets.class_tex(voc_name, "icon")   # icon nghề nếu có (assets/icons/classes/)
 		portrait.queue_redraw()
-	lvl_lab.text = "Lv %d" % level
+	lvl_lab.text = "Lv.%d" % level
 
 ## Nhãn nhỏ đậm (HP / MP / ST) nằm sát mép trái trong thanh.
 func _bar_tag(b: ProgressBar, t: String) -> void:
@@ -146,7 +179,7 @@ func _bar_tag(b: ProgressBar, t: String) -> void:
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	b.add_child(l)
 	l.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
-	l.offset_left = 10
+	l.offset_left = 8
 
 func set_hp(v: int, mx: int) -> void:
 	hp.max_value = maxi(1, mx)

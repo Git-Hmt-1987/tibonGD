@@ -7,7 +7,7 @@ extends PanelContainer
 signal changed(cfg: Dictionary)   # phát mỗi khi người chơi đổi; Main áp lên WorldView / VFX / nhãn FPS
 
 const PANEL_W := 460.0
-const PANEL_H := 480.0
+const PANEL_H := 400.0
 const SAVE_PATH := "user://gfx.cfg"
 
 ## Mức đồ họa dựng sẵn. Chỉnh ở đây nếu muốn đổi cái gì tắt ở mức nào.
@@ -18,7 +18,7 @@ const PRESETS := {
 }
 const PRESET_LABELS := {"high": "Cao", "mid": "Vừa", "low": "Thấp"}
 
-var cfg := {"trees": true, "props": true, "vfx": true, "fps": true, "obst": true, "mobs": true}
+var cfg := {"trees": true, "props": true, "vfx": true, "fps": true, "obst": true, "mobs": true, "exp_bar": true, "st_bar": true}
 var _tabs := {}      # preset -> Button
 var _checks := {}    # khoá -> CheckButton
 var _syncing := false
@@ -67,13 +67,30 @@ func build() -> void:
 
 	body.add_child(HSeparator.new())
 	body.add_child(UiKit.lab("Các lớp hiển thị", 14, Color(0.2, 0.2, 0.25)))
-	_add_check(body, "trees", "Cây")
-	_add_check(body, "props", "Vật trang trí nhỏ (bụi, đá, đạo cụ...)")
-	_add_check(body, "vfx", "Hiệu ứng kỹ năng (spell)")
-	_add_check(body, "obst", "Viền cam vật cản (thấy địa hình khi tắt cây/props)")
-	_add_check(body, "mobs", "Viền cam quái (vùng click trúng target)")
-	body.add_child(HSeparator.new())
-	_add_check(body, "fps", "Hiện FPS (cạnh panel nhân vật)")
+	var cols := HBoxContainer.new()   # 2 cột: [lớp vẽ trong map] | [thanh / chỉ số trên màn hình]
+	cols.add_theme_constant_override("separation", 14)
+	body.add_child(cols)
+	var c1 := VBoxContainer.new()
+	c1.add_theme_constant_override("separation", 6)
+	c1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cols.add_child(c1)
+	cols.add_child(VSeparator.new())
+	var c2 := VBoxContainer.new()
+	c2.add_theme_constant_override("separation", 6)
+	c2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cols.add_child(c2)
+	_add_check(c1, "trees", "Cây")
+	_add_check(c1, "props", "Trang trí")
+	_add_check(c1, "vfx", "Kỹ năng")
+	_add_check(c1, "obst", "Viền vật cản")
+	_add_check(c1, "mobs", "Viền quái")
+	_add_check(c2, "exp_bar", "Thanh Level")
+	_add_check(c2, "st_bar", "Thanh Stamina")
+	_add_check(c2, "fps", "Hiện FPS")
+	var tip := UiKit.lab("Viền cam vật cản: thấy địa hình khi tắt cây / trang trí. Viền cam quái: vùng click trúng target.", 12, Color(0.4, 0.4, 0.45))
+	tip.add_theme_color_override("font_color", UiTheme.muted())
+	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_child(tip)
 
 	var foot := HBoxContainer.new()
 	root.add_child(foot)

@@ -194,7 +194,7 @@ func _set_tab(key: String) -> void:
 	for k in _tab_btns:
 		var b: Button = _tab_btns[k]
 		var on: bool = (k == key)
-		var bg: Color = UiTheme.accent().lightened(0.1) if on else Color("#e8ddbf")
+		var bg: Color = UiTheme.accent().lightened(0.1) if on else UiTheme.s(Color("#e8ddbf"))
 		var bd: Color = UiTheme.accent_dark() if on else Color("#c9bfa0")
 		b.add_theme_stylebox_override("normal", CharPanel._box(bg, bd, 2, 5))
 		b.add_theme_stylebox_override("hover", CharPanel._box(bg.lightened(0.1), bd, 2, 5))
@@ -213,7 +213,7 @@ func _column(parent: Control) -> VBoxContainer:
 ## Thẻ nền sáng viền mảnh: trả về VBox bên trong để thêm nội dung.
 func _card(parent: Control) -> VBoxContainer:
 	var pc := PanelContainer.new()
-	var sb := CharPanel._box(Color("#fffdf6"), Color("#c9bfa0"), 2, 5)
+	var sb := CharPanel._box(UiTheme.s(Color("#fffdf6")), UiTheme.s(Color("#c9bfa0")), 2, 5)
 	sb.set_content_margin_all(10)
 	pc.add_theme_stylebox_override("panel", sb)
 	parent.add_child(pc)
@@ -623,7 +623,7 @@ func _make_popup() -> PanelContainer:
 	p.top_level = true   # container cha không sắp xếp; toạ độ theo màn hình
 	p.visible = false
 	p.z_index = 50
-	var sb := CharPanel._box(Color("#f4e8c8"), UiTheme.accent_dark(), 2, 5)
+	var sb := CharPanel._box(UiTheme.s(Color("#f4e8c8")), UiTheme.accent_dark(), 2, 5)
 	sb.set_content_margin_all(8)
 	p.add_theme_stylebox_override("panel", sb)
 	var v := VBoxContainer.new()
@@ -997,10 +997,10 @@ class AutoSlot extends Button:
 		custom_minimum_size = Vector2(SZ, SZ)
 		focus_mode = Control.FOCUS_NONE
 		pressed.connect(func(): open_requested.emit(self))
-		var n := CharPanel._box(Color("#e6d5a3"), Color("#9c8a5e"), 2, 5)
+		var n := CharPanel._box(UiTheme.s(Color("#e6d5a3")), Color("#9c8a5e"), 2, 5)
 		add_theme_stylebox_override("normal", n)
-		add_theme_stylebox_override("hover", CharPanel._box(Color("#efe0b4"), UiTheme.accent(), 2, 5))
-		add_theme_stylebox_override("pressed", CharPanel._box(Color("#d8c690"), UiTheme.accent_dark(), 2, 5))
+		add_theme_stylebox_override("hover", CharPanel._box(UiTheme.s(Color("#efe0b4")), UiTheme.accent(), 2, 5))
+		add_theme_stylebox_override("pressed", CharPanel._box(UiTheme.s(Color("#d8c690")), UiTheme.accent_dark(), 2, 5))
 
 	func set_value(id, e: Dictionary) -> void:
 		value = id
@@ -1042,7 +1042,7 @@ class AutoSlot extends Button:
 			letter = label.left(1).to_upper() if label != "— Bỏ trống —" else "∅"
 
 		func _draw() -> void:
-			draw_style_box(CharPanel._box(Color("#e6d5a3"), Color("#9c8a5e"), 2, 5), Rect2(Vector2.ZERO, size))
+			draw_style_box(CharPanel._box(UiTheme.s(Color("#e6d5a3")), Color("#9c8a5e"), 2, 5), Rect2(Vector2.ZERO, size))
 			if tex != null:
 				draw_texture_rect(tex, Rect2(Vector2(3, 3), size - Vector2(6, 6)), false)
 			else:

@@ -12,10 +12,14 @@ signal use_item(item_id: int)
 signal cast_spell(spell_id: String)
 
 const COUNT := 12
-const SLOT_W := 40
-const GAP := 9
-const PAD := 8        # đệm trong khung nền đen
-const KEY_H := 17     # chỗ cho nhãn phím phía trên mỗi ô
+const PER_ROW := 6    # 12 ô chia 2 thanh x 6 ô: thanh 1 = F1..F6 (hàng dưới, luôn hiện), thanh 2 = F7..F12 (hàng trên, bật bằng nút +)
+const SLOT_W := 44
+const GAP := 6
+const PAD := 8        # đệm trong khung
+const KEY_H := 0      # nhãn phím nằm TRONG góc ô (không chiếm chỗ phía trên)
+const LABEL_W := 22   # cột số thanh (1 / 2) bên trái
+const SIDE_W := 26    # cột nút + / - bên phải
+const ROW_GAP := 6
 const DIV_W := 0   # không còn vạch ngăn
 const BG_COL := Color("#161618")
 const GOLD := Color("#c9a24a")
@@ -51,43 +55,127 @@ const ITEM_FILTERS := [["all", "Tất cả"], ["equip", "Trang bị"], ["food", 
 const SPELL_COLORS := {"appren": Color(0.95, 0.5, 0.35), "voc": Color(0.45, 0.85, 0.5), "prem": Color(0.72, 0.52, 0.95)}
 const ITEM_COLORS := {"equip": Color(0.55, 0.7, 0.95), "food": Color(0.95, 0.8, 0.4), "valuables": Color(0.95, 0.85, 0.3), "others": Color(0.62, 0.72, 0.85)}
 
+var rows := 2                # số thanh đang hiện (1 hoặc 2)
+var bg_panel: Panel
+var row_boxes: Array = []    # [HBox thanh 1, HBox thanh 2]
+var row_labels: Array = []
+var plus_btn: Button
+var minus_btn: Button
+
 static func total_width() -> int:
-	return COUNT * SLOT_W + (COUNT - 1) * GAP + DIV_W + 2 * PAD
+	return 2 * PAD + LABEL_W + GAP + PER_ROW * SLOT_W + (PER_ROW - 1) * GAP + GAP + SIDE_W
 
 
-static func total_height() -> int:
-	return SLOT_W + KEY_H + 2 * PAD
+func total_height() -> int:
+	return 2 * PAD + rows * SLOT_W + (rows - 1) * ROW_GAP
 
 func build() -> void:
 	custom_minimum_size = Vector2(total_width(), total_height())
-	var bg := Panel.new()   # khung nền đen viền vàng
-	var bsb := StyleBoxFlat.new()
-	bsb.bg_color = BG_COL
-	bsb.set_corner_radius_all(7)
-	bsb.set_border_width_all(2)
-	bsb.border_color = GOLD
-	bg.add_theme_stylebox_override("panel", bsb)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bg)
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", GAP)
-	add_child(row)
-	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	row.offset_left = PAD
-	row.offset_right = -PAD
-	row.offset_top = PAD + KEY_H
-	row.offset_bottom = -PAD
+	bg_panel = Panel.new()   # khung kính tối viền đồng
+	bg_panel.add_theme_stylebox_override("panel", UiSkin.glass_panel(0) if UiTheme.DARK_GLASS else _flat(BG_COL, GOLD, 2, 7))
+	bg_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(bg_panel)
+	bg_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var box := VBoxContainer.new()   # trên cùng = thanh 2, dưới cùng = thanh 1 (như mẫu)
+	box.add_theme_constant_override("separation", ROW_GAP)
+	add_child(box)
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	box.offset_left = PAD
+	box.offset_right = -PAD - SIDE_W - GAP
+	box.offset_top = PAD
+	box.offset_bottom = -PAD
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for r in 2:
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", GAP)
+		hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var lb := Label.new()
+		lb.text = str(r + 1)
+		lb.custom_minimum_size = Vector2(LABEL_W, LABEL_W)
+		lb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lb.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		lb.add_theme_font_size_override("font_size", 11)
+		lb.add_theme_font_override("font", UiKit.bold_font())
+		lb.add_theme_color_override("font_color", Color("#efe4cc"))
+		var lsb := StyleBoxFlat.new()
+		lsb.bg_color = Color(0.08, 0.065, 0.055, 0.95)
+		lsb.set_corner_radius_all(LABEL_W / 2)
+		lsb.set_border_width_all(1)
+		lsb.border_color = Color("#6f5a38")
+		lb.add_theme_stylebox_override("normal", lsb)
+		lb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hb.add_child(lb)
+		row_labels.append(lb)
+		row_boxes.append(hb)
+	box.add_child(row_boxes[1])   # thanh 2 phía trên
+	box.add_child(row_boxes[0])   # thanh 1 phía dưới
 	for i in COUNT:
 		slots.append({"kind": "", "ref": ""})
 		var b := HotSlot.new()
 		b.setup(i, "F%d" % (i + 1))
 		b.activated.connect(activate)
 		b.assign_requested.connect(open_picker)
-		row.add_child(b)
+		row_boxes[i / PER_ROW].add_child(b)
 		btns.append(b)
+	# cột nút + / - bên phải: + = hiện thêm thanh 2, - = ẩn thanh 2 (F7..F12 vẫn dùng được bằng phím)
+	var side := VBoxContainer.new()
+	side.add_theme_constant_override("separation", 6)
+	add_child(side)
+	side.anchor_left = 1.0
+	side.anchor_right = 1.0
+	side.anchor_top = 1.0
+	side.anchor_bottom = 1.0
+	side.offset_left = -PAD - SIDE_W + 2
+	side.offset_right = -PAD + 2
+	side.offset_bottom = -PAD
+	side.offset_top = -PAD - SLOT_W
+	side.alignment = BoxContainer.ALIGNMENT_CENTER
+	plus_btn = _round_btn("+", "Hiện thêm thanh 2 (F7..F12)")
+	plus_btn.pressed.connect(func(): set_rows(2))
+	side.add_child(plus_btn)
+	minus_btn = _round_btn("−", "Ẩn thanh 2 (F7..F12 vẫn dùng được bằng phím)")
+	minus_btn.pressed.connect(func(): set_rows(1))
+	side.add_child(minus_btn)
 	_build_picker()
 	_refresh_all()
+	_apply_rows()
+
+func _round_btn(t: String, tip: String) -> Button:
+	var b := Button.new()
+	b.text = t
+	b.tooltip_text = tip
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(SIDE_W - 4, SIDE_W - 4)
+	b.add_theme_font_size_override("font_size", 14)
+	for st in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.1, 0.085, 0.07, 0.95) if st != "hover" else Color(0.22, 0.18, 0.13, 0.98)
+		sb.set_corner_radius_all(99)
+		sb.set_border_width_all(1)
+		sb.border_color = Color("#a98650")
+		sb.set_content_margin_all(0)
+		b.add_theme_stylebox_override(st, sb)
+	return b
+
+## Số thanh hiện (1 hoặc 2): đổi chiều cao khung (neo mép dưới nên khung nở lên trên).
+func set_rows(n: int) -> void:
+	rows = clampi(n, 1, 2)
+	_apply_rows()
+	_save()
+
+func _apply_rows() -> void:
+	if row_boxes.size() < 2:
+		return
+	row_boxes[1].visible = rows >= 2
+	plus_btn.visible = rows < 2
+	minus_btn.visible = rows >= 2
+	var h := total_height()
+	custom_minimum_size = Vector2(total_width(), h)
+	offset_top = offset_bottom - float(h)
+	size.y = float(h)
+	if picker != null and picker.visible:
+		_place_picker()
 
 # ---------- dữ liệu từ server (TibiaUI gọi) ----------
 
@@ -559,6 +647,8 @@ func _load() -> void:
 	var cf := ConfigFile.new()
 	if cf.load(_path()) != OK:
 		return
+	rows = clampi(int(cf.get_value("hotbar", "rows", 2)), 1, 2)
+	_apply_rows()
 	for i in COUNT:
 		var v := str(cf.get_value("hotbar", "s%d" % i, ""))
 		var p := v.find(":")
@@ -571,6 +661,7 @@ func _save() -> void:
 	if owner_name == "":
 		return
 	var cf := ConfigFile.new()
+	cf.set_value("hotbar", "rows", rows)
 	for i in COUNT:
 		var s: Dictionary = slots[i]
 		cf.set_value("hotbar", "s%d" % i, "" if s["kind"] == "" else "%s:%s" % [s["kind"], s["ref"]])

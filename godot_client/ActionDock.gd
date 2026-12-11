@@ -10,31 +10,32 @@ signal chase_toggled(on: bool)   # nút Đuổi theo: bật = đuổi target đ�
 const CELL := Vector2(36, 36)
 const TOP_H := 28   # chiều cao hàng Gold = đường kính nút AUTO
 const GAP := 4
-const COLS := 6
+const COLS := 4
 const GRID_W := COLS * 36 + (COLS - 1) * 4   # bề ngang lưới icon
 ## [id, tên icon PNG, phím tắt hiển thị, tooltip]. id rỗng = ô trống dự phòng.
 const LAYOUT := [
 	["char", "btn_char", "C", "Nhân vật & trang bị (C)"],
 	["skills", "btn_skills", "K", "Skills (K)"],
 	["battle", "btn_battle", "B", "Battle list (B)"],
-	["map", "btn_map", "M", "Bản đồ thế giới (M)"],
-	["party", "btn_party", "P", "Party (P)"],
-	["vip", "btn_vip", "V", "Online / VIP (V)"],
-	["status", "btn_status", "U", "Trạng thái (U)"],
 	["spell", "btn_spell", "O", "Spells (O)"],
-	["autocfg", "btn_autocfg", "Y", "Cấu hình Auto (Y)"],
 	["hunt", "btn_hunt", "H", "Hunting Task (H)"],
 	["bestiary", "btn_bestiary", "L", "Bestiary & Charm (L)"],
 	["wboss", "btn_wboss", "N", "Mini Boss ngoài map (N)"],
-	["friends", "friend_icon", "J", "Bạn bè & tin nhắn (J)"],
 	["dungeon", "btn_dungeon", "G", "Dungeon (G)"],
+]
+## Các ô đặt ra NGOÀI lưới (TibiaUI gắn vào chỗ khác): cột Cài đặt / Bản đồ / Thoát cạnh minimap, nút Party cạnh khung chat.
+const SIDE_MAP := [
+	["map", "btn_map", "M", "Bản đồ thế giới (M)"],
 	["setting", "btn_setting", "Z", "Cài đặt đồ họa (Z)"],
 	["logout", "btn_logout", "", "Logout"],
 ]
+const PARTY_DEF := ["party", "btn_party", "P", "Party (P)"]
 
-var auto_btn: IconBtn       # nút bật/tắt AUTO (toggle_mode; TibiaUI nối signal toggled) — cùng kiểu với chase_btn
-var chase_btn: IconBtn      # nút Đuổi theo (cạnh AUTO)
+var chase_btn: IconBtn      # nút Đuổi theo — TibiaUI đặt vào cụm Auto (cạnh 3 icon Attack/Balance/Defense), KHÔNG nằm trong dock nữa
+var gold_pill: PanelContainer   # ô Gold — TibiaUI đặt lên góc trên cạnh minimap, KHÔNG nằm trong dock nữa
 var logout_cell: DockCell
+var map_col: VBoxContainer   # cột [Bản đồ, Cài đặt, Thoát] — TibiaUI đặt cạnh trái minimap
+var party_cell: DockCell     # nút Party — TibiaUI đặt trên nút Bạn bè (cạnh khung chat)
 var cells := {}             # id -> DockCell
 var gold_lab: Label
 
@@ -60,25 +61,13 @@ func build() -> void:
 	v.add_theme_constant_override("separation", 6)
 	add_child(v)
 
-	# --- 1 dòng: Gold (giãn) + nút tròn AUTO nhỏ (cao bằng ô Gold)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", GAP)
-	v.add_child(row)
-	var gp := _gold_pill()
-	gp.size_flags_horizontal = SIZE_SHRINK_BEGIN
-	gp.custom_minimum_size = Vector2(GRID_W - 2 * TOP_H - 3 * GAP, TOP_H)   # ô Gold = phần còn lại sau 2 nút vuông
-	row.add_child(gp)
-	var sp := Control.new()
-	sp.size_flags_horizontal = SIZE_EXPAND_FILL
-	row.add_child(sp)
-	# 2 nút bật/tắt cùng kiểu (sáng = bật, xám = tắt): Đuổi theo (F) + Auto (T)
+	# Gold + nút Đuổi theo được tạo ở đây nhưng TibiaUI đặt ra ngoài dock (gold: góc trên cạnh minimap; chase: cụm Auto)
+	gold_pill = _gold_pill()
+	gold_pill.custom_minimum_size = Vector2(140, TOP_H)
 	chase_btn = _toggle_btn("btn_chase", "Đ", "Đuổi theo target: BẬT = đuổi + đánh · TẮT = đứng im, chỉ đánh khi trong tầm (F)", Color(0.85, 0.55, 0.25))
 	chase_btn.set_pressed_no_signal(true)   # mặc định BẬT, khớp server
 	chase_btn._apply_tex_tint()
 	chase_btn.toggled.connect(func(on: bool): chase_toggled.emit(on))
-	row.add_child(chase_btn)
-	auto_btn = _toggle_btn("btn_auto", "A", "Bật/tắt Auto săn theo vùng (T)", Color(0.3, 0.75, 0.35))
-	row.add_child(auto_btn)
 
 	# --- lưới 5x2
 	var g := GridContainer.new()
@@ -95,7 +84,21 @@ func build() -> void:
 			cell.pressed.connect(func(): action.emit(cid))
 			cells[cid] = cell
 		g.add_child(cell)
+	map_col = VBoxContainer.new()
+	map_col.add_theme_constant_override("separation", GAP)
+	map_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for d in SIDE_MAP:
+		var c := DockCell.new()
+		c.setup(str(d[0]), str(d[1]), str(d[2]), str(d[3]), CELL)
+		var cid2 := str(d[0])
+		c.pressed.connect(func(): action.emit(cid2))
+		cells[cid2] = c
+		map_col.add_child(c)
 	logout_cell = cells["logout"]
+	party_cell = DockCell.new()
+	party_cell.setup(str(PARTY_DEF[0]), str(PARTY_DEF[1]), str(PARTY_DEF[2]), str(PARTY_DEF[3]), Vector2(40, 40))
+	party_cell.pressed.connect(func(): action.emit("party"))
+	cells["party"] = party_cell
 
 
 func _toggle_btn(icon_name: String, glyph: String, tip: String, accent: Color) -> IconBtn:
@@ -111,7 +114,7 @@ func _gold_pill() -> PanelContainer:
 	var p := PanelContainer.new()
 	p.size_flags_horizontal = SIZE_EXPAND_FILL
 	p.custom_minimum_size = Vector2(0, TOP_H)
-	var sb := DockCell._box(UiTheme.body().lightened(0.55), UiTheme.accent_dark(), 2)
+	var sb := DockCell._box(UiTheme.field_bg(), UiTheme.accent_dark(), 2)
 	sb.set_corner_radius_all(14)
 	sb.content_margin_left = 4
 	sb.content_margin_right = 10
@@ -133,7 +136,7 @@ func _gold_pill() -> PanelContainer:
 	gold_lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	gold_lab.add_theme_font_size_override("font_size", 13)
 	gold_lab.add_theme_font_override("font", UiKit.bold_font())
-	gold_lab.add_theme_color_override("font_color", Color(0.72, 0.45, 0.05))
+	gold_lab.add_theme_color_override("font_color", (Color(0.98, 0.8, 0.3) if UiTheme.DARK_GLASS else Color(0.72, 0.45, 0.05)))
 	h.add_child(gold_lab)
 	return p
 

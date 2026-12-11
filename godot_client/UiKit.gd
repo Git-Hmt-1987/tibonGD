@@ -62,7 +62,7 @@ static func bold_font() -> Font:
 ## Title card: IN ĐẬM, vàng nhạt (kiểu "Trạng thái"). sz 13 cho Trạng thái/Skills, 12 cho Chat/Battle.
 static func title(t: String, sz := 13) -> Label:
 	var l := lab(t, sz, Color(0.3, 0.4, 0.7))   # tiêu đề: xanh đậm trên nền sáng; trong header (head_sep) tự thành chữ trắng
-	l.add_theme_color_override("font_color", UiTheme.accent_dark())
+	l.add_theme_color_override("font_color", UiTheme.accent().lightened(0.35) if UiTheme.DARK_GLASS else UiTheme.accent_dark())
 	l.add_theme_font_override("font", bold_font())
 	return l
 
@@ -89,10 +89,10 @@ static func head_sep(head: Control) -> Control:
 	var flush := pc != null and par is VBoxContainer and idx == 0
 	var band := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = UiTheme.accent()
+	sb.bg_color = UiTheme.header_bg()
 	if flush:   # header liền khối, sát mép trên/trái/phải panel (bo góc trên khớp viền panel)
-		sb.corner_radius_top_left = 11
-		sb.corner_radius_top_right = 11
+		sb.corner_radius_top_left = 9 if UiTheme.DARK_GLASS else 11
+		sb.corner_radius_top_right = 9 if UiTheme.DARK_GLASS else 11
 		sb.content_margin_left = 10
 		sb.content_margin_right = 8
 	else:       # container không phải panel gốc: dải bo tròn nằm trong
@@ -110,6 +110,8 @@ static func head_sep(head: Control) -> Control:
 		var bw := 3.0
 		if ps is StyleBoxFlat:
 			bw = float((ps as StyleBoxFlat).border_width_left)
+		elif UiTheme.DARK_GLASS and ps is StyleBoxTexture:
+			bw = 4.0   # panel kính tối: viền dày 4px
 		ps.content_margin_left = bw
 		ps.content_margin_right = bw
 		ps.content_margin_top = bw
@@ -171,7 +173,7 @@ static func _style_head(n: Node) -> void:
 		rs.bg_color = Color(0.9, 0.27, 0.3)
 		rs.set_corner_radius_all(99)
 		rs.set_border_width_all(2)
-		rs.border_color = Color(1, 0.93, 0.93)
+		rs.border_color = UiTheme.s(Color(1, 0.93, 0.93))
 		rs.set_content_margin_all(0)
 		var rh: StyleBoxFlat = rs.duplicate()
 		rh.bg_color = Color(1.0, 0.4, 0.42)

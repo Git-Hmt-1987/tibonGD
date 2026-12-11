@@ -74,7 +74,7 @@ const CATS := [["all", "Tất cả"], ["equip", "Equipment"], ["food", "Food"],
 const SKILL_NAMES := {"m": "Magic", "0": "Fist", "1": "Club", "2": "Sword",
 	"3": "Axe", "4": "Dist", "5": "Shield", "6": "Fish"}
 # >>> CHỈNH CỠ ICON TRẠNG THÁI Ở ĐÂY (px, vuông): No / Cap / condition / PvP. 24 = bằng icon Premium (24).
-const STATUS_ICON := 24
+const STATUS_ICON := 30
 const CHAT_FONT := 12    # cỡ chữ khung Chat (log + ô nhập); chỉnh ở đây
 const BATTLE_FONT := 14  # cỡ chữ tên quái trong Battle
 const VOC_NAMES := {1: "Sorcerer", 2: "Druid", 3: "Paladin", 4: "Knight", 9: "Monk"}
@@ -88,13 +88,16 @@ var map_lab: Label    # tên map (hàng dưới minimap, bên phải)
 var clock_text: Label # tọa độ nhân vật (hàng dưới minimap, bên trái)
 var vitals: VitalsBlock  # chân dung + HP/Mana/Stamina + icon Attack/Balance/Defense (trên cùng bên trái)
 var hotbar: Hotbar       # hàng ô F1..F12 giữa-dưới
-var auto_btn: IconBtn   # nút bật/tắt AUTO trong ActionDock (cùng kiểu với chase_btn)
+var auto_btn: AutoPill   # nhãn "Auto ● ⚙" cạnh hotbar (API giống Button: button_pressed / toggled / set_pressed_no_signal)
+var auto_cluster: VBoxContainer   # cụm: [Attack Balance Defense Đuổi] trên, nhãn Auto dưới — nằm bên phải hotbar
+var side_cells := {}              # nút Bạn bè (J) / VIP (V) dọc bên phải khung chat
+var gold_pill: PanelContainer
 var dock: ActionDock     # Panel icon góc phải-dưới
 var chase_btn: IconBtn
 var skill_labs := {}
 var skill_bars := {}
 var skill_rows := {}   # key -> HBox dòng skill (ẩn/hiện theo _bar_on)
-const SKILL_BAR_COL := Color(0.72, 0.45, 0.05)   # vàng đậm (cùng màu số gold)
+const SKILL_BAR_COL := Color(0.8, 0.55, 0.1)   # vàng đậm (cùng màu số gold)
 var battle_rows: VBoxContainer
 var battle_pager: Pager       # Battle theo trang (5 quái/trang), thay cho thanh cuộn
 var _battle_cache: Array = []
@@ -127,14 +130,12 @@ var st_time: Label
 var status_exp_pct: Label
 var pvp_map_icon: StatusIcon
 var pvp_fight_icon: StatusIcon
-var food_icon: StatusIcon
 var bar_cfg_pop: PanelContainer
 var _bar_on := {"m": true, "5": true, "0": true, "1": true, "2": true, "3": true, "4": true, "6": true}   # true = dòng skill hiện trong panel Skills
 var _last_run := []
 var status_exp_lv: Label
 var run_box: VBoxContainer
 var _run_rows := {}
-var cap_icon: StatusIcon
 var _level := 0
 var _exp_pct := 0.0
 var _cap_known := false
@@ -179,7 +180,7 @@ func build():
 	left.anchor_right = 0.0
 	left.offset_left = 8
 	left.offset_right = 248
-	left.offset_top = 8
+	left.offset_top = 22   # chừa dải trên cùng cho dòng FPS / Map / deco (Main)
 	left.add_theme_constant_override("separation", 6)
 	left.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(left)
@@ -201,6 +202,7 @@ func build():
 	_build_hotbar()
 	_build_bottom_right_icons()
 	_build_chat()
+	_build_chat_side()
 	_build_side_popups(left, right)
 	_build_spell_panel()
 	_build_auto_panel()
@@ -276,58 +278,93 @@ func set_party(msg: Dictionary):
 	if party_panel.in_party() and not was:
 		party_panel.show_panel()
 
-# ---------- Status panel (cột phải, trên Battle) ----------
+# ---------- Thanh EXP + Stamina mỏng ở ĐÁY màn hình + icon trạng thái dưới panel nhân vật ----------
 
-func _build_top_left_status(col: VBoxContainer):
-	status_panel = _panel()
-	col.add_child(status_panel)
-	var v = VBoxContainer.new()
-	status_panel.add_child(v)
-	var st_head := HBoxContainer.new()
-	v.add_child(st_head)
-	UiKit.head_sep(st_head)
-	var st_h := UiKit.title("Trạng thái")
-	st_h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	st_h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	st_head.add_child(st_h)
-	st_head.add_child(HelpPopup.help_button(show_status_help))   # nút "?" tròn: bảng hướng dẫn panel Trạng thái
-	status_box = VBoxContainer.new()   # không còn dòng chữ (Cấp độ / No / Cap): giữ node rỗng cho tương thích
-	status_box.visible = false
-	v.add_child(status_box)
-	status_exp_bar = _bar(Color(0.55, 0.25, 0.85), 18.0, "exp")   # thiết kế cũ: thanh cao 18, chữ nằm TRONG thanh
+const BOTTOM_H := 14           # chiều cao dải thanh đáy (px); chat / hotbar / dock nằm trên dải này
+const EXP_GOLD := Color("#e0b02f")
+
+func _slim_bar(fill: Color) -> ProgressBar:
+	var b := ProgressBar.new()
+	b.show_percentage = false
+	b.custom_minimum_size = Vector2(0, 8)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.08, 0.07, 0.06, 0.92)
+	bg.border_color = Color("#6f5a38")
+	bg.set_border_width_all(1)
+	bg.set_corner_radius_all(4)
+	var fg := StyleBoxFlat.new()
+	fg.bg_color = fill
+	fg.set_corner_radius_all(3)
+	b.add_theme_stylebox_override("background", bg)
+	b.add_theme_stylebox_override("fill", fg)
+	return b
+
+var _st_title: Label
+
+## Cài đặt đồ họa: bật/tắt thanh Level (EXP) và thanh Stamina ở đáy màn hình.
+func set_status_bars(exp_on: bool, stamina_on: bool) -> void:
+	if status_exp_lv == null or _st_title == null:
+		return
+	status_exp_lv.visible = exp_on
+	status_exp_bar.visible = exp_on
+	_st_title.visible = stamina_on
+	st_bar.visible = stamina_on
+
+func _build_top_left_status(_col: VBoxContainer):
+	# dải đáy: [BASE LV. n · x%] [thanh EXP vàng — dài] [thanh Stamina xanh — ngắn]; dock "Trạng thái" bật/tắt cả dải
+	status_panel = PanelContainer.new()
+	status_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	status_panel.mouse_filter = MOUSE_FILTER_IGNORE
+	status_panel.anchor_left = 0.0
+	status_panel.anchor_right = 1.0
+	status_panel.anchor_top = 1.0
+	status_panel.anchor_bottom = 1.0
+	status_panel.offset_top = -BOTTOM_H
+	status_panel.offset_bottom = 0
+	status_panel.offset_left = 8
+	status_panel.offset_right = -8
+	add_child(status_panel)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 6)
+	h.mouse_filter = MOUSE_FILTER_IGNORE
+	status_panel.add_child(h)
+	status_exp_lv = UiKit.lab_raw("BASE LV. 0", 10, Color("#efe4cc"))
+	status_exp_lv.add_theme_font_override("font", UiKit.bold_font())
+	status_exp_lv.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	status_exp_lv.add_theme_constant_override("outline_size", 3)
+	status_exp_lv.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	status_exp_lv.mouse_filter = MOUSE_FILTER_IGNORE
+	h.add_child(status_exp_lv)
+	status_exp_bar = _slim_bar(EXP_GOLD)
 	status_exp_bar.max_value = 100
-	v.add_child(status_exp_bar)
-	status_exp_pct = UiKit.bar_overlay(status_exp_bar, 11)   # % ở giữa
-	status_exp_pct.text = "0.0%"
-	status_exp_lv = _bar_left_label(status_exp_bar, "Cấp độ: 0")   # chữ căn trái
-	st_bar = _bar(VitalsBlock.ST_GREEN, 18.0, "stamina")
+	status_exp_bar.size_flags_horizontal = SIZE_EXPAND_FILL
+	status_exp_bar.size_flags_stretch_ratio = 1.0   # 2 thanh dài bằng nhau
+	status_exp_bar.mouse_filter = MOUSE_FILTER_STOP
+	h.add_child(status_exp_bar)
+	_st_title = UiKit.lab_raw("Stamina", 10, Color("#efe4cc"))
+	_st_title.add_theme_font_override("font", UiKit.bold_font())
+	_st_title.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	_st_title.add_theme_constant_override("outline_size", 3)
+	_st_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_st_title.mouse_filter = MOUSE_FILTER_IGNORE
+	h.add_child(_st_title)
+	st_bar = _slim_bar(VitalsBlock.ST_GREEN)
 	st_bar.max_value = VitalsBlock.STAMINA_MAX
-	v.add_child(st_bar)
-	st_time = UiKit.bar_overlay(st_bar, 11)   # giờ:phút ở giữa
-	st_time.text = "0:00"
-	st_lab = _bar_left_label(st_bar, "Thể lực")   # chữ căn trái
-	train_bar = _bar(Color.WHITE, 18.0, "stamina")   # thanh Training màu trắng, cùng kiểu thanh Stamina
+	st_bar.size_flags_horizontal = SIZE_EXPAND_FILL
+	st_bar.size_flags_stretch_ratio = 1.0
+	st_bar.mouse_filter = MOUSE_FILTER_STOP
+	h.add_child(st_bar)
+	status_exp_pct = Label.new()   # giữ biến cũ (không hiện): % nằm trong nhãn BASE LV
+	st_time = Label.new()
+	st_lab = Label.new()
+	# thanh Training nằm trong VitalsBlock (dưới MP)
+	train_bar = vitals.train_bar
+	train_time = vitals.train_time
 	train_bar.max_value = _train_max
-	v.add_child(train_bar)
-	UiSkin.tint_bar_fill(train_bar, Color.WHITE)
-	train_time = UiKit.bar_overlay(train_bar, 11)
-	train_time.text = "0:00"
-	_bar_left_label(train_bar, "Training")
-	train_bar.tooltip_text = "Training: quỹ thời gian tập bù nhìn (tối đa 12:00, chỉ Premium).\nĐang tập: giảm 1 giây/giây. Không tập: hồi 1 giây/giây."
-	# hàng icon: No (food) + Cap, rồi tới chip condition (nhiễm độc, haste...)
-	cond_box = HFlowContainer.new()
-	cond_box.mouse_filter = MOUSE_FILTER_IGNORE
-	cond_box.add_theme_constant_override("h_separation", 4)
-	cond_box.add_theme_constant_override("v_separation", 4)
-	v.add_child(cond_box)
-	food_icon = StatusIcon.new()
-	food_icon.setup("status_food_icon", "No", Color(0.9, 0.6, 0.25))
-	cond_box.add_child(food_icon)
-	cap_icon = StatusIcon.new()
-	cap_icon.setup("status_cap_icon", "Cap", Color(0.45, 0.6, 0.85))
-	cond_box.add_child(cap_icon)
-	food_icon.set_state(true, "Đang no")
-	cap_icon.set_state(true, "Sức chứa")
+	# icon trạng thái: dùng chung hàng với chế độ đánh / Premium của VitalsBlock (ngay dưới panel nhân vật)
+	cond_box = vitals.icons
+	_build_info_pills()
 	# icon PvP: chỉ hiện khi đang ở map PvP / đang giao tranh (server: gói map.pvp, pvp_fight)
 	pvp_map_icon = StatusIcon.new()
 	pvp_map_icon.setup(["status_pvp_map_icon", "map_pvp_icon"], "PvP", Color(0.8, 0.25, 0.2))
@@ -339,6 +376,8 @@ func _build_top_left_status(col: VBoxContainer):
 	pvp_fight_icon.set_state(true, "Đang giao tranh PvP: không vào được vùng an toàn, thoát game giữa trận nhân vật vẫn đứng lại.")
 	pvp_fight_icon.visible = false
 	cond_box.add_child(pvp_fight_icon)
+	status_box = VBoxContainer.new()   # không còn dòng chữ: giữ node rỗng cho tương thích
+	status_box.visible = false
 
 func set_pvp_map(on: bool) -> void:
 	if pvp_map_icon != null:
@@ -358,10 +397,12 @@ func _build_vitals(left: VBoxContainer):
 	vitals.fight_selected.connect(_on_fight_btn)
 	vitals.set_premium(has_premium)
 	left.add_child(vitals)
+	left.add_child(vitals.icons)   # hàng icon trạng thái ngay dưới panel nhân vật
 
 # ---------- giữa-dưới: hàng ô chọn nhanh (item / pot / rune / spell) ----------
 
 const CHAT_RIGHT := 380.0   # mép phải Chat Panel (xem _build_chat)
+const CHAT_SIDE_W := 52.0   # chỗ cho 3 nút Party / Bạn bè / VIP bên phải khung chat
 
 
 ## Căn hotbar vào chính giữa khoảng trống giữa Chat Panel (trái) và ActionDock (phải); kẹp để không chồng lên hai bên.
@@ -369,13 +410,40 @@ func _place_hotbar() -> void:
 	if hotbar == null or dock == null:
 		return
 	var w := float(Hotbar.total_width())
+	var cw := 0.0
+	if auto_cluster != null:
+		cw = maxf(auto_cluster.size.x, auto_cluster.get_combined_minimum_size().x) + 10.0   # cụm Auto nằm bên phải hotbar
+	var left_edge := CHAT_RIGHT + CHAT_SIDE_W
 	var right_edge := dock.global_position.x if dock.size.x > 0.0 else size.x
-	var x := (CHAT_RIGHT + right_edge) * 0.5 - w * 0.5
-	x = clampf(x, CHAT_RIGHT + 6.0, maxf(CHAT_RIGHT + 6.0, right_edge - w - 6.0))
+	var x := (left_edge + right_edge) * 0.5 - (w + cw) * 0.5   # căn cả nhóm [hotbar + cụm Auto] vào giữa
+	x = clampf(x, left_edge, maxf(left_edge, right_edge - w - cw - 6.0))
 	if absf(hotbar.offset_left - x) > 0.5:
 		hotbar.offset_left = x
 		hotbar.offset_right = x + w
+	if top_row != null:
+		var tw := maxf(w, top_row.get_combined_minimum_size().x)
+		var tb := hotbar.offset_top - 4.0
+		var tr := x + w
+		if absf(top_row.offset_right - tr) > 0.5 or absf(top_row.offset_bottom - tb) > 0.5 or absf(top_row.offset_left - (tr - tw)) > 0.5:
+			top_row.offset_left = tr - tw
+			top_row.offset_right = tr
+			top_row.offset_bottom = tb
+			top_row.offset_top = tb - float(ActionDock.TOP_H)
+	if auto_cluster != null:
+		var cx := x + w + 10.0
+		if absf(auto_cluster.offset_left - cx) > 0.5:
+			auto_cluster.offset_left = cx
+			auto_cluster.offset_right = cx + auto_cluster.get_combined_minimum_size().x
 
+
+## Food/Capacity bám mép trên THỰC TẾ của khung chat (khi thu gọn khung chat co lại thì hàng này tụt xuống theo).
+func _place_info_row() -> void:
+	if info_row == null or chat_panel == null:
+		return
+	var tb := chat_panel.position.y - size.y - 2.0
+	if absf(info_row.offset_bottom - tb) > 0.5:
+		info_row.offset_bottom = tb
+		info_row.offset_top = tb - float(ActionDock.TOP_H)
 
 func _build_hotbar():
 	hotbar = Hotbar.new()
@@ -386,8 +454,8 @@ func _build_hotbar():
 	hotbar.anchor_bottom = 1.0
 	hotbar.offset_left = 400
 	hotbar.offset_right = 400 + Hotbar.total_width()
-	hotbar.offset_top = -(Hotbar.total_height() + 8)
-	hotbar.offset_bottom = -8
+	hotbar.offset_top = -(hotbar.total_height() + 8 + BOTTOM_H)
+	hotbar.offset_bottom = -(8 + BOTTOM_H)
 	add_child(hotbar)
 	hotbar.build()
 	hotbar.use_item.connect(func(iid: int): use_pressed.emit(iid))
@@ -399,23 +467,117 @@ func _build_bottom_right_icons():
 	dock = ActionDock.new()
 	add_child(dock)
 	dock.build()
-	chase_btn = dock.chase_btn   # nút Đuổi theo nằm cạnh nút AUTO (Main dùng ui.chase_btn cho phím F)
+	dock.offset_top -= BOTTOM_H      # nâng lên trên dải thanh EXP/Stamina đáy
+	dock.offset_bottom -= BOTTOM_H
+	chase_btn = dock.chase_btn   # nút Đuổi theo (Main dùng ui.chase_btn cho phím F) — nằm trong cụm Auto
 	dock.chase_toggled.connect(func(on: bool): chase_toggled.emit(on))
-	auto_btn = dock.auto_btn
-	auto_btn.toggled.connect(_on_auto_btn)   # logic AUTO của user: giữ nguyên (toggled -> _on_auto_btn)
 	dock.action.connect(_on_fun)
+	# Gold: góc trên cùng, ngay bên trái minimap
+	gold_pill = dock.gold_pill
+	gold_pill.anchor_left = 1.0
+	gold_pill.anchor_right = 1.0
+	gold_pill.anchor_top = 0.0
+	gold_pill.anchor_bottom = 0.0
+	gold_pill.offset_right = -(228 + 8 + 6)
+	gold_pill.offset_left = gold_pill.offset_right - 140
+	gold_pill.offset_top = 8
+	gold_pill.offset_bottom = 8 + ActionDock.TOP_H
+	gold_pill.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	add_child(gold_pill)
+	UiKit.block_world(gold_pill)
+	# Cụm Auto bên phải hotbar: hàng trên = Attack / Balance / Defense + Đuổi theo; hàng dưới = nhãn Auto (bật/tắt) + bánh răng (cấu hình)
+	# Hàng trên hotbar: Food + Capacity căn trái, khối Auto căn sát phải
+	top_row = HBoxContainer.new()
+	top_row.add_theme_constant_override("separation", 6)
+	top_row.mouse_filter = MOUSE_FILTER_IGNORE
+	top_row.anchor_top = 1.0
+	top_row.anchor_bottom = 1.0
+	add_child(top_row)
+	top_row.add_child(chase_btn)   # Đuổi theo: chỗ cũ của Food/Capacity (căn trái, trên hotbar)
+	# Food + Capacity: hàng trên khung chat, sát lề trái
+	info_row = HBoxContainer.new()
+	info_row.add_theme_constant_override("separation", 6)
+	info_row.mouse_filter = MOUSE_FILTER_IGNORE
+	info_row.anchor_top = 1.0
+	info_row.anchor_bottom = 1.0
+	info_row.offset_left = 8
+	info_row.offset_right = 380
+	info_row.offset_bottom = -(168 + BOTTOM_H) - 4
+	info_row.offset_top = info_row.offset_bottom - ActionDock.TOP_H
+	add_child(info_row)
+	info_row.add_child(food_pill)
+	info_row.add_child(cap_pill)
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = SIZE_EXPAND_FILL
+	spacer.mouse_filter = MOUSE_FILTER_IGNORE
+	top_row.add_child(spacer)
+	auto_btn = AutoPill.new()
+	auto_btn.size_flags_horizontal = SIZE_SHRINK_END
+	auto_btn.toggled.connect(_on_auto_btn)   # logic AUTO của user: giữ nguyên (toggled -> _on_auto_btn)
+	auto_btn.settings_pressed.connect(toggle_auto_panel)
+	auto_btn.set_pressed_no_signal(false)
+	top_row.add_child(auto_btn)
+	# 3 icon Attack / Balance / Defense: cột dọc SÁT bên phải panel nhân vật
+	var fr: VBoxContainer = vitals.fight_row
+	fr.anchor_left = 0.0
+	fr.anchor_right = 0.0
+	fr.anchor_top = 0.0
+	fr.anchor_bottom = 0.0
+	fr.offset_left = 8 + 240 + 4
+	fr.offset_right = fr.offset_left + VitalsBlock.ICON_SZ
+	fr.offset_top = 22
+	fr.offset_bottom = 22
+	fr.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(fr)
+	# Bản đồ / Cài đặt / Thoát: cột dọc cạnh TRÁI minimap, ngay dưới ô Gold
+	var mc: VBoxContainer = dock.map_col
+	mc.anchor_left = 1.0
+	mc.anchor_right = 1.0
+	mc.anchor_top = 0.0
+	mc.anchor_bottom = 0.0
+	mc.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	mc.offset_right = -(228 + 8 + 6)
+	mc.offset_left = mc.offset_right - ActionDock.CELL.x
+	mc.offset_top = 8 + ActionDock.TOP_H + 6
+	mc.offset_bottom = mc.offset_top
+	add_child(mc)
+
+## 2 nút dọc (Bạn bè J, VIP V) bên PHẢI khung chat.
+func _build_chat_side() -> void:
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 6)
+	col.anchor_top = 1.0
+	col.anchor_bottom = 1.0
+	col.offset_left = CHAT_RIGHT + 6.0
+	col.offset_right = CHAT_RIGHT + 6.0 + 40.0
+	col.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	col.offset_bottom = -(8 + BOTTOM_H)
+	col.offset_top = col.offset_bottom
+	col.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(col)
+	col.add_child(dock.party_cell)   # Party nằm trên cùng, rồi tới Bạn bè, VIP
+	for d in [["friends", "friend_icon", "J", "Bạn bè & tin nhắn (J)"], ["vip", "btn_vip", "V", "Online / VIP (V)"]]:
+		var cell := DockCell.new()
+		cell.setup(str(d[0]), str(d[1]), str(d[2]), str(d[3]), Vector2(40, 40))
+		var cid := str(d[0])
+		cell.pressed.connect(func(): _on_fun(cid))
+		col.add_child(cell)
+		side_cells[cid] = cell
 
 ## Viền vàng cho ô đang mở (panel đang hiện / đuổi theo đang bật).
 func _process(_dt: float) -> void:
 	_tick_train()
+	_refresh_food()
 	if dock == null or char_panel == null or auto_panel == null:
 		return
 	_place_hotbar()
+	_place_info_row()
 	dock.set_lit("char", char_panel.visible)
 	dock.set_lit("skills", skills_panel.visible)
 	dock.set_lit("battle", battle_panel.visible)
 	dock.set_lit("status", status_panel.visible)
-	dock.set_lit("vip", vip_panel.visible)
+	if side_cells.has("vip"):
+		(side_cells["vip"] as DockCell).lit = vip_panel.visible
 	dock.set_lit("party", party_panel.visible)
 	dock.set_lit("spell", spell_panel.visible)
 	dock.set_lit("autocfg", auto_panel.visible)
@@ -467,8 +629,8 @@ func _build_chat():
 	bot.anchor_bottom = 1.0
 	bot.offset_left = 8
 	bot.offset_right = 380
-	bot.offset_top = -168
-	bot.offset_bottom = -8
+	bot.offset_top = -(168 + BOTTOM_H)
+	bot.offset_bottom = -(8 + BOTTOM_H)
 	add_child(bot)
 	var v = VBoxContainer.new()
 	bot.add_child(v)
@@ -520,7 +682,7 @@ func set_chat_collapsed(on: bool) -> void:
 		chat_panel.offset_top = chat_panel.offset_bottom - 1.0   # nhỏ nhất có thể; Godot nới ra đúng bằng nội dung
 	else:
 		chat_log.custom_minimum_size = Vector2.ZERO
-		chat_panel.offset_top = -168
+		chat_panel.offset_top = -(168 + BOTTOM_H)
 
 func _on_chat_submit(t: String):
 	chat_sent.emit(t)
@@ -566,12 +728,9 @@ func _build_side_popups(left: VBoxContainer, right: VBoxContainer):
 	sk_h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sk_h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sk_head.add_child(sk_h)
-	var cfg_btn := Button.new()   # chọn dòng skill hiển thị (chuyển từ panel Trạng thái sang)
+	var cfg_btn := GearBtn.new()   # chọn dòng skill hiển thị: cùng kiểu bánh răng tròn như cạnh nhãn Auto
 	cfg_btn.custom_minimum_size = Vector2(24, 24)
 	cfg_btn.tooltip_text = "Chọn thanh skill hiển thị"
-	cfg_btn.flat = true
-	cfg_btn.focus_mode = Control.FOCUS_NONE
-	cfg_btn.draw.connect(func(): DockIcons.draw(cfg_btn, "autocfg", cfg_btn.size / 2.0, minf(cfg_btn.size.x, cfg_btn.size.y) * 0.42))
 	cfg_btn.pressed.connect(_toggle_bar_cfg)
 	sk_head.add_child(cfg_btn)
 	_load_bar_cfg()
@@ -840,7 +999,7 @@ func _update_running(items: Array) -> void:
 		run_box.move_child(_run_rows[items[i][0]][0], i)
 
 func _refresh_exp_text() -> void:
-	status_exp_lv.text = "Cấp độ: %d" % _level
+	status_exp_lv.text = "BASE LV. %d · %.1f%%" % [_level, _exp_pct]
 	status_exp_pct.text = "%.1f%%" % _exp_pct
 
 func set_coord(p: Vector2i):
@@ -886,11 +1045,11 @@ func _cond_icon_names(t: String) -> Array:
 	return COND_ICON_NAMES.get(t, ["cond_" + t])
 
 func set_conditions(list: Array):
-	for c in cond_box.get_children():
-		if c == food_icon or c == cap_icon or c == pvp_map_icon or c == pvp_fight_icon:
-			continue   # No / Cap / PvP luôn nằm đầu hàng (icon condition cũ phải được xóa, nếu không sẽ chồng lên nhau mỗi lần server gửi)
-		cond_box.remove_child(c)
-		c.queue_free()
+	for c in _cond_nodes:   # chỉ xóa icon condition cũ (chế độ đánh / Premium / No / Cap / PvP giữ nguyên trong hàng)
+		if is_instance_valid(c):
+			cond_box.remove_child(c)
+			c.queue_free()
+	_cond_nodes.clear()
 	# server có thể gửi NHIỀU condition cùng loại (vd poison/fire chồng nhiều DoT) -> gộp thành 1 icon mỗi loại, lấy thời gian còn lại lớn nhất
 	var merged := {}
 	var order: Array = []
@@ -913,6 +1072,46 @@ func set_conditions(list: Array):
 		ic.setup(_cond_icon_names(t), str(info[0]), info[1])   # có icon PNG thì vẽ icon, chưa có thì ô chữ màu
 		ic.set_state(true, tip)
 		cond_box.add_child(ic)
+		_cond_nodes.append(ic)
+
+var _cond_nodes: Array = []
+var food_pill: PanelContainer
+var food_lab: Label
+var cap_pill: PanelContainer
+var cap_lab: Label
+var info_row: HBoxContainer   # Food + Capacity: dính sát mép trên khung chat (theo khi chat thu gọn)
+var top_row: HBoxContainer   # hàng phía trên hotbar: [Food] [Capacity] ..... [Auto ● ON ⚙] (Auto căn sát phải)
+var _food_secs := 0
+var _food_t0 := 0
+var _food_shown := -1
+
+func _info_pill(txt: String) -> Array:
+	var p := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.13, 0.105, 0.085, 0.94)
+	sb.set_corner_radius_all(15)
+	sb.set_border_width_all(2)
+	sb.border_color = Color("#a98650")
+	sb.content_margin_left = 9
+	sb.content_margin_right = 9
+	sb.content_margin_top = 3
+	sb.content_margin_bottom = 3
+	p.add_theme_stylebox_override("panel", sb)
+	UiKit.block_world(p)
+	var l := UiKit.lab_raw(txt, 12, Color("#efe4cc"))
+	l.add_theme_font_override("font", UiKit.bold_font())
+	l.mouse_filter = MOUSE_FILTER_IGNORE
+	p.add_child(l)
+	return [p, l]
+
+func _build_info_pills() -> void:
+	var f := _info_pill("Food: 0s")
+	food_pill = f[0]
+	food_lab = f[1]
+	var c := _info_pill("Capacity: --")
+	cap_pill = c[0]
+	cap_lab = c[1]
+
 
 var _status_lines: Array = []
 var _free_cap := -1.0
@@ -933,18 +1132,28 @@ func set_status(lines: Array):
 			_set_food(mm * 60 + ss)
 
 func _set_food(secs: int) -> void:
-	if secs > 0:
-		food_icon.set_state(true, "No: còn %d:%02d\nĂn thêm food để giữ hồi phục HP/mana." % [secs / 60, secs % 60])
-	else:
-		food_icon.set_state(false, "Đói: hết no.\nĂn food để hồi phục HP/mana tự nhiên.")
+	_food_secs = secs
+	_food_t0 = Time.get_ticks_msec()
+	_refresh_food()
+
+## Food còn lại tính theo giây; client tự đếm lùi giữa 2 lần server báo.
+func _refresh_food() -> void:
+	if food_lab == null:
+		return
+	var left_s := maxi(0, _food_secs - int((Time.get_ticks_msec() - _food_t0) / 1000)) if _food_secs > 0 else 0
+	if left_s == _food_shown:
+		return
+	_food_shown = left_s
+	food_lab.text = "Food: %ds" % left_s
+	food_lab.add_theme_color_override("font_color", Color("#efe4cc") if left_s > 0 else Color("#e0705a"))
+	food_pill.tooltip_text = ("No: còn %d:%02d\nĂn thêm food để giữ hồi phục HP/mana." % [left_s / 60, left_s % 60]) if left_s > 0 else "Đói: hết no.\nĂn food để hồi phục HP/mana tự nhiên."
 
 func _update_cap_icon() -> void:
 	if not _cap_known:
 		return
-	if _free_cap > 0.0:
-		cap_icon.set_state(true, "Sức chứa còn: %s oz / %s oz" % [_oz(_free_cap), _oz(_max_cap)])
-	else:
-		cap_icon.set_state(false, "Quá tải: hết sức chứa (%s oz).\nVứt bớt đồ hoặc gửi vào Hòm đồ." % _oz(_max_cap))
+	cap_lab.text = "Capacity: %.1fz" % maxf(_free_cap, 0.0)
+	cap_lab.add_theme_color_override("font_color", Color("#efe4cc") if _free_cap > 0.0 else Color("#e0705a"))
+	cap_pill.tooltip_text = "Sức chứa còn: %s oz / %s oz" % [_oz(_free_cap), _oz(_max_cap)] if _free_cap > 0.0 else "Quá tải: hết sức chứa (%s oz).\nVứt bớt đồ hoặc gửi vào Hòm đồ." % _oz(_max_cap)
 
 func set_skills(skills: Dictionary, pcts := {}, maglv := -1, magpct := 0.0):
 	_skill_cache = [skills, pcts, maglv, magpct]

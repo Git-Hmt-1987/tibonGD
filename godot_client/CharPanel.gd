@@ -225,7 +225,7 @@ func _slot_cell(slot: String, caption: String) -> Control:
 
 
 func _style_slot(b: Button, filled: bool, sel := false) -> void:
-	var bg := Color("#f7d77c") if filled else Color("#ece0c0")
+	var bg := UiTheme.s(Color("#f7d77c")) if filled else UiTheme.s(Color("#ece0c0"))
 	var bd := Color("#b98a2a") if filled else Color("#c9b98f")
 	if sel:
 		bd = UiTheme.accent()
@@ -273,10 +273,10 @@ func _build_bag() -> void:
 	search = LineEdit.new()
 	search.placeholder_text = "Tìm theo tên..."
 	search.clear_button_enabled = true
-	var sb := _box(Color.WHITE.lerp(UiTheme.body(), 0.25), UiTheme.accent_dark(), 2, 16)
+	var sb := _box(UiTheme.field_bg(), UiTheme.accent_dark(), 2, 16)
 	sb.content_margin_left = 12
 	search.add_theme_stylebox_override("normal", sb)
-	search.add_theme_stylebox_override("focus", _box(Color.WHITE.lerp(UiTheme.body(), 0.25), UiTheme.accent(), 2, 16))
+	search.add_theme_stylebox_override("focus", _box(UiTheme.field_bg(), UiTheme.accent(), 2, 16))
 	search.text_changed.connect(func(tx: String):
 		query = tx.strip_edges().to_lower()
 		page_pager.page = 0
@@ -307,7 +307,7 @@ func _build_bag() -> void:
 	foot.add_theme_constant_override("separation", 6)
 	v.add_child(foot)
 	var gp := PanelContainer.new()
-	gp.add_theme_stylebox_override("panel", _box(UiTheme.body().lightened(0.55), UiTheme.accent_dark(), 2, 14))
+	gp.add_theme_stylebox_override("panel", _box(UiTheme.field_bg(), UiTheme.accent_dark(), 2, 14))
 	gp.custom_minimum_size = Vector2(96, 28)
 	foot.add_child(gp)
 	var gh := HBoxContainer.new()
@@ -318,8 +318,8 @@ func _build_bag() -> void:
 	coin.custom_minimum_size = Vector2(20, 20)
 	coin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	gh.add_child(coin)
-	gold_lab = UiKit.lab("0", 14, Color(0.72, 0.45, 0.05))
-	gold_lab.add_theme_color_override("font_color", Color(0.72, 0.45, 0.05))
+	gold_lab = UiKit.lab("0", 14, (Color(0.98, 0.8, 0.3) if UiTheme.DARK_GLASS else Color(0.72, 0.45, 0.05)))
+	gold_lab.add_theme_color_override("font_color", (Color(0.98, 0.8, 0.3) if UiTheme.DARK_GLASS else Color(0.72, 0.45, 0.05)))
 	gold_lab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	gold_lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	gh.add_child(gold_lab)
@@ -356,7 +356,7 @@ func _build_detail() -> void:
 	row.add_theme_constant_override("separation", 8)
 	v.add_child(row)
 	var frame := PanelContainer.new()
-	frame.add_theme_stylebox_override("panel", _box(Color("#e8dcc0"), Color("#9c8a5e"), 3, 12))
+	frame.add_theme_stylebox_override("panel", _box(UiTheme.s(Color("#e8dcc0")), Color("#9c8a5e"), 3, 12))
 	frame.custom_minimum_size = Vector2(96, 96)
 	row.add_child(frame)
 	d_icon = ItemIcon.new()
@@ -577,7 +577,7 @@ func _empty_cell() -> Control:
 	var p := Panel.new()
 	p.custom_minimum_size = Vector2(CELL, CELL)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p.add_theme_stylebox_override("panel", _box(Color("#e6d9b8"), Color("#d4c59c"), 2, 10))
+	p.add_theme_stylebox_override("panel", _box(UiTheme.s(Color("#e6d9b8")), UiTheme.s(Color("#d4c59c")), 2, 10))
 	return p
 
 
@@ -592,7 +592,7 @@ func _item_cell(en: Array) -> Control:
 	b.expand_icon = true
 	b.add_theme_font_size_override("font_size", 11)
 	var sel := iid == selected
-	var bg := UiTheme.accent_light() if sel else Color("#fbf3dc")
+	var bg := UiTheme.accent_light() if sel else UiTheme.s(Color("#fbf3dc"))
 	var bd := UiTheme.accent() if sel else Color("#bfae82")
 	b.add_theme_stylebox_override("normal", _box(bg, bd, 3 if sel else 2, 10))
 	b.add_theme_stylebox_override("hover", _box(bg.lightened(0.2), UiTheme.accent(), 2, 10))
@@ -746,7 +746,7 @@ func _fill_stats(st: Dictionary) -> void:
 		dl.custom_minimum_size.x = 0
 		var dp := PanelContainer.new()
 		var dsb := StyleBoxFlat.new()
-		dsb.bg_color = Color("#f9f1da") if i % 2 == 0 else Color("#efe3c3")
+		dsb.bg_color = UiTheme.s(Color("#f9f1da")) if i % 2 == 0 else UiTheme.s(Color("#efe3c3"))
 		dsb.content_margin_left = 6
 		dsb.content_margin_right = 6
 		dsb.content_margin_top = 3
@@ -759,7 +759,7 @@ func _fill_stats(st: Dictionary) -> void:
 func _stat_row(a: String, b: String, header: bool, odd: bool) -> Control:
 	var p := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color("#e3d6b4") if header else (Color("#efe3c3") if odd else Color("#f9f1da"))
+	sb.bg_color = UiTheme.s(Color("#e3d6b4")) if header else (UiTheme.s(Color("#efe3c3")) if odd else UiTheme.s(Color("#f9f1da")))
 	sb.content_margin_left = 6
 	sb.content_margin_right = 6
 	sb.content_margin_top = 1
@@ -805,7 +805,7 @@ static func _box(bg: Color, border: Color, bw := 2, radius := 8) -> StyleBoxFlat
 
 
 static func _card_box() -> StyleBoxFlat:
-	var sb := _box(UiTheme.body().lightened(0.35), UiTheme.body().darkened(0.18), 2, 12)
+	var sb := _box((UiTheme.field_bg().lightened(0.08) if UiTheme.DARK_GLASS else UiTheme.body().lightened(0.35)), UiTheme.body().darkened(0.18), 2, 12)
 	sb.set_content_margin_all(6)
 	return sb
 
@@ -818,18 +818,18 @@ func _tab(text: String, on: bool) -> Button:
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(0, 30)
 	b.add_theme_font_size_override("font_size", 14)
-	b.add_theme_stylebox_override("normal", _box(Color("#e8dcc0"), Color("#c9b98f"), 2, 10))
-	b.add_theme_stylebox_override("hover", _box(Color("#f1e7cc"), UiTheme.accent(), 2, 10))
+	b.add_theme_stylebox_override("normal", _box(UiTheme.s(Color("#e8dcc0")), UiTheme.s(Color("#c9b98f")), 2, 10))
+	b.add_theme_stylebox_override("hover", _box(UiTheme.s(Color("#f1e7cc")), UiTheme.accent(), 2, 10))
 	b.add_theme_stylebox_override("pressed", _box(UiTheme.accent(), UiTheme.accent_dark(), 2, 10))
 	b.add_theme_stylebox_override("hover_pressed", _box(UiTheme.accent(), UiTheme.accent_dark(), 2, 10))
-	b.add_theme_stylebox_override("disabled", _box(Color("#e8dcc0"), Color("#c9b98f"), 2, 10))
+	b.add_theme_stylebox_override("disabled", _box(UiTheme.s(Color("#e8dcc0")), UiTheme.s(Color("#c9b98f")), 2, 10))
 	b.add_theme_color_override("font_disabled_color", UiTheme.muted())
 	return b
 
 
 func _chip_lab(t: String) -> Label:
 	var l := UiKit.lab(t, 13, Color(0.1, 0.1, 0.15))
-	l.add_theme_stylebox_override("normal", _box(UiTheme.body().lightened(0.5), UiTheme.accent_dark(), 2, 10))
+	l.add_theme_stylebox_override("normal", _box(UiTheme.field_bg(), UiTheme.accent_dark(), 2, 10))
 	l.mouse_filter = Control.MOUSE_FILTER_PASS
 	return l
 
@@ -913,8 +913,8 @@ class CatTab extends Button:
 		custom_minimum_size = Vector2(0, 52)
 		tooltip_text = p_label
 		var on := UiTheme.accent()
-		add_theme_stylebox_override("normal", CharPanel._box(Color("#e8dcc0"), Color("#c9b98f"), 2, 10))
-		add_theme_stylebox_override("hover", CharPanel._box(Color("#f1e7cc"), UiTheme.accent(), 2, 10))
+		add_theme_stylebox_override("normal", CharPanel._box(UiTheme.s(Color("#e8dcc0")), UiTheme.s(Color("#c9b98f")), 2, 10))
+		add_theme_stylebox_override("hover", CharPanel._box(UiTheme.s(Color("#f1e7cc")), UiTheme.accent(), 2, 10))
 		add_theme_stylebox_override("pressed", CharPanel._box(on, UiTheme.accent_dark(), 2, 10))
 		add_theme_stylebox_override("hover_pressed", CharPanel._box(on, UiTheme.accent_dark(), 2, 10))
 
@@ -966,7 +966,7 @@ class StatTile extends Control:
 		queue_redraw()
 
 	func _draw() -> void:
-		var box := CharPanel._box(Color("#ece0c0"), Color("#c9b98f"), 2, 10)
+		var box := CharPanel._box(UiTheme.s(Color("#ece0c0")), UiTheme.s(Color("#c9b98f")), 2, 10)
 		draw_style_box(box, Rect2(Vector2.ZERO, size))
 		var tex: Texture2D = UiAssets.icon(tex_name)
 		if tex != null:

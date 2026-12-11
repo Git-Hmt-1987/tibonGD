@@ -235,7 +235,7 @@ func _add_row(s: Dictionary) -> void:
 	var id := str(s.get("id", ""))
 	var on := id == selected
 	var card := PanelContainer.new()
-	var sb := CharPanel._box(UiTheme.accent_light() if on else Color("#fbf3dc"), UiTheme.accent() if on else Color("#bfae82"), 3 if on else 2, 10)
+	var sb := CharPanel._box(UiTheme.accent_light() if on else UiTheme.s(Color("#fbf3dc")), UiTheme.accent() if on else Color("#bfae82"), 3 if on else 2, 10)
 	sb.set_content_margin_all(5)
 	card.add_theme_stylebox_override("panel", sb)
 	card.gui_input.connect(func(ev: InputEvent):
@@ -512,7 +512,7 @@ func _summon_row_ctrl(on: bool, nm: String, mana: String, header: bool, odd: boo
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(1, 1, 1, 0.12) if on else (Color(1, 1, 1, 0.09) if odd else Color(1, 1, 1, 0.03))
 	if on:
-		sb.border_color = Color("#8fe08a")
+		sb.border_color = UiTheme.s(Color("#8fe08a"))
 		sb.set_border_width_all(2)
 	sb.set_corner_radius_all(4)
 	sb.content_margin_left = 6
@@ -603,8 +603,8 @@ func _tab(text: String, on: bool) -> Button:
 	b.custom_minimum_size = Vector2(0, 36)
 	b.add_theme_font_size_override("font_size", 15)
 	b.add_theme_font_override("font", UiKit.bold_font())
-	b.add_theme_stylebox_override("normal", CharPanel._box(Color("#e8dcc0"), Color("#c9b98f"), 2, 12))
-	b.add_theme_stylebox_override("hover", CharPanel._box(Color("#f1e7cc"), UiTheme.accent(), 2, 12))
+	b.add_theme_stylebox_override("normal", CharPanel._box(UiTheme.s(Color("#e8dcc0")), UiTheme.s(Color("#c9b98f")), 2, 12))
+	b.add_theme_stylebox_override("hover", CharPanel._box(UiTheme.s(Color("#f1e7cc")), UiTheme.accent(), 2, 12))
 	b.add_theme_stylebox_override("pressed", CharPanel._box(UiTheme.accent(), UiTheme.accent_dark(), 2, 12))
 	b.add_theme_stylebox_override("hover_pressed", CharPanel._box(UiTheme.accent(), UiTheme.accent_dark(), 2, 12))
 	for cn in ["font_pressed_color", "font_hover_pressed_color"]:
@@ -624,7 +624,7 @@ class SpellIcon extends Control:
 		size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 
 	func _draw() -> void:
-		draw_style_box(CharPanel._box(Color("#e8dcc0"), Color("#9c8a5e"), 2, 10), Rect2(Vector2.ZERO, size))
+		draw_style_box(CharPanel._box(UiTheme.s(Color("#e8dcc0")), Color("#9c8a5e"), 2, 10), Rect2(Vector2.ZERO, size))
 		if tex != null:
 			draw_texture_rect(tex, Rect2(Vector2(3, 3), size - Vector2(6, 6)), false)
 		else:

@@ -87,7 +87,7 @@ func build() -> void:
 ## Ô vàng ở header: icon xu + số gold trong túi (tooltip: Bank).
 func _gold_pill() -> Control:
 	var p := PanelContainer.new()
-	var sb := CharPanel._box(Color("#fffaf0"), Color("#8c7f5a"), 2, 5)
+	var sb := CharPanel._box(UiTheme.s(Color("#fffaf0")), Color("#8c7f5a"), 2, 5)
 	sb.content_margin_left = 6
 	sb.content_margin_right = 10
 	sb.content_margin_top = 0
@@ -116,8 +116,8 @@ func _tab(text: String, on: bool) -> Button:
 	b.custom_minimum_size = Vector2(0, 34)
 	b.add_theme_font_size_override("font_size", 15)
 	b.add_theme_font_override("font", UiKit.bold_font())
-	b.add_theme_stylebox_override("normal", CharPanel._box(Color("#e8dcc0"), Color("#c9b98f"), 2, 5))
-	b.add_theme_stylebox_override("hover", CharPanel._box(Color("#f1e7cc"), UiTheme.accent(), 2, 5))
+	b.add_theme_stylebox_override("normal", CharPanel._box(UiTheme.s(Color("#e8dcc0")), UiTheme.s(Color("#c9b98f")), 2, 5))
+	b.add_theme_stylebox_override("hover", CharPanel._box(UiTheme.s(Color("#f1e7cc")), UiTheme.accent(), 2, 5))
 	b.add_theme_stylebox_override("pressed", CharPanel._box(UiTheme.accent(), UiTheme.accent_dark(), 2, 5))
 	b.add_theme_stylebox_override("hover_pressed", CharPanel._box(UiTheme.accent(), UiTheme.accent_dark(), 2, 5))
 	for cn in ["font_pressed_color", "font_hover_pressed_color"]:
@@ -228,7 +228,7 @@ func _build_buy() -> void:
 ## Khung thẻ chung cho một hàng: nền kem, viền be, cao cố định ROW_H.
 func _row_card() -> PanelContainer:
 	var card := PanelContainer.new()
-	var sb := CharPanel._box(Color("#fbf3dc"), Color("#bfae82"), 2, 5)
+	var sb := CharPanel._box(UiTheme.s(Color("#fbf3dc")), Color("#bfae82"), 2, 5)
 	sb.set_content_margin_all(5)
 	card.add_theme_stylebox_override("panel", sb)
 	card.custom_minimum_size = Vector2(0, ROW_H)
@@ -237,7 +237,7 @@ func _row_card() -> PanelContainer:
 
 func _icon(iid: int, nm: String, px: int) -> Control:
 	var frame := PanelContainer.new()
-	frame.add_theme_stylebox_override("panel", CharPanel._box(Color("#e8dcc0"), Color("#9c8a5e"), 2, 5))
+	frame.add_theme_stylebox_override("panel", CharPanel._box(UiTheme.s(Color("#e8dcc0")), Color("#9c8a5e"), 2, 5))
 	frame.custom_minimum_size = Vector2(px, px)
 	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var ic := CharPanel.ItemIcon.new()
@@ -461,7 +461,7 @@ func _tile(r: Dictionary) -> Control:
 	b.clip_text = true
 	b.expand_icon = true
 	b.add_theme_font_size_override("font_size", 11)
-	var bg := UiTheme.accent_light() if sel else Color("#fbf3dc")
+	var bg := UiTheme.accent_light() if sel else UiTheme.s(Color("#fbf3dc"))
 	var bd := UiTheme.accent() if sel else Color("#bfae82")
 	b.add_theme_stylebox_override("normal", CharPanel._box(bg, bd, 3 if sel else 2, 5))
 	b.add_theme_stylebox_override("hover", CharPanel._box(bg.lightened(0.2), UiTheme.accent(), 2, 5))

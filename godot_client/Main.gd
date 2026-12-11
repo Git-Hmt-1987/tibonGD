@@ -1511,6 +1511,7 @@ func _apply_gfx(cfg: Dictionary) -> void:
 	_apply_vfx_visibility()
 	if fps_label != null:
 		fps_label.visible = bool(cfg.get("fps", true))
+	ui.set_status_bars(bool(cfg.get("exp_bar", true)), bool(cfg.get("st_bar", true)))
 	world.queue_redraw()
 
 func _apply_vfx_visibility() -> void:
@@ -1533,9 +1534,9 @@ func _build_fps_label() -> void:
 	fps_label.text = "FPS: --"
 	fps_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fps_label.z_index = 100
-	fps_label.add_theme_font_size_override("font_size", 14)
+	fps_label.add_theme_font_size_override("font_size", 11)   # nhỏ, nằm dải trên cùng màn hình
 	fps_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
-	fps_label.add_theme_constant_override("outline_size", 4)
+	fps_label.add_theme_constant_override("outline_size", 3)
 	ui.add_child(fps_label)
 
 func _update_fps(dt: float) -> void:
@@ -1552,21 +1553,16 @@ func _update_fps(dt: float) -> void:
 			col = Color(1.0, 0.3, 0.3)               # đỏ
 		elif fps < FPS_GOOD or worst_ms >= FPS_SPIKE_MS:
 			col = Color(1.0, 0.85, 0.25)             # vàng
-		fps_label.text = "FPS: %d  (chậm nhất %d ms)" % [int(roundf(fps)), int(roundf(worst_ms))]
+		fps_label.text = "FPS: %d (chậm nhất %d ms)" % [int(roundf(fps)), int(roundf(worst_ms))]
 		if world.map_w > 0:
-			fps_label.text += "\nMap: %dx%d\ndeco: %d khối" % [world.map_w, world.map_h, world.deco_count()]
+			fps_label.text += "  ·  Map: %dx%d  ·  deco: %d khối" % [world.map_w, world.map_h, world.deco_count()]
 		if not dbg_off.is_empty():
 			fps_label.text += "  [TẮT: " + ", ".join(dbg_off.keys()) + "]"
 		fps_label.add_theme_color_override("font_color", col)
 		_fps_acc = 0.0
 		_fps_frames = 0
 		_fps_worst = 0.0
-	# đặt bên phải khối nhân vật (chân dung + HP/Mana); chưa có thì góc trên-trái
-	var pos := Vector2(8, 8)
-	if ui.vitals != null and ui.vitals.is_inside_tree():
-		var r := ui.vitals.get_global_rect()
-		pos = Vector2(r.end.x + 10.0, r.position.y + 4.0)
-	fps_label.global_position = pos
+	fps_label.global_position = Vector2(10, 3)   # dải trên cùng, góc trái (trên panel nhân vật)
 
 func _do_move(dx: int, dy: int):
 	_manual_override()

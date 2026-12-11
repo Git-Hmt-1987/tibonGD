@@ -56,6 +56,8 @@ static func panel(pname := "panel") -> StyleBox:
 	var t := UiAssets.tex("ui/panels/%s.png" % pname)
 	if t != null:
 		return _tex_style(t, "panel." + pname, 8)
+	if UiTheme.DARK_GLASS and pname != "tooltip":
+		return glass_panel(18 if pname == "login" else 6)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = UiTheme.body()
 	sb.border_color = UiTheme.accent_dark()
@@ -64,6 +66,59 @@ static func panel(pname := "panel") -> StyleBox:
 	sb.set_content_margin_all(18 if pname == "login" else 6)
 	sb.shadow_color = Color(0, 0, 0, 0.25)
 	sb.shadow_size = 3
+	return sb
+
+
+## Panel KÍNH TỐI viền đồng (theo panel Party mẫu): nền nâu than hơi trong suốt, dải bóng gương ở nửa trên, viền đồng 2px + vạch sáng bên trong.
+## Vẽ 1 lần bằng code thành ảnh 9-slice (không cần file PNG); muốn đổi thì thả assets/ui/panels/panel.png (ưu tiên hơn).
+static var _glass_cache := {}
+
+static func glass_texture(radius := 10, bronze := Color("#a98650"), top := Color("#403832"), bottom := Color("#26221f"), alpha := 0.92) -> Texture2D:
+	var key := "%d|%s|%s|%s|%.2f" % [radius, bronze.to_html(), top.to_html(), bottom.to_html(), alpha]
+	if _glass_cache.has(key):
+		return _glass_cache[key]
+	var n := 48
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	var r := float(radius)
+	for y in n:
+		for x in n:
+			# khoảng cách có dấu tới hộp bo góc (âm = bên trong)
+			var px := absf(float(x) + 0.5 - n * 0.5) - (n * 0.5 - r)
+			var py := absf(float(y) + 0.5 - n * 0.5) - (n * 0.5 - r)
+			var d := Vector2(maxf(px, 0.0), maxf(py, 0.0)).length() + minf(maxf(px, py), 0.0) - r
+			var cov := clampf(0.5 - d, 0.0, 1.0)
+			if cov <= 0.0:
+				img.set_pixel(x, y, Color(0, 0, 0, 0))
+				continue
+			var depth := -d   # >0 bên trong
+			var fy := float(y) / float(n - 1)
+			var c: Color
+			if depth < 1.0:
+				c = Color(0.07, 0.055, 0.04, 0.95)                    # viền ngoài tối
+			elif depth < 3.0:
+				c = bronze.lerp(bronze.lightened(0.25), clampf(1.0 - fy * 1.6, 0.0, 1.0))   # viền đồng, sáng hơn ở trên
+				c.a = 1.0
+			elif depth < 4.0:
+				c = Color(0.95, 0.82, 0.55, 0.28)                   # vạch sáng mảnh bên trong viền
+			else:
+				c = top.lerp(bottom, fy)
+				c.a = alpha
+				if fy < 0.5:   # dải bóng gương nửa trên
+					c = c.lerp(Color(1, 1, 1, c.a), 0.07 * (1.0 - fy * 2.0))
+			c.a *= cov
+			img.set_pixel(x, y, c)
+	var t := ImageTexture.create_from_image(img)
+	_glass_cache[key] = t
+	return t
+
+static func glass_panel(content := 6) -> StyleBoxTexture:
+	var sb := StyleBoxTexture.new()
+	sb.texture = glass_texture()
+	sb.texture_margin_left = 14.0
+	sb.texture_margin_top = 14.0
+	sb.texture_margin_right = 14.0
+	sb.texture_margin_bottom = 14.0
+	sb.set_content_margin_all(float(content) + 4.0)
 	return sb
 
 
@@ -206,12 +261,12 @@ static func build_theme() -> Theme:
 	th.set_color("font_color", "LineEdit", ink)
 	th.set_color("font_placeholder_color", "LineEdit", UiTheme.muted())
 	th.set_color("caret_color", "LineEdit", ink)
-	var le := _chip(UiTheme.body().lightened(0.55), UiTheme.accent_dark(), 2, 8)
+	var le := _chip(UiTheme.field_bg(), UiTheme.accent_dark(), 2, 8)
 	le.set_content_margin_all(3)
 	le.content_margin_left = 10   # chữ không dính mép trái
 	le.content_margin_right = 10
 	th.set_stylebox("normal", "LineEdit", le)
-	var le_f := _chip(UiTheme.body().lightened(0.55), UiTheme.accent(), 2, 8)
+	var le_f := _chip(UiTheme.field_bg(), UiTheme.accent(), 2, 8)
 	le_f.content_margin_left = 10
 	le_f.content_margin_right = 10
 	th.set_stylebox("focus", "LineEdit", le_f)
@@ -279,3 +334,4 @@ static func _chip(bg: Color, border: Color, bw := 2, radius := 8) -> StyleBoxFla
 ## Gắn theme vào cửa sổ gốc (gọi 1 lần ở đầu Main._ready): Main.gd -> UiSkin.apply(get_tree().root)
 static func apply(win: Window) -> void:
 	win.theme = build_theme()
+	UiTheme.watch(win.get_tree())   # kính tối: tự đổi màu chữ/nền đặt tay cho nền sáng

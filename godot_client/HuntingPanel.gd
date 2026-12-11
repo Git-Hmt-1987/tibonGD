@@ -463,8 +463,8 @@ func _build_selection(v: VBoxContainer, s: Dictionary) -> void:
 			"\nĐã mở khóa: có thể nâng cấp (x2)" if bool(r.get("unlocked", false)) else ""]
 		b.add_theme_font_size_override("font_size", 11)
 		var dcol: Color = DIFF_COL.get(int(r.get("difficulty", 1)), Color.GRAY)
-		b.add_theme_stylebox_override("normal", CharPanel._box(Color("#f6eed6"), dcol.lightened(0.3), 2, 5))
-		b.add_theme_stylebox_override("hover", CharPanel._box(Color("#fffdf6"), dcol, 2, 5))
+		b.add_theme_stylebox_override("normal", CharPanel._box(UiTheme.s(Color("#f6eed6")), dcol.lightened(0.3), 2, 5))
+		b.add_theme_stylebox_override("hover", CharPanel._box(UiTheme.s(Color("#fffdf6")), dcol, 2, 5))
 		b.add_theme_stylebox_override("pressed", CharPanel._box(UiTheme.accent(), UiTheme.accent_dark(), 3, 5))
 		b.add_theme_stylebox_override("hover_pressed", CharPanel._box(UiTheme.accent(), UiTheme.accent_dark(), 3, 5))
 		for cn in ["font_color", "font_hover_color"]:

@@ -5,7 +5,7 @@ extends RefCounted
 
 static func row_card(h: int = 56) -> PanelContainer:
 	var card := PanelContainer.new()
-	var sb := CharPanel._box(Color("#fbf3dc"), Color("#bfae82"), 2, 5)
+	var sb := CharPanel._box(UiTheme.s(Color("#fbf3dc")), Color("#bfae82"), 2, 5)
 	sb.set_content_margin_all(5)
 	card.add_theme_stylebox_override("panel", sb)
 	card.custom_minimum_size = Vector2(0, h)
@@ -14,7 +14,7 @@ static func row_card(h: int = 56) -> PanelContainer:
 
 static func card_box() -> PanelContainer:
 	var pc := PanelContainer.new()
-	var sb := CharPanel._box(Color("#fffdf6"), Color("#c9bfa0"), 2, 5)
+	var sb := CharPanel._box(UiTheme.s(Color("#fffdf6")), UiTheme.s(Color("#c9bfa0")), 2, 5)
 	sb.set_content_margin_all(8)
 	pc.add_theme_stylebox_override("panel", sb)
 	return pc
@@ -29,8 +29,8 @@ static func tab(text: String, on: bool) -> Button:
 	b.custom_minimum_size = Vector2(0, 34)
 	b.add_theme_font_size_override("font_size", 15)
 	b.add_theme_font_override("font", UiKit.bold_font())
-	b.add_theme_stylebox_override("normal", CharPanel._box(Color("#e8dcc0"), Color("#c9b98f"), 2, 5))
-	b.add_theme_stylebox_override("hover", CharPanel._box(Color("#f1e7cc"), UiTheme.accent(), 2, 5))
+	b.add_theme_stylebox_override("normal", CharPanel._box(UiTheme.s(Color("#e8dcc0")), UiTheme.s(Color("#c9b98f")), 2, 5))
+	b.add_theme_stylebox_override("hover", CharPanel._box(UiTheme.s(Color("#f1e7cc")), UiTheme.accent(), 2, 5))
 	b.add_theme_stylebox_override("pressed", CharPanel._box(UiTheme.accent(), UiTheme.accent_dark(), 2, 5))
 	b.add_theme_stylebox_override("hover_pressed", CharPanel._box(UiTheme.accent(), UiTheme.accent_dark(), 2, 5))
 	for cn in ["font_pressed_color", "font_hover_pressed_color"]:
@@ -52,10 +52,10 @@ static func act_btn(text: String, enabled := true, w := 60, kind := "primary", h
 	var bd := UiTheme.accent_dark()
 	var fc := Color.WHITE
 	if kind == "danger":
-		bg = Color("#d9776e")
+		bg = UiTheme.s(Color("#d9776e"))
 		bd = bg.darkened(0.3)
 	elif kind == "plain":
-		bg = Color("#efe6cc")
+		bg = UiTheme.s(Color("#efe6cc"))
 		bd = Color("#b9ac85")
 		fc = Color("#2a3354")
 	b.add_theme_stylebox_override("normal", CharPanel._box(bg, bd, 2, 5))
@@ -96,7 +96,7 @@ static func coin_box(amount: int, w := 0) -> Control:
 
 static func item_icon(iid: int, nm: String, px: int) -> Control:
 	var frame := PanelContainer.new()
-	frame.add_theme_stylebox_override("panel", CharPanel._box(Color("#e8dcc0"), Color("#9c8a5e"), 2, 5))
+	frame.add_theme_stylebox_override("panel", CharPanel._box(UiTheme.s(Color("#e8dcc0")), Color("#9c8a5e"), 2, 5))
 	frame.custom_minimum_size = Vector2(px, px)
 	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var ic := CharPanel.ItemIcon.new()

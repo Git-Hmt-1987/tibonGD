@@ -100,7 +100,7 @@ func build() -> void:
 func _pill(title: String, col: Color) -> Control:
 	var p := PanelContainer.new()
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var sb := CharPanel._box(Color("#fffaf0"), col, 2, 5)
+	var sb := CharPanel._box(UiTheme.s(Color("#fffaf0")), col, 2, 5)
 	sb.content_margin_left = 8
 	sb.content_margin_right = 10
 	sb.content_margin_top = 2

@@ -134,9 +134,9 @@ func build() -> void:
 		b.focus_mode = Control.FOCUS_NONE
 		b.custom_minimum_size = Vector2(30, 30)
 		b.add_theme_font_size_override("font_size", 16)
-		b.add_theme_stylebox_override("normal", CharPanel._box(Color("#f3ecd8"), Color("#8c7f5a"), 2, 5))
-		b.add_theme_stylebox_override("hover", CharPanel._box(Color("#ffffff"), UiTheme.accent(), 2, 5))
-		b.add_theme_stylebox_override("pressed", CharPanel._box(Color("#d8cfb4"), UiTheme.accent_dark(), 2, 5))
+		b.add_theme_stylebox_override("normal", CharPanel._box(UiTheme.s(Color("#f3ecd8")), Color("#8c7f5a"), 2, 5))
+		b.add_theme_stylebox_override("hover", CharPanel._box(UiTheme.s(Color("#ffffff")), UiTheme.accent(), 2, 5))
+		b.add_theme_stylebox_override("pressed", CharPanel._box(UiTheme.s(Color("#d8cfb4")), UiTheme.accent_dark(), 2, 5))
 		for cn in ["font_color", "font_hover_color", "font_pressed_color"]:
 			b.add_theme_color_override(cn, Color("#2a2a30"))
 		match str(spec[0]):
@@ -176,8 +176,8 @@ func _tab(text: String, key: String) -> Button:
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.add_theme_font_size_override("font_size", 14)
 	b.add_theme_font_override("font", UiKit.bold_font())
-	b.add_theme_stylebox_override("normal", CharPanel._box(Color("#e8dcc0"), Color("#c9b98f"), 2, 5))
-	b.add_theme_stylebox_override("hover", CharPanel._box(Color("#f1e7cc"), UiTheme.accent(), 2, 5))
+	b.add_theme_stylebox_override("normal", CharPanel._box(UiTheme.s(Color("#e8dcc0")), UiTheme.s(Color("#c9b98f")), 2, 5))
+	b.add_theme_stylebox_override("hover", CharPanel._box(UiTheme.s(Color("#f1e7cc")), UiTheme.accent(), 2, 5))
 	b.add_theme_stylebox_override("pressed", CharPanel._box(UiTheme.accent(), UiTheme.accent_dark(), 2, 5))
 	b.add_theme_stylebox_override("hover_pressed", CharPanel._box(UiTheme.accent(), UiTheme.accent_dark(), 2, 5))
 	for cn in ["font_pressed_color", "font_hover_pressed_color"]:
@@ -704,7 +704,7 @@ func _draw_legend(sz: Vector2) -> void:
 	for it in items:
 		w += 18.0 + _text_w(str(it[1]), 12) + 10.0
 	var r := Rect2(sz.x - w - 8.0, sz.y - 32.0, w, 26.0)
-	var sb := CharPanel._box(Color("#f3ecd8"), Color("#8c7f5a"), 2, 13)   # viên thuốc bo tròn
+	var sb := CharPanel._box(UiTheme.s(Color("#f3ecd8")), Color("#8c7f5a"), 2, 13)   # viên thuốc bo tròn
 	canvas.draw_style_box(sb, r)
 	var x := r.position.x + 12.0
 	for it in items:

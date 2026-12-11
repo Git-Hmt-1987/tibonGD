@@ -964,7 +964,7 @@ class OfferTable extends VBoxContainer:
 		add_theme_constant_override("separation", 0)
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var head := PanelContainer.new()
-		head.add_theme_stylebox_override("panel", CharPanel._box(Color("#e6d9b6"), Color("#b9ac85"), 2, 4))
+		head.add_theme_stylebox_override("panel", CharPanel._box(UiTheme.s(Color("#e6d9b6")), Color("#b9ac85"), 2, 4))
 		var hb := HBoxContainer.new()
 		hb.add_theme_constant_override("separation", 6)
 		head.add_child(hb)

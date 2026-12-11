@@ -78,7 +78,7 @@ func build() -> void:
 
 func _gold_pill() -> Control:
 	var p := PanelContainer.new()
-	var sb := CharPanel._box(Color("#fffaf0"), Color("#8c7f5a"), 2, 5)
+	var sb := CharPanel._box(UiTheme.s(Color("#fffaf0")), Color("#8c7f5a"), 2, 5)
 	sb.content_margin_left = 6
 	sb.content_margin_right = 10
 	sb.content_margin_top = 0
@@ -295,10 +295,10 @@ class HouseIcon extends Control:
 		size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
 	func _draw() -> void:
-		var bg := Color("#e8dcc0")
+		var bg := UiTheme.s(Color("#e8dcc0"))
 		var bd := Color("#9c8a5e")
 		if status == "mine":
-			bg = Color("#fff0b8")
+			bg = UiTheme.s(Color("#fff0b8"))
 			bd = Color("#c9a24a")
 		elif status == "free":
 			bg = UiTheme.accent_light()

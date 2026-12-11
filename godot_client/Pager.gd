@@ -100,8 +100,8 @@ func _btn(t: String, enabled: bool, current: bool, target: int) -> Button:
 	sb.set_corner_radius_all(7)
 	sb.set_border_width_all(2)
 	sb.set_content_margin_all(1)
-	sb.bg_color = UiTheme.accent() if current else Color("#e8dcc0")
-	sb.border_color = UiTheme.accent_dark() if current else Color("#c9b98f")
+	sb.bg_color = UiTheme.accent() if current else UiTheme.s(Color("#e8dcc0"))
+	sb.border_color = UiTheme.accent_dark() if current else UiTheme.s(Color("#c9b98f"))
 	b.add_theme_stylebox_override("normal", sb)
 	var hov := sb.duplicate() as StyleBoxFlat
 	hov.bg_color = hov.bg_color.lightened(0.15)

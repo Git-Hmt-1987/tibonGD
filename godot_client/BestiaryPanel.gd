@@ -445,8 +445,8 @@ func _row_btn(text: String, on: bool, sub := "") -> Button:
 	b.clip_text = true
 	b.custom_minimum_size = Vector2(0, 30)
 	b.add_theme_font_size_override("font_size", 13)
-	b.add_theme_stylebox_override("normal", CharPanel._box(Color("#efe6cc"), Color("#c9b98f"), 2, 5))
-	b.add_theme_stylebox_override("hover", CharPanel._box(Color("#f6eed6"), UiTheme.accent(), 2, 5))
+	b.add_theme_stylebox_override("normal", CharPanel._box(UiTheme.s(Color("#efe6cc")), UiTheme.s(Color("#c9b98f")), 2, 5))
+	b.add_theme_stylebox_override("hover", CharPanel._box(UiTheme.s(Color("#f6eed6")), UiTheme.accent(), 2, 5))
 	b.add_theme_stylebox_override("pressed", CharPanel._box(UiTheme.accent(), UiTheme.accent_dark(), 2, 5))
 	b.add_theme_stylebox_override("hover_pressed", CharPanel._box(UiTheme.accent(), UiTheme.accent_dark(), 2, 5))
 	for cn in ["font_color", "font_hover_color"]:
