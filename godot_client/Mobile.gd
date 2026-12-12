@@ -42,6 +42,9 @@ static var _tree: SceneTree
 static var _cb_hit
 static var _cb_paste
 static var _paste_target: LineEdit
+static var _cb_kb_text
+static var _cb_kb_enter
+static var _text_target: LineEdit
 
 const _JS := """
 (function(){
@@ -61,9 +64,19 @@ const _JS := """
     if (window.__gdPasteHit && navigator.clipboard && navigator.clipboard.readText) {
       navigator.clipboard.readText().then(function(x){ if (window.__gdPaste) window.__gdPaste(x); }).catch(function(){});
     } else if (window.__gdTextHit) {
+      d.type = window.__gdTextSecret ? 'password' : 'text';
+      d.value = window.__gdTextValue || '';
       d.focus();
+      try { d.setSelectionRange(d.value.length, d.value.length); } catch (err) {}
+    } else if (document.activeElement === d) {
+      d.blur();   // chạm ra ngoài ô nhập: ẩn bàn phím
     }
   }
+  // Gõ vào ô ẩn -> chuyển sang ô nhập (LineEdit) của Godot đang được chạm.
+  d.addEventListener('input', function(){ if (window.__gdKbText) window.__gdKbText(d.value); });
+  d.addEventListener('keydown', function(e){
+    if (e.key === 'Enter') { if (window.__gdKbEnter) window.__gdKbEnter(); d.blur(); }
+  });
   c.addEventListener('touchend', onTap, {passive: true});
   c.addEventListener('click', onTap, {passive: true});
 })();
@@ -78,6 +91,10 @@ static func install_text_assist(tree: SceneTree) -> void:
 	var w := JavaScriptBridge.get_interface("window")
 	w.set("__gdTextAt", _cb_hit)
 	w.set("__gdPaste", _cb_paste)
+	_cb_kb_text = JavaScriptBridge.create_callback(_on_kb_text)
+	_cb_kb_enter = JavaScriptBridge.create_callback(_on_kb_enter)
+	w.set("__gdKbText", _cb_kb_text)
+	w.set("__gdKbEnter", _cb_kb_enter)
 	JavaScriptBridge.eval(_JS)
 
 ## JS gọi (đồng bộ): chạm tại (x, y) trong canvas (px CSS, canvas rộng w x cao h) có trúng ô nhập / nút Dán không?
@@ -92,12 +109,32 @@ static func _on_hit(args: Array) -> void:
 		var le := n as LineEdit
 		if le.editable and le.is_visible_in_tree() and le.get_global_rect().has_point(p):
 			text_hit = true
+			_text_target = le
 	for n in _tree.get_nodes_in_group("paste_btn"):
 		var b := n as Control
 		if b.is_visible_in_tree() and b.get_global_rect().has_point(p):
 			paste_hit = true
 			_paste_target = b.get_meta("paste_for", null) as LineEdit
 	JavaScriptBridge.eval("window.__gdTextHit=%s;window.__gdPasteHit=%s" % [str(text_hit).to_lower(), str(paste_hit).to_lower()])
+	if text_hit and _text_target != null:
+		JavaScriptBridge.eval("window.__gdTextValue=%s;window.__gdTextSecret=%s" % [JSON.stringify(_text_target.text), str(_text_target.secret).to_lower()])
+
+## Ô nhập ẩn (JS) có chữ mới -> đẩy vào LineEdit đang chọn.
+static func _on_kb_text(args: Array) -> void:
+	if _text_target == null or not is_instance_valid(_text_target) or args.is_empty():
+		return
+	var t := str(args[0])
+	if _text_target.max_length > 0:
+		t = t.left(_text_target.max_length)
+	if t == _text_target.text:
+		return
+	_text_target.text = t
+	_text_target.caret_column = t.length()
+	_text_target.text_changed.emit(t)
+
+static func _on_kb_enter(_args: Array) -> void:
+	if _text_target != null and is_instance_valid(_text_target):
+		_text_target.text_submitted.emit(_text_target.text)
 
 static func _on_paste(args: Array) -> void:
 	if _paste_target == null or not is_instance_valid(_paste_target) or args.is_empty():
