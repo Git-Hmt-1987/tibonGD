@@ -233,6 +233,7 @@ func _setup_mobile() -> void:
 	mobile_layer = MobileLayer.new()
 	add_child(mobile_layer)
 	mobile_layer.setup(self)
+	Mobile.install_text_assist(get_tree())   # bàn phím ảo + nút Dán trên Safari (iPad/iPhone)
 
 func _layout():
 	var vp = get_viewport_rect().size

@@ -255,7 +255,18 @@ func _build_login(root: VBoxContainer) -> void:
 	v.add_child(_sep())
 	v.add_child(_label("Máy chủ (địa chỉ:cổng)", 12, UiTheme.muted(), true))
 	_server = _field("vd 100.64.0.5:7172 hoặc ten-may.ts.net", false, 120)
-	v.add_child(_server)
+	if Mobile.is_mobile():   # điện thoại/máy tính bảng không có Ctrl+V / menu chuột phải: thêm nút "Dán"
+		var srow := HBoxContainer.new()
+		srow.add_theme_constant_override("separation", 6)
+		_server.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		srow.add_child(_server)
+		var pb := _button("Dán", func(): pass, "primary", 36)   # việc dán thật chạy trong JS (Mobile.install_text_assist)
+		pb.custom_minimum_size = Vector2(70, 36)
+		Mobile.make_paste_button(_server, pb)
+		srow.add_child(pb)
+		v.add_child(srow)
+	else:
+		v.add_child(_server)
 	_set_mode("login")
 
 

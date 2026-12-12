@@ -30,3 +30,86 @@ static func is_mobile() -> bool:
 static func ui_scale() -> float:
 	var s := DisplayServer.window_get_size()
 	return clampf(float(mini(s.x, s.y)) / TARGET_H, 1.0, 3.0)
+
+
+# ---------- Bàn phím ảo + Dán (iPad/iPhone Safari) ----------
+## Safari chỉ bật bàn phím khi focus() một ô nhập chạy NGAY trong sự kiện chạm của người dùng. Godot lại xử lý chạm ở khung hình kế
+## tiếp nên bàn phím không hiện. Cách làm: JS nghe `touchend`/`click` trên canvas, hỏi Godot (gọi đồng bộ) "chạm này có trúng ô nhập
+## không?" -> nếu có thì focus() ngay 1 ô nhập ẩn; sau đó Godot tự chuyển focus sang ô nhập của nó và bàn phím vẫn giữ nguyên.
+## Tương tự nút "Dán": đọc clipboard (navigator.clipboard.readText) phải gọi trong chính sự kiện chạm, Safari hiện thanh "Dán" để người dùng xác nhận.
+
+static var _tree: SceneTree
+static var _cb_hit
+static var _cb_paste
+static var _paste_target: LineEdit
+
+const _JS := """
+(function(){
+  if (window.__gdKbAssist) return; window.__gdKbAssist = true;
+  var d = document.createElement('input');
+  d.type = 'text'; d.setAttribute('autocapitalize','off'); d.setAttribute('autocomplete','off'); d.setAttribute('autocorrect','off'); d.setAttribute('spellcheck','false');
+  d.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;margin:0;font-size:16px;z-index:-1;';
+  document.body.appendChild(d);
+  var c = document.getElementById('canvas') || document.querySelector('canvas');
+  var last = 0;
+  function onTap(e){
+    var t = (e.changedTouches && e.changedTouches[0]) || e;
+    var now = Date.now(); if (e.type === 'click' && now - last < 700) return; last = now;
+    var r = c.getBoundingClientRect();
+    window.__gdTextHit = false; window.__gdPasteHit = false;
+    if (window.__gdTextAt) window.__gdTextAt(t.clientX - r.left, t.clientY - r.top, r.width, r.height);
+    if (window.__gdPasteHit && navigator.clipboard && navigator.clipboard.readText) {
+      navigator.clipboard.readText().then(function(x){ if (window.__gdPaste) window.__gdPaste(x); }).catch(function(){});
+    } else if (window.__gdTextHit) {
+      d.focus();
+    }
+  }
+  c.addEventListener('touchend', onTap, {passive: true});
+  c.addEventListener('click', onTap, {passive: true});
+})();
+"""
+
+static func install_text_assist(tree: SceneTree) -> void:
+	if not OS.has_feature("web"):
+		return
+	_tree = tree
+	_cb_hit = JavaScriptBridge.create_callback(_on_hit)
+	_cb_paste = JavaScriptBridge.create_callback(_on_paste)
+	var w := JavaScriptBridge.get_interface("window")
+	w.set("__gdTextAt", _cb_hit)
+	w.set("__gdPaste", _cb_paste)
+	JavaScriptBridge.eval(_JS)
+
+## JS gọi (đồng bộ): chạm tại (x, y) trong canvas (px CSS, canvas rộng w x cao h) có trúng ô nhập / nút Dán không?
+static func _on_hit(args: Array) -> void:
+	if _tree == null or args.size() < 4:
+		return
+	var vp := _tree.root.get_visible_rect().size
+	var p := Vector2(float(args[0]) / maxf(float(args[2]), 1.0) * vp.x, float(args[1]) / maxf(float(args[3]), 1.0) * vp.y)
+	var text_hit := false
+	var paste_hit := false
+	for n in _tree.root.find_children("*", "LineEdit", true, false):
+		var le := n as LineEdit
+		if le.editable and le.is_visible_in_tree() and le.get_global_rect().has_point(p):
+			text_hit = true
+	for n in _tree.get_nodes_in_group("paste_btn"):
+		var b := n as Control
+		if b.is_visible_in_tree() and b.get_global_rect().has_point(p):
+			paste_hit = true
+			_paste_target = b.get_meta("paste_for", null) as LineEdit
+	JavaScriptBridge.eval("window.__gdTextHit=%s;window.__gdPasteHit=%s" % [str(text_hit).to_lower(), str(paste_hit).to_lower()])
+
+static func _on_paste(args: Array) -> void:
+	if _paste_target == null or not is_instance_valid(_paste_target) or args.is_empty():
+		return
+	var t := str(args[0]).strip_edges().replace("\n", " ")
+	if t == "":
+		return
+	_paste_target.text = t.left(_paste_target.max_length) if _paste_target.max_length > 0 else t
+	_paste_target.caret_column = _paste_target.text.length()
+	_paste_target.text_changed.emit(_paste_target.text)
+
+## Nút "Dán" cạnh ô nhập: bấm = dán nội dung clipboard vào ô (xử lý ở JS trong sự kiện chạm).
+static func make_paste_button(target: LineEdit, btn: Button) -> void:
+	btn.set_meta("paste_for", target)
+	btn.add_to_group("paste_btn")
