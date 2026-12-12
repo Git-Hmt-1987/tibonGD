@@ -77,6 +77,10 @@ const _JS := """
   d.addEventListener('keydown', function(e){
     if (e.key === 'Enter') { if (window.__gdKbEnter) window.__gdKbEnter(); d.blur(); }
   });
+  // iOS: sau khi xoay máy kích thước trang cập nhật trễ -> nhắc canvas tính lại kích thước vài lần
+  function nudge(){ [100, 400, 1000].forEach(function(ms){ setTimeout(function(){ window.dispatchEvent(new Event('resize')); }, ms); }); }
+  window.addEventListener('orientationchange', nudge);
+  if (window.screen && screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', nudge);
   c.addEventListener('touchend', onTap, {passive: true});
   c.addEventListener('click', onTap, {passive: true});
 })();
@@ -107,12 +111,12 @@ static func _on_hit(args: Array) -> void:
 	var paste_hit := false
 	for n in _tree.root.find_children("*", "LineEdit", true, false):
 		var le := n as LineEdit
-		if le.editable and le.is_visible_in_tree() and le.get_global_rect().has_point(p):
+		if le.editable and le.is_visible_in_tree() and (le.get_global_transform() * Rect2(Vector2.ZERO, le.size)).has_point(p):   # gồm cả scale của thẻ đăng nhập
 			text_hit = true
 			_text_target = le
 	for n in _tree.get_nodes_in_group("paste_btn"):
 		var b := n as Control
-		if b.is_visible_in_tree() and b.get_global_rect().has_point(p):
+		if b.is_visible_in_tree() and (b.get_global_transform() * Rect2(Vector2.ZERO, b.size)).has_point(p):
 			paste_hit = true
 			_paste_target = b.get_meta("paste_for", null) as LineEdit
 	JavaScriptBridge.eval("window.__gdTextHit=%s;window.__gdPasteHit=%s" % [str(text_hit).to_lower(), str(paste_hit).to_lower()])

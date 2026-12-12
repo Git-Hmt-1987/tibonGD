@@ -96,7 +96,7 @@ func _ready() -> void:
 			bg_img.set_anchors_preset(Control.PRESET_FULL_RECT)
 			_root.add_child(bg_img)
 			break
-	var centre := CenterContainer.new()
+	var centre := Control.new()   # không dùng CenterContainer: nó tự phình theo thẻ cao hơn màn hình; thẻ được canh giữa + thu nhỏ trong _process
 	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(centre)
 	_card = PanelContainer.new()
@@ -605,6 +605,21 @@ func _build_delete(root: VBoxContainer) -> void:
 	row.add_child(ok)
 	_del_pw.text_submitted.connect(func(_t): _on_delete())
 
+
+## Màn hình nhỏ (điện thoại xoay ngang ~540px cao): thẻ đăng nhập / tạo nhân vật cao hơn màn hình -> tự thu nhỏ cho vừa (không bị tràn mất nút bên dưới).
+func _process(_dt: float) -> void:
+	if _card == null or not _root.is_visible_in_tree():
+		return
+	var vp := get_viewport().get_visible_rect().size
+	var cs := _card.get_combined_minimum_size()
+	if cs.x <= 0.0 or cs.y <= 0.0:
+		return
+	var k := clampf(minf((vp.x - 16.0) / cs.x, (vp.y - 16.0) / cs.y), 0.45, 1.0)
+	if _card.size != cs:
+		_card.size = cs
+	_card.pivot_offset = Vector2.ZERO
+	_card.scale = Vector2(k, k)
+	_card.position = ((vp - cs * k) / 2.0).floor()
 
 func _show_page(p: Control) -> void:
 	for q in [_page_login, _page_chars, _page_create, _page_delete]:

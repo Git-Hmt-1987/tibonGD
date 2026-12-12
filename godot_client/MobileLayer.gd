@@ -7,6 +7,8 @@ var main: Node
 var pad: TouchPad
 var _hint: ColorRect
 var _bar: HBoxContainer
+var _last_win := Vector2i.ZERO
+var _dismissed := false   # người chơi chạm bỏ qua nhắc xoay (đến khi xoay máy lần nữa)
 
 func setup(m: Node) -> void:
 	main = m
@@ -39,7 +41,7 @@ func setup(m: Node) -> void:
 	_hint.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_hint.mouse_filter = Control.MOUSE_FILTER_STOP
 	var l := Label.new()
-	l.text = "Xoay ngang điện thoại để chơi"
+	l.text = "Xoay ngang điện thoại để chơi\n(chạm để bỏ qua)"
 	l.add_theme_font_size_override("font_size", 22)
 	l.add_theme_color_override("font_color", Color("#efe4cc"))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -47,6 +49,10 @@ func setup(m: Node) -> void:
 	l.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_hint.add_child(l)
 	_hint.visible = false
+	_hint.gui_input.connect(func(ev: InputEvent):
+		if (ev is InputEventMouseButton and ev.pressed) or (ev is InputEventScreenTouch and ev.pressed):
+			_dismissed = true
+			_hint.visible = false)
 	add_child(_hint)
 	var win := main.get_window()
 	win.size_changed.connect(_refit)
@@ -58,6 +64,12 @@ func _process(_dt: float) -> void:
 	var in_game: bool = login == null or not (login as Control).visible
 	pad.visible = in_game
 	_bar.visible = in_game
+	# Safari/Chrome iOS đôi khi KHÔNG báo size_changed khi xoay máy -> kiểm tra kích thước mỗi khung hình
+	var ws := DisplayServer.window_get_size()
+	if ws != _last_win:
+		_last_win = ws
+		_dismissed = false
+		_refit()
 
 ## Phóng giao diện theo kích thước thật; hiện nhắc khi màn hình dọc.
 func _refit() -> void:
@@ -66,7 +78,7 @@ func _refit() -> void:
 	if not is_equal_approx(win.content_scale_factor, s):
 		win.content_scale_factor = s
 	var ps := DisplayServer.window_get_size()
-	_hint.visible = ps.y > ps.x
+	_hint.visible = ps.y > ps.x and not _dismissed
 
 func _toggle_fullscreen() -> void:
 	var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
