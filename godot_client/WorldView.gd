@@ -824,12 +824,65 @@ func screen_to_tile(px: Vector2) -> Vector2i:
 	var dd: Vector2 = d + cam_off
 	return anchor + Vector2i(floori(dd.x), floori(dd.y))
 
+## ---- Vùng click quái / NPC / người chơi ------------------------------------------------------------------------------------------------
+## Trước đây chỉ trúng khi chuột nằm ĐÚNG ô thật của server (tiles). Quái chạy: tiles nhảy sang ô kế ngay, còn hình vẽ (vis) trượt theo sau
+## ~0.3s nên click vào HÌNH quái hay rơi vào ô cũ -> trượt; thân quái cao hơn 1 ô cũng không tính.
+## Giờ: hộp click bám theo thân sprite thật (rộng/cao theo CreepSprite.body_height), đặt ở CẢ vị trí đang vẽ lẫn ô thật (quái đang chạy thì phủ cả đoạn giữa),
+## cộng thêm đệm CLICK_PAD. Nhiều thực thể chồng nhau thì chọn con nằm gần tâm hộp nhất. Hộp luôn phủ trọn ô thật nên không bao giờ hẹp hơn cũ.
+const CLICK_PAD := 0.35          # đệm quanh thân sprite (đơn vị ô). TĂNG số này để dễ click hơn, giảm nếu hay chọn nhầm con bên cạnh
+const CLICK_MIN_HALF_W := 0.75   # nửa bề rộng tối thiểu của hộp (ô): quái/người nhỏ vẫn có hộp rộng 1.5 ô
+const CLICK_MIN_TOP := 0.5       # hộp luôn vươn lên trên mép trên ô đứng ít nhất chừng này ô (đầu nhân vật/quái thấp)
+const DEBUG_CLICK_BOXES := false # true = vẽ hộp click: vàng = theo hình đang vẽ, xanh dương = theo ô thật của server
+
+## Nửa bề rộng + số ô vươn lên phía trên của hộp click (đơn vị ô).
+func _click_dims(pid: String) -> Vector2:
+	var hw := CLICK_MIN_HALF_W
+	var top := CLICK_MIN_TOP
+	if kinds.get(pid) == "creature":
+		var nm: String = str(names.get(pid, ""))
+		if CreepSprite.has(nm):
+			var bh := CreepSprite.body_height(nm) / TILE   # chiều cao thân thật (ô)
+			hw = maxf(hw, bh * 0.5 + CLICK_PAD)
+			top = maxf(top, bh - 1.0 + CLICK_PAD)
+	return Vector2(hw, top)
+
+## Các hộp click (px màn hình) của 1 thực thể: [theo hình đang vẽ, theo ô thật] (gộp lại khi đang đứng yên). Dùng đúng hệ toạ độ của actor_screen (có zoom).
+func _click_rects(pid: String) -> Array:
+	var z := 1.0 if _in_draw else zoom
+	var ts := TILE * z
+	var d := _click_dims(pid)
+	var box := Vector2(2.0 * d.x * ts, (d.y + 1.0 + CLICK_PAD) * ts)
+	var off := Vector2((0.5 - d.x) * ts, -d.y * ts)
+	var seen := actor_screen(pid)
+	var out: Array = [Rect2(seen + off, box)]
+	var logical := tile_to_screen(tiles[pid])
+	if logical.distance_to(seen) > 0.5:
+		out.append(Rect2(logical + off, box))
+	return out
+
 func entity_at(px: Vector2) -> String:
-	var t = screen_to_tile(px)
+	var best := ""
+	var best_d := INF
 	for pid in tiles:
-		if tiles[pid] == t and pid != player_id and not invisible.get(pid, false):
-			return pid
-	return ""
+		if pid == player_id or invisible.get(pid, false):
+			continue
+		for r in _click_rects(pid):
+			if not r.has_point(px):
+				continue
+			var c: Vector2 = r.get_center()
+			var nd := Vector2((px.x - c.x) / (r.size.x * 0.5), (px.y - c.y) / (r.size.y * 0.5)).length()   # 0 = tâm hộp, 1 = mép
+			if nd < best_d:
+				best_d = nd
+				best = pid
+	return best
+
+func _draw_click_boxes() -> void:
+	for pid in tiles:
+		if pid == player_id or invisible.get(pid, false):
+			continue
+		var rs := _click_rects(pid)
+		for i in rs.size():
+			draw_rect(rs[i], Color(1.0, 0.9, 0.2, 0.9) if i == 0 else Color(0.3, 0.7, 1.0, 0.9), false, 1.0)
 
 ## Khoảng nghỉ (s) sau lần đổi ô cuối mà vẫn tính là 1 CHUỖI đi liền (chỉ dùng để biết lúc nào reset pha animation
 ## theo thời gian). Không còn dùng để quyết định "đang đi" — xem _walking.
@@ -981,6 +1034,8 @@ func _draw_world():
 		_draw_trees()
 	_flush_guild(1000000)
 	_draw_house_roofs()
+	if DEBUG_CLICK_BOXES:
+		_draw_click_boxes()
 	_in_draw = false
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if zoom > 1.0:

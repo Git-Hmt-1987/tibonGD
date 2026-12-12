@@ -194,13 +194,16 @@ func _set_tab(key: String) -> void:
 	for k in _tab_btns:
 		var b: Button = _tab_btns[k]
 		var on: bool = (k == key)
-		var bg: Color = UiTheme.accent().lightened(0.1) if on else UiTheme.s(Color("#e8ddbf"))
+		var bg: Color = (UiTheme.accent().darkened(0.25) if UiTheme.DARK_GLASS else UiTheme.accent().lightened(0.1)) if on else UiTheme.s(Color("#e8ddbf"))
 		var bd: Color = UiTheme.accent_dark() if on else Color("#c9bfa0")
 		b.add_theme_stylebox_override("normal", CharPanel._box(bg, bd, 2, 5))
 		b.add_theme_stylebox_override("hover", CharPanel._box(bg.lightened(0.1), bd, 2, 5))
 		b.add_theme_stylebox_override("pressed", CharPanel._box(bg.darkened(0.08), bd, 2, 5))
 		for cn in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
-			b.add_theme_color_override(cn, Color.WHITE if on else Color("#2a3354"))
+			# nền tối (DARK_GLASS): UiTheme tự đảo mọi chữ tối thành sáng, nên tab đang chọn dùng nền đồng đậm + chữ trắng,
+			# tab chưa chọn chữ kem sáng (trước đây chữ xanh đậm #2a3354 chìm vào nền tối)
+			var fc: Color = (Color.WHITE if on else Color("#e6dac0")) if UiTheme.DARK_GLASS else (Color.WHITE if on else Color("#2a3354"))
+			b.add_theme_color_override(cn, fc)
 
 func _column(parent: Control) -> VBoxContainer:
 	var v := VBoxContainer.new()

@@ -51,9 +51,11 @@ var picker_search: LineEdit
 var tab_btns := {}
 
 const SPELL_FILTERS := [["all", "Tất cả"], ["appren", "Tấn công"], ["voc", "Hồi / Hỗ trợ"], ["prem", "Triệu hồi"]]
-const ITEM_FILTERS := [["all", "Tất cả"], ["equip", "Trang bị"], ["food", "Food"], ["valuables", "Quý"], ["others", "Pot / Rune / Khác"]]
+const ITEM_FILTERS := [["all", "Tất cả"], ["equip", "Trang bị"], ["food", "Food"], ["potrune", "Pot / Rune"], ["others", "Khác"]]
+## Nhãn loại hiển thị trên thẻ đồ (id loại -> chữ).
+const ITEM_CAT_LABEL := {"equip": "Trang bị", "food": "Food", "potrune": "Pot / Rune", "others": "Khác"}
 const SPELL_COLORS := {"appren": Color(0.95, 0.5, 0.35), "voc": Color(0.45, 0.85, 0.5), "prem": Color(0.72, 0.52, 0.95)}
-const ITEM_COLORS := {"equip": Color(0.55, 0.7, 0.95), "food": Color(0.95, 0.8, 0.4), "valuables": Color(0.95, 0.85, 0.3), "others": Color(0.62, 0.72, 0.85)}
+const ITEM_COLORS := {"equip": Color(0.55, 0.7, 0.95), "food": Color(0.95, 0.8, 0.4), "potrune": Color(0.45, 0.85, 0.75), "others": Color(0.62, 0.72, 0.85)}
 
 var rows := 2                # số thanh đang hiện (1 hoặc 2)
 var bg_panel: Panel
@@ -559,6 +561,15 @@ func _spell_list() -> Array:
 	list.sort_custom(func(a, b): return int(a.get("level", 0)) < int(b.get("level", 0)))
 	return list
 
+## Phân loại cho panel chọn: trang bị / food giữ nguyên; potion + rune (theo tên) -> "potrune"; mọi thứ còn lại (đá quý, vật phẩm khác...) -> "others".
+func _picker_cat(cat: String, nm: String) -> String:
+	if cat == "equip" or cat == "food":
+		return cat
+	var low := nm.to_lower()
+	if low.find("potion") >= 0 or low.find("rune") >= 0:
+		return "potrune"
+	return "others"
+
 func _item_list() -> Array:
 	var list: Array = []
 	for iid in pack.keys():
@@ -567,9 +578,10 @@ func _item_list() -> Array:
 		var e = pack[iid]
 		var n := int(e.get("n", 0)) if e is Dictionary else int(e)
 		var cat := str(e.get("cat", "others")) if e is Dictionary else "others"
+		var nm := _item_name(int(iid))
+		cat = _picker_cat(cat, nm)
 		if picker_filter != "all" and cat != picker_filter:
 			continue
-		var nm := _item_name(int(iid))
 		if picker_query != "" and nm.to_lower().find(picker_query) < 0:
 			continue
 		list.append({"id": int(iid), "n": n, "cat": cat, "name": nm})
@@ -618,8 +630,8 @@ func _fill_picker() -> void:
 			var iid := int(e["id"])
 			var accent2: Color = ITEM_COLORS.get(str(e["cat"]), Color(0.62, 0.72, 0.85))
 			var nm2 := str(e["name"])
-			card = _card(nm2, "x%d · %s" % [int(e["n"]), str(e["cat"])], accent2, IconBtn.load_icon("item_%d" % iid),
-				nm2.left(1).to_upper(), "%s [%s]\nCó %d trong túi" % [nm2, str(e["cat"]), int(e["n"])],
+			card = _card(nm2, "x%d · %s" % [int(e["n"]), str(ITEM_CAT_LABEL.get(str(e["cat"]), "Khác"))], accent2, IconBtn.load_icon("item_%d" % iid),
+				nm2.left(1).to_upper(), "%s [%s]\nCó %d trong túi" % [nm2, str(ITEM_CAT_LABEL.get(str(e["cat"]), "Khác")), int(e["n"])],
 				cur["kind"] == "item" and int(cur["ref"]) == iid)
 			card.pressed.connect(_assign.bind("item", str(iid)))
 		picker_grid.add_child(card)

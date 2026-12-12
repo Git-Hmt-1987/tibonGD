@@ -93,7 +93,7 @@ var auto_cluster: VBoxContainer   # cụm: [Attack Balance Defense Đuổi] trê
 var side_cells := {}              # nút Bạn bè (J) / VIP (V) dọc bên phải khung chat
 var gold_pill: PanelContainer
 var dock: ActionDock     # Panel icon góc phải-dưới
-var chase_btn: IconBtn
+var chase_btn: RunPill
 var skill_labs := {}
 var skill_bars := {}
 var skill_rows := {}   # key -> HBox dòng skill (ẩn/hiện theo _bar_on)
@@ -493,7 +493,7 @@ func _build_bottom_right_icons():
 	top_row.anchor_top = 1.0
 	top_row.anchor_bottom = 1.0
 	add_child(top_row)
-	top_row.add_child(chase_btn)   # Đuổi theo: chỗ cũ của Food/Capacity (căn trái, trên hotbar)
+	top_row.add_child(chase_btn)   # nhãn Run (đuổi theo) căn trái, trên hotbar
 	# Food + Capacity: hàng trên khung chat, sát lề trái
 	info_row = HBoxContainer.new()
 	info_row.add_theme_constant_override("separation", 6)
@@ -511,36 +511,13 @@ func _build_bottom_right_icons():
 	spacer.size_flags_horizontal = SIZE_EXPAND_FILL
 	spacer.mouse_filter = MOUSE_FILTER_IGNORE
 	top_row.add_child(spacer)
+	top_row.add_child(vitals.fight_pill)   # nhãn Atk Bal Def: bên trái khối Auto
 	auto_btn = AutoPill.new()
 	auto_btn.size_flags_horizontal = SIZE_SHRINK_END
 	auto_btn.toggled.connect(_on_auto_btn)   # logic AUTO của user: giữ nguyên (toggled -> _on_auto_btn)
 	auto_btn.settings_pressed.connect(toggle_auto_panel)
 	auto_btn.set_pressed_no_signal(false)
 	top_row.add_child(auto_btn)
-	# 3 icon Attack / Balance / Defense: cột dọc SÁT bên phải panel nhân vật
-	var fr: VBoxContainer = vitals.fight_row
-	fr.anchor_left = 0.0
-	fr.anchor_right = 0.0
-	fr.anchor_top = 0.0
-	fr.anchor_bottom = 0.0
-	fr.offset_left = 8 + 240 + 4
-	fr.offset_right = fr.offset_left + VitalsBlock.ICON_SZ
-	fr.offset_top = 22
-	fr.offset_bottom = 22
-	fr.mouse_filter = MOUSE_FILTER_IGNORE
-	add_child(fr)
-	# Bản đồ / Cài đặt / Thoát: cột dọc cạnh TRÁI minimap, ngay dưới ô Gold
-	var mc: VBoxContainer = dock.map_col
-	mc.anchor_left = 1.0
-	mc.anchor_right = 1.0
-	mc.anchor_top = 0.0
-	mc.anchor_bottom = 0.0
-	mc.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	mc.offset_right = -(228 + 8 + 6)
-	mc.offset_left = mc.offset_right - ActionDock.CELL.x
-	mc.offset_top = 8 + ActionDock.TOP_H + 6
-	mc.offset_bottom = mc.offset_top
-	add_child(mc)
 
 ## 2 nút dọc (Bạn bè J, VIP V) bên PHẢI khung chat.
 func _build_chat_side() -> void:
@@ -555,7 +532,6 @@ func _build_chat_side() -> void:
 	col.offset_top = col.offset_bottom
 	col.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(col)
-	col.add_child(dock.party_cell)   # Party nằm trên cùng, rồi tới Bạn bè, VIP
 	for d in [["friends", "friend_icon", "J", "Bạn bè & tin nhắn (J)"], ["vip", "btn_vip", "V", "Online / VIP (V)"]]:
 		var cell := DockCell.new()
 		cell.setup(str(d[0]), str(d[1]), str(d[2]), str(d[3]), Vector2(40, 40))
@@ -1092,13 +1068,15 @@ func _info_pill(txt: String) -> Array:
 	sb.set_corner_radius_all(15)
 	sb.set_border_width_all(2)
 	sb.border_color = Color("#a98650")
-	sb.content_margin_left = 9
-	sb.content_margin_right = 9
-	sb.content_margin_top = 3
-	sb.content_margin_bottom = 3
+	sb.set_border_width_all(1)
+	sb.content_margin_left = 8
+	sb.content_margin_right = 8
+	sb.content_margin_top = 2
+	sb.content_margin_bottom = 2
 	p.add_theme_stylebox_override("panel", sb)
+	p.size_flags_vertical = SIZE_SHRINK_END   # vừa nội dung, không kéo cao theo hàng
 	UiKit.block_world(p)
-	var l := UiKit.lab_raw(txt, 12, Color("#efe4cc"))
+	var l := UiKit.lab_raw(txt, 11, Color("#efe4cc"))
 	l.add_theme_font_override("font", UiKit.bold_font())
 	l.mouse_filter = MOUSE_FILTER_IGNORE
 	p.add_child(l)

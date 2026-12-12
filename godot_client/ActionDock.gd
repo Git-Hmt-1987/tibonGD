@@ -17,25 +17,20 @@ const LAYOUT := [
 	["char", "btn_char", "C", "Nhân vật & trang bị (C)"],
 	["skills", "btn_skills", "K", "Skills (K)"],
 	["battle", "btn_battle", "B", "Battle list (B)"],
+	["map", "btn_map", "M", "Bản đồ thế giới (M)"],
+	["party", "btn_party", "P", "Party (P)"],
 	["spell", "btn_spell", "O", "Spells (O)"],
 	["hunt", "btn_hunt", "H", "Hunting Task (H)"],
 	["bestiary", "btn_bestiary", "L", "Bestiary & Charm (L)"],
 	["wboss", "btn_wboss", "N", "Mini Boss ngoài map (N)"],
 	["dungeon", "btn_dungeon", "G", "Dungeon (G)"],
-]
-## Các ô đặt ra NGOÀI lưới (TibiaUI gắn vào chỗ khác): cột Cài đặt / Bản đồ / Thoát cạnh minimap, nút Party cạnh khung chat.
-const SIDE_MAP := [
-	["map", "btn_map", "M", "Bản đồ thế giới (M)"],
 	["setting", "btn_setting", "Z", "Cài đặt đồ họa (Z)"],
 	["logout", "btn_logout", "", "Logout"],
 ]
-const PARTY_DEF := ["party", "btn_party", "P", "Party (P)"]
 
-var chase_btn: IconBtn      # nút Đuổi theo — TibiaUI đặt vào cụm Auto (cạnh 3 icon Attack/Balance/Defense), KHÔNG nằm trong dock nữa
+var chase_btn: RunPill      # nút Đuổi theo — TibiaUI đặt vào cụm Auto (cạnh 3 icon Attack/Balance/Defense), KHÔNG nằm trong dock nữa
 var gold_pill: PanelContainer   # ô Gold — TibiaUI đặt lên góc trên cạnh minimap, KHÔNG nằm trong dock nữa
 var logout_cell: DockCell
-var map_col: VBoxContainer   # cột [Bản đồ, Cài đặt, Thoát] — TibiaUI đặt cạnh trái minimap
-var party_cell: DockCell     # nút Party — TibiaUI đặt trên nút Bạn bè (cạnh khung chat)
 var cells := {}             # id -> DockCell
 var gold_lab: Label
 
@@ -64,9 +59,8 @@ func build() -> void:
 	# Gold + nút Đuổi theo được tạo ở đây nhưng TibiaUI đặt ra ngoài dock (gold: góc trên cạnh minimap; chase: cụm Auto)
 	gold_pill = _gold_pill()
 	gold_pill.custom_minimum_size = Vector2(140, TOP_H)
-	chase_btn = _toggle_btn("btn_chase", "Đ", "Đuổi theo target: BẬT = đuổi + đánh · TẮT = đứng im, chỉ đánh khi trong tầm (F)", Color(0.85, 0.55, 0.25))
+	chase_btn = RunPill.new()
 	chase_btn.set_pressed_no_signal(true)   # mặc định BẬT, khớp server
-	chase_btn._apply_tex_tint()
 	chase_btn.toggled.connect(func(on: bool): chase_toggled.emit(on))
 
 	# --- lưới 5x2
@@ -84,21 +78,7 @@ func build() -> void:
 			cell.pressed.connect(func(): action.emit(cid))
 			cells[cid] = cell
 		g.add_child(cell)
-	map_col = VBoxContainer.new()
-	map_col.add_theme_constant_override("separation", GAP)
-	map_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for d in SIDE_MAP:
-		var c := DockCell.new()
-		c.setup(str(d[0]), str(d[1]), str(d[2]), str(d[3]), CELL)
-		var cid2 := str(d[0])
-		c.pressed.connect(func(): action.emit(cid2))
-		cells[cid2] = c
-		map_col.add_child(c)
 	logout_cell = cells["logout"]
-	party_cell = DockCell.new()
-	party_cell.setup(str(PARTY_DEF[0]), str(PARTY_DEF[1]), str(PARTY_DEF[2]), str(PARTY_DEF[3]), Vector2(40, 40))
-	party_cell.pressed.connect(func(): action.emit("party"))
-	cells["party"] = party_cell
 
 
 func _toggle_btn(icon_name: String, glyph: String, tip: String, accent: Color) -> IconBtn:

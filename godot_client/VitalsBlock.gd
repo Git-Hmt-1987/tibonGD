@@ -33,7 +33,7 @@ const ICON_SZ := 24   # cỡ icon trạng thái (hàng dưới panel nhân vật
 
 var train_bar: ProgressBar   # thanh Training (quỹ tập bù nhìn) nằm ngay dưới MP
 var train_time: Label
-var fight_row: VBoxContainer   # 3 icon Attack / Balance / Defense xếp DỌC: TibiaUI đặt sát bên phải panel nhân vật
+var fight_pill: FightPill   # nhãn "Atk Bal Def" có đèn: TibiaUI đặt cạnh trái khối Auto
 var icons: HFlowContainer    # hàng icon trạng thái đặt NGAY DƯỚI panel nhân vật (TibiaUI add_child sau vitals)
 
 func build() -> void:
@@ -110,17 +110,8 @@ func build() -> void:
 	icons.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	icons.add_theme_constant_override("h_separation", 5)
 	icons.add_theme_constant_override("v_separation", 5)
-	fight_row = VBoxContainer.new()
-	fight_row.add_theme_constant_override("separation", 5)
-	for m in FIGHT_MODES:
-		var b := IconBtn.new()
-		b.toggle_mode = true
-		b.track_lit = true
-		b.setup("fight_" + str(m[0]), str(m[1]), str(m[2]), Vector2(ICON_SZ, ICON_SZ), m[3])
-		_no_bg(b)
-		b.pressed.connect(_on_fight.bind(str(m[0])))
-		fight_row.add_child(b)
-		fight_btns[str(m[0])] = b
+	fight_pill = FightPill.new()
+	fight_pill.selected.connect(_on_fight)
 	prem_btn = IconBtn.new()
 	prem_btn.toggle_mode = true
 	prem_btn.track_lit = true
@@ -151,8 +142,8 @@ func _no_bg(b: Button) -> void:
 		b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
 
 func set_fight(mode: String) -> void:
-	for k in fight_btns:
-		fight_btns[k].button_pressed = (k == mode)
+	if fight_pill != null:
+		fight_pill.set_mode(mode)
 
 func set_premium(on: bool) -> void:
 	_prem = on
