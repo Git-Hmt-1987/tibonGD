@@ -170,6 +170,9 @@ func _save() -> void:
 func _load() -> void:
 	var f := ConfigFile.new()
 	if f.load(SAVE_PATH) != OK:
+		if Mobile.is_mobile():   # lần đầu trên điện thoại: mặc định mức "Vừa" cho nhẹ máy
+			for k in PRESETS["mid"]:
+				cfg[k] = PRESETS["mid"][k]
 		return
 	for k in cfg.keys():
 		cfg[k] = bool(f.get_value("gfx", k, cfg[k]))

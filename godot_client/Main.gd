@@ -210,6 +210,8 @@ func _ready():
 	login_screen.enter_requested.connect(func(slot): _queue({"op": "enter", "slot": slot}))
 	get_viewport().size_changed.connect(_layout)
 	_layout()
+	if Mobile.is_mobile():
+		_setup_mobile()
 	_place(player_id, Vector2i(20, 20), "player")
 	_push_top()
 	ui.add_log("server", "Đăng nhập tài khoản và chọn nhân vật để vào game.")
@@ -222,6 +224,15 @@ func _queue(msg: Dictionary) -> void:
 	pending_out.append(msg)
 	if not connecting and ws.get_ready_state() == WebSocketPeer.STATE_CLOSED:
 		_connect()
+
+## Bản web trên điện thoại / máy tính bảng: cần điều khiển ảo + nút zoom + phóng giao diện (xem MobileLayer.gd).
+var touch_dir := Vector2i.ZERO   # hướng đi từ cần điều khiển ảo (0,0 = thả)
+var mobile_layer: MobileLayer
+
+func _setup_mobile() -> void:
+	mobile_layer = MobileLayer.new()
+	add_child(mobile_layer)
+	mobile_layer.setup(self)
 
 func _layout():
 	var vp = get_viewport_rect().size
@@ -1477,6 +1488,8 @@ func _held_move(dt: float) -> void:
 	var d := Vector2i.ZERO
 	if not _held_keys.is_empty() and not (get_viewport().gui_get_focus_owner() is LineEdit):   # đang gõ chat thì không đi
 		d = _held_dir()
+	if touch_dir != Vector2i.ZERO and not (get_viewport().gui_get_focus_owner() is LineEdit):   # cần điều khiển ảo (điện thoại)
+		d = touch_dir
 	_hold_hb -= dt
 	if d != _sent_dir or (d != Vector2i.ZERO and _hold_hb <= 0.0):
 		var changed := d != _sent_dir
