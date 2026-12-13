@@ -9,6 +9,7 @@ signal buy_item(npc_id: String, item: int, n: int)
 signal buy_spell(npc_id: String, spell: String)
 signal sell_item(npc_id: String, item: int, n: int)
 signal travel(npc_id: String, map_id: String)   # NPC Dịch Chuyển: đi tới thành phố map_id
+signal promote(npc_id: String)   # NPC Promotion: mua thăng cấp nghề
 signal closed(npc_id: String)
 
 const MAX_QTY := 100   # mirror server npc.MAX_QTY
@@ -179,7 +180,7 @@ func _clear_body() -> void:
 
 func _refresh() -> void:
 	var typ := str(data.get("type", ""))
-	var tele := typ == "teleport"          # Dịch Chuyển: chỉ một danh sách điểm đến
+	var tele := typ == "teleport" or typ == "promotion"   # Dịch Chuyển / Promotion: chỉ một danh sách, không có tab Bán
 	tabs_box.visible = not tele and typ != "spell"   # NPC bán spell cũng chỉ có Mua
 	if tele or typ == "spell":
 		tab = "buy"
@@ -191,6 +192,8 @@ func _refresh() -> void:
 	gold_lab.text = UiKit.fmt_int(bag_gold)
 	gold_pill.tooltip_text = "Gold trong túi: %s\nBank: %s" % [UiKit.fmt_int(bag_gold), UiKit.fmt_int(bank)]
 	info_lab.text = "Bank: %s gp   ·   Sức chứa còn: %.2f oz" % [UiKit.fmt_int(bank), float(data.get("cap", 0)) / 100.0]
+	if typ == "promotion":
+		info_lab.text = "Bank: %s gp" % UiKit.fmt_int(bank)
 	_clear_body()
 	if tab == "sell":
 		_build_sell()
@@ -219,6 +222,8 @@ func _build_buy() -> void:
 	for r in Pager.slice(list, pager.page, PER_PAGE):
 		if r.has("map"):
 			area.add_child(_travel_row(r))
+		elif r.has("state"):
+			area.add_child(_promo_row(r))
 		elif r.has("spell"):
 			area.add_child(_spell_row(r))
 		else:
@@ -371,6 +376,30 @@ func _travel_row(r: Dictionary) -> Control:
 	var mid := str(r.get("map", ""))
 	b.pressed.connect(func(): travel.emit(npc_id, mid))
 	h.add_child(b)
+	return card
+
+
+## Hàng thăng cấp (NPC Promotion): "Elder Druid" + điều kiện (level, Premium) + giá + nút Mua. state do server tính.
+func _promo_row(r: Dictionary) -> Control:
+	var price := int(r.get("price", 0))
+	var st := str(r.get("state", "ok"))
+	var cap := "Cần level %d" % int(r.get("level", 20))
+	if bool(r.get("premium", false)):
+		cap += " · Premium"
+	var card := _row_card()
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 8)
+	card.add_child(h)
+	h.add_child(_name_box("%s → %s" % [str(r.get("from", "?")), str(r.get("name", "?"))], cap))
+	h.add_child(_price_box(price))
+	var label := "Đã thăng cấp" if st == "promoted" else "Mua"
+	var b := _act_btn(label, st == "ok", 100)
+	b.pressed.connect(func(): promote.emit(npc_id))
+	h.add_child(b)
+	if st != "ok" and st != "promoted":
+		var why := {"level": "Chưa đủ level.", "premium": "Cần tài khoản Premium.", "money": "Không đủ gold.", "none": "Nghề này không thăng cấp."}
+		card.tooltip_text = str(why.get(st, ""))
+		b.tooltip_text = card.tooltip_text
 	return card
 
 

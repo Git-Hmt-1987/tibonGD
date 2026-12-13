@@ -12,7 +12,7 @@ signal delete_requested(slot: int, password: String)
 signal enter_requested(slot: int)
 
 const VOCS := [["Knight", 4], ["Paladin", 3], ["Druid", 2], ["Sorcerer", 1], ["Monk", 9]]
-const VOC_NAMES := {1: "Sorcerer", 2: "Druid", 3: "Paladin", 4: "Knight", 9: "Monk"}
+const VOC_NAMES := {1: "Sorcerer", 2: "Druid", 3: "Paladin", 4: "Knight", 5: "Master Sorcerer", 6: "Elder Druid", 7: "Royal Paladin", 8: "Elite Knight", 9: "Monk", 10: "Exalted Monk"}
 const BG_FILES := ["ui/misc/background_login_panel.png", "ui/panels/background_login_panel.png", "ui/background_login_panel.png", "ui/misc/login_bg.png"]
 ## Thông tin hiển thị khi chọn nghề. stars = [Máu, Mana, Tấn công, Phòng thủ] (1–5, chỉ để so sánh tương đối).
 ## spells = spell khởi đầu [tên, câu thần chú, mana] (lấy từ spells.json, cấp 1).

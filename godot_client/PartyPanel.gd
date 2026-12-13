@@ -6,7 +6,7 @@ extends PanelContainer
 
 signal action(op: String, args: Dictionary)
 
-const VOC_SHORT := {1: "Sorc", 2: "Druid", 3: "Pal", 4: "Knight", 9: "Monk"}
+const VOC_SHORT := {1: "Sorc", 2: "Druid", 3: "Pal", 4: "Knight", 5: "M.Sorc", 6: "E.Druid", 7: "R.Pal", 8: "E.Knight", 9: "Monk", 10: "Ex.Monk"}
 const COL_LEADER := Color(1.0, 0.85, 0.35)
 const COL_NAME := Color(0.9, 0.95, 1.0)
 const COL_FAR := Color(0.55, 0.58, 0.65)

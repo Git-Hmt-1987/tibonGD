@@ -13,6 +13,7 @@ signal auto_cfg_changed(cfg: Dictionary)   # panel Auto đổi cấu hình -> Ma
 signal logout_pressed
 signal vip_pressed
 signal wboss_pressed      # ô N trong ActionDock: Main mở/đóng panel Mini Boss ngoài map
+signal highscores_pressed   # ô R trong ActionDock: Main mở/đóng panel Highscores
 signal bestiary_pressed   # ô L trong ActionDock: Main mở/đóng panel Bestiary
 signal friends_pressed   # ô J trong ActionDock: Main mở/đóng panel Bạn bè
 signal hunt_pressed   # ô H trong ActionDock: Main mở/đóng panel Hunting
@@ -77,7 +78,7 @@ const SKILL_NAMES := {"m": "Magic", "0": "Fist", "1": "Club", "2": "Sword",
 const STATUS_ICON := 30
 const CHAT_FONT := 12    # cỡ chữ khung Chat (log + ô nhập); chỉnh ở đây
 const BATTLE_FONT := 14  # cỡ chữ tên quái trong Battle
-const VOC_NAMES := {1: "Sorcerer", 2: "Druid", 3: "Paladin", 4: "Knight", 9: "Monk"}
+const VOC_NAMES := {1: "Sorcerer", 2: "Druid", 3: "Paladin", 4: "Knight", 5: "Master Sorcerer", 6: "Elder Druid", 7: "Royal Paladin", 8: "Elite Knight", 9: "Monk", 10: "Exalted Monk"}
 
 var minimap: Minimap
 var tgt_name: Label
@@ -579,6 +580,7 @@ func _on_fun(which: String):
 		"dungeon": dungeon_pressed.emit()
 		"friends": friends_pressed.emit()
 		"bestiary": bestiary_pressed.emit()
+		"highscores": highscores_pressed.emit()
 		"wboss": wboss_pressed.emit()
 		"logout": logout_pressed.emit()
 

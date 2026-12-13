@@ -9,7 +9,7 @@ signal cast_pressed(spell_id: String)
 signal summon_list_needed
 
 const PER_PAGE := 5   # 5 dòng spell mỗi trang (panel thấp hơn, vừa màn điện thoại)
-const VOC_NAMES := {1: "Sorcerer", 2: "Druid", 3: "Paladin", 4: "Knight", 9: "Monk"}
+const VOC_NAMES := {1: "Sorcerer", 2: "Druid", 3: "Paladin", 4: "Knight", 5: "Master Sorcerer", 6: "Elder Druid", 7: "Royal Paladin", 8: "Elite Knight", 9: "Monk", 10: "Exalted Monk"}
 const TABS := [["appren", "Tấn công"], ["voc", "Hồi/Hỗ trợ"], ["prem", "Triệu hồi"]]
 const TAB_NAMES := {"appren": "Tấn công", "voc": "Hồi / Hỗ trợ", "prem": "Triệu hồi"}
 

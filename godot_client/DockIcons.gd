@@ -141,6 +141,13 @@ static func draw(ci: CanvasItem, id: String, c: Vector2, s: float) -> void:
 			ci.draw_circle(_p(c, s, 0.05, 0.15), s * 0.26, Color(0.4, 0.2, 0.1))
 			for dx in [-0.3, -0.1, 0.1, 0.3]:
 				ci.draw_circle(_p(c, s, 0.05 + dx * 1.0, -0.32 - (0.12 if absf(dx) < 0.2 else 0.0)), s * 0.1, Color(0.4, 0.2, 0.1))
+		"highscores":   # cúp vàng
+			var gold := Color(0.98, 0.8, 0.25)
+			ci.draw_arc(_p(c, s, -0.62, -0.28), s * 0.28, PI * 0.5, PI * 1.5, 10, gold.darkened(0.2), maxf(2.0, s * 0.14))
+			ci.draw_arc(_p(c, s, 0.62, -0.28), s * 0.28, -PI * 0.5, PI * 0.5, 10, gold.darkened(0.2), maxf(2.0, s * 0.14))
+			_poly(ci, c, s, [Vector2(-0.6, -0.85), Vector2(0.6, -0.85), Vector2(0.45, 0.1), Vector2(0.0, 0.35), Vector2(-0.45, 0.1)], gold)
+			_rrs(ci, c, s, -0.12, 0.3, 0.24, 0.35, gold.darkened(0.15), 1)
+			_rrs(ci, c, s, -0.5, 0.62, 1.0, 0.28, gold.darkened(0.3), int(s * 0.1))
 		"dungeon":   # cổng vòm hầm ngục: đá xám, cửa tối có hai mắt đỏ, bậc thang
 			var stone := Color(0.58, 0.58, 0.64)
 			_rrs(ci, c, s, -0.95, -0.95, 1.9, 1.9, stone, int(s * 0.28))

@@ -12,7 +12,7 @@ signal unread_changed(total: int)        # số tin chưa đọc đổi: Main nh
 const PANEL_W := 780.0
 const PANEL_H := 560.0
 const LIST_W := 330
-const VOC := {0: "", 1: "Sorcerer", 2: "Druid", 3: "Paladin", 4: "Knight", 9: "Monk"}
+const VOC := {0: "", 1: "Sorcerer", 2: "Druid", 3: "Paladin", 4: "Knight", 5: "Master Sorcerer", 6: "Elder Druid", 7: "Royal Paladin", 8: "Elite Knight", 9: "Monk", 10: "Exalted Monk"}
 const ICONS := ["", "♥", "★", "☠", "✚", "♪", "⚑", "☀", "☾", "✿", "⚔"]     # icon 0..10 (server: FRIEND_ICON_MAX)
 const LOG_MAX := 200
 const ON_COL := Color("#2f8f46")

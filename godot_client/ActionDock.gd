@@ -24,6 +24,7 @@ const LAYOUT := [
 	["bestiary", "btn_bestiary", "L", "Bestiary & Charm (L)"],
 	["wboss", "btn_wboss", "N", "Mini Boss ngoài map (N)"],
 	["dungeon", "btn_dungeon", "G", "Dungeon (G)"],
+	["highscores", "btn_hightscores", "R", "Highscores (R)"],
 	["setting", "btn_setting", "Z", "Cài đặt đồ họa (Z)"],
 	["logout", "btn_logout", "", "Logout"],
 ]

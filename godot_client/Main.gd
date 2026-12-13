@@ -40,7 +40,8 @@ var last_cast_element := ""   # element của spell mình vừa cast (D5: màu f
 var last_cast_t := -99.0
 var own_weapon_elem := ""   # [VFX] thuộc tính vũ khí đang cầm (server gửi trong gói equip: ice|fire|energy|earth|death|holy|"")
 var last_cast_spell := ""   # [SKIN] id spell mình vừa cast (chọn sprite fx/spell/<id>)
-const VOC_NAMES := {1: "Sorcerer", 2: "Druid", 3: "Paladin", 4: "Knight", 9: "Monk"}
+const VOC_NAMES := {1: "Sorcerer", 2: "Druid", 3: "Paladin", 4: "Knight", 5: "Master Sorcerer", 6: "Elder Druid", 7: "Royal Paladin", 8: "Elite Knight", 9: "Monk", 10: "Exalted Monk"}
+const VOC_ROOT := {5: 1, 6: 2, 7: 3, 8: 4, 10: 9}   # nghề thăng cấp -> nghề gốc (vocations.xml fromvoc): sprite + lọc spell theo nghề gốc
 const NPC_RANGE := 4          # mirror server npc.RANGE (npc.cpp canInteract range 4)
 const NPC_COLORS := {"Spell": [0.7, 0.45, 1.0], "Trang bị": [0.85, 0.55, 0.2], "Vật dụng": [0.3, 0.75, 0.4],
 	"Potion": [0.9, 0.3, 0.35], "Dịch Chuyển": [0.25, 0.8, 0.95], "Nhà": [0.85, 0.35, 0.3]}   # màu áo NPC theo tên (chỉ để phân biệt, chưa có sprite)
@@ -49,6 +50,7 @@ var depot_panel: DepotPanel          # Hòm đồ + Bank (click NPC type depot)
 var boss_lever_panel: BossLeverPanel   # cần gạt boss + đồng hồ phòng boss (server boss_rooms.py)
 var settings_panel: SettingsPanel   # Cài đặt đồ họa (mức Cao/Vừa/Thấp, bật/tắt lớp): phím Z hoặc icon btn_setting trong ActionDock
 var miniboss_panel: MiniBossPanel   # Mini boss ngoài map kiểu Ragnarok (server world_bosses.py): icon N trong ActionDock / phím N
+var highscore_panel: HighscorePanel   # bảng xếp hạng: icon R trong ActionDock / phím R
 var bestiary_panel: BestiaryPanel    # Bestiary + Charm (server bestiary.py): icon L trong ActionDock / phím L
 var friends_panel: FriendsPanel     # Bạn bè + tin nhắn riêng (server social.py): phím J
 var hunting_panel: HuntingPanel      # Hunting Task (server hunting.py): icon H trong ActionDock / phím H
@@ -97,6 +99,7 @@ func _ready():
 	world_map_panel.build()
 	world_map_panel.need_data.connect(func(): _send({"op": "world_map"}))
 	ui.map_pressed.connect(func(): world_map_panel.toggle())   # ô M trong ActionDock
+	npc_panel.promote.connect(func(nid): _send({"op": "npc_promote", "id": nid}))   # NPC Promotion
 	npc_panel.travel.connect(func(nid, mp): _send({"op": "npc_travel", "id": nid, "map": mp}))   # NPC Dịch Chuyển
 	npc_panel.closed.connect(func(nid): _send({"op": "npc_close", "id": nid}))
 	depot_panel = DepotPanel.new()   # Hòm đồ kiêm Bank: gửi/lấy đồ + gửi/rút tiền (server depot.py)
@@ -135,6 +138,11 @@ func _ready():
 	friends_panel.build()
 	friends_panel.request.connect(func(m): _send(m))
 	ui.friends_pressed.connect(func(): friends_panel.toggle())   # ô J trong ActionDock (trước đây thiếu nối -> bấm icon không mở panel)
+	highscore_panel = HighscorePanel.new()
+	ui.add_child(highscore_panel)
+	highscore_panel.build()
+	highscore_panel.request.connect(func(m): _send(m))
+	ui.highscores_pressed.connect(func(): highscore_panel.toggle())
 	bestiary_panel = BestiaryPanel.new()
 	ui.add_child(bestiary_panel)
 	bestiary_panel.build()
@@ -273,6 +281,7 @@ func _process(dt):
 	ui.dock.set_lit("hunt", hunting_panel.visible)
 	ui.dock.set_lit("dungeon", dungeon_panel.visible)
 	ui.dock.set_lit("bestiary", bestiary_panel.visible)
+	ui.dock.set_lit("highscores", highscore_panel.visible)
 	ui.dock.set_lit("setting", settings_panel.visible)
 	ui.dock.set_lit("wboss", miniboss_panel.visible)   # ô L sáng viền khi panel Bestiary đang mở
 	# arena AUTO: hiện khi Auto bật hoặc khi đang mở panel cấu hình (xem trước kích thước).
@@ -359,6 +368,8 @@ func _handle(msg: Dictionary):
 			friends_panel.reset()
 			bestiary_panel.hide_silent()
 			bestiary_panel.reset()
+			highscore_panel.hide_silent()
+			highscore_panel.reset()
 			boss_lever_panel.hide_silent()
 			miniboss_panel.hide_silent()
 			miniboss_panel.reset()
@@ -378,6 +389,8 @@ func _handle(msg: Dictionary):
 			friends_panel.reset()
 			bestiary_panel.hide_silent()
 			bestiary_panel.reset()
+			highscore_panel.hide_silent()
+			highscore_panel.reset()
 			boss_lever_panel.hide_silent()
 			miniboss_panel.hide_silent()
 			miniboss_panel.reset()
@@ -395,7 +408,7 @@ func _handle(msg: Dictionary):
 			ui.party_panel.invites.clear()
 			ui.set_party({"id": null, "members": [], "invites": []})   # vào game mới: chưa ở party
 			my_voc = int(msg.get("vocation", 4))
-			world.vocations[new_id] = my_voc   # animation theo vocation (VocSprite.SPECS)
+			world.vocations[new_id] = int(VOC_ROOT.get(my_voc, my_voc))   # animation theo vocation (VocSprite.SPECS)
 			target = ""
 			stats = {"level": msg.get("level", 8), "exp": msg.get("exp", 0), "hp": msg.get("hp", 150),
 				"max_hp": msg.get("max_hp", max_hp_for(int(msg.get("level", 8))))}
@@ -448,7 +461,7 @@ func _handle(msg: Dictionary):
 		"spawn":
 			world.set_invisible(str(msg["id"]), bool(msg.get("invisible", false)))
 			if msg.has("vocation"):
-				world.vocations[str(msg["id"])] = int(msg["vocation"])   # net.pub gửi vocation cho người chơi khác (14/10/2026)
+				world.vocations[str(msg["id"])] = int(VOC_ROOT.get(int(msg["vocation"]), int(msg["vocation"])))   # net.pub gửi vocation cho người chơi khác (14/10/2026)
 			_place(str(msg["id"]), Vector2i(int(msg["x"]), int(msg["y"])),
 				str(msg.get("kind", "player")), str(msg.get("name", "")),
 				int(msg.get("hp", 1)), int(msg.get("max_hp", 1)))
@@ -723,7 +736,7 @@ func _handle(msg: Dictionary):
 			spell_info = {}
 			for sp in msg.get("spells", []):
 				spell_info[str(sp.get("id", ""))] = sp
-			ui.refresh_spells(msg.get("spells", []), my_voc)
+			ui.refresh_spells(msg.get("spells", []), int(VOC_ROOT.get(my_voc, my_voc)))
 		"summon_list":
 			ui.spell_panel.set_summons(msg.get("list", []), str(msg.get("default", "")))
 		"backpack":
@@ -816,6 +829,14 @@ func _handle(msg: Dictionary):
 			hunting_panel.set_data(msg)
 		"hunt_slot":
 			hunting_panel.set_slot(msg)
+		"highscores":
+			highscore_panel.set_data(msg)
+		"vocation":   # server: nhân vật vừa thăng cấp (NPC Promotion) — đổi tên nghề, sprite vẫn theo nghề gốc
+			var vid := int(msg.get("vocation", 4))
+			world.vocations[str(msg.get("id", ""))] = int(VOC_ROOT.get(vid, vid))
+			if str(msg.get("id", "")) == player_id:
+				my_voc = vid
+				_push_status()
 		"bestiary_classes":
 			bestiary_panel.set_classes(msg)
 		"bestiary_races":
@@ -1102,7 +1123,7 @@ func _over_ui(pos: Vector2) -> bool:
 
 ## Đăng ký các panel/thanh không dựng bằng UiKit.panel()/TibiaUI._panel() vào group "ui_block".
 func _register_ui_blockers() -> void:
-	for c in [npc_panel, depot_panel, house_panel, market_panel, pointshop_panel, hunting_panel, dungeon_panel, friends_panel, bestiary_panel, miniboss_panel, boss_lever_panel, world_map_panel, ui.spell_panel, ui.auto_panel, ui.dock, ui.hotbar, ui.hotbar.picker, ui.minimap, ui.vitals]:
+	for c in [npc_panel, depot_panel, house_panel, market_panel, pointshop_panel, hunting_panel, dungeon_panel, friends_panel, bestiary_panel, highscore_panel, miniboss_panel, boss_lever_panel, world_map_panel, ui.spell_panel, ui.auto_panel, ui.dock, ui.hotbar, ui.hotbar.picker, ui.minimap, ui.vitals]:
 		if c != null:
 			UiKit.block_world(c)
 
@@ -1131,6 +1152,7 @@ func _unhandled_input(e):
 			KEY_G: dungeon_panel.toggle()
 			KEY_J: friends_panel.toggle()
 			KEY_L: bestiary_panel.toggle()
+			KEY_R: highscore_panel.toggle()
 			KEY_N: miniboss_panel.toggle()
 			KEY_M: world_map_panel.toggle()
 			KEY_Z: settings_panel.toggle()
