@@ -760,8 +760,8 @@ func _build_spell_panel():
 	spell_panel.anchor_bottom = 0.5
 	spell_panel.offset_left = -390
 	spell_panel.offset_right = 390
-	spell_panel.offset_top = -285
-	spell_panel.offset_bottom = 285
+	spell_panel.offset_top = -255   # cao 510px (trước 570): vừa màn điện thoại ngang
+	spell_panel.offset_bottom = 255
 	spell_panel.visible = false
 	add_child(spell_panel)
 	spell_panel.build()

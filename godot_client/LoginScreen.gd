@@ -442,12 +442,11 @@ func _build_create(root: VBoxContainer) -> void:
 	var hint := _label("Chỉ chữ cái, 3–16 ký tự. Nghề không đổi được sau khi tạo.", 11, UiTheme.muted())
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	left.add_child(hint)
-	left.add_child(_label("Chọn nghề", 13, UiTheme.muted(), true))
 	for vo in VOCS:
 		var vid: int = vo[1]
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(0, 62)
+		b.custom_minimum_size = Vector2(0, 58)
 		var h := HBoxContainer.new()
 		h.set_anchors_preset(Control.PRESET_FULL_RECT)
 		h.offset_left = 6
@@ -481,23 +480,29 @@ func _build_create(root: VBoxContainer) -> void:
 		left.add_child(b)
 		_voc_btns[vid] = b
 	# --- cột phải: xem trước nghề
+	var rcol := VBoxContainer.new()   # cột phải: xem trước nghề + thông báo + 2 nút NGAY DƯỚI khung xem trước
+	rcol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rcol.add_theme_constant_override("separation", 6)
+	cols.add_child(rcol)
 	_pv = VBoxContainer.new()
-	_pv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_pv.add_theme_constant_override("separation", 6)
-	cols.add_child(_pv)
+	rcol.add_child(_pv)
+	var fill := Control.new()   # đẩy 2 nút xuống đáy cột phải -> đáy bằng với đáy danh sách nghề bên trái
+	fill.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	rcol.add_child(fill)
 	_create_msg = _msg_label()
-	v.add_child(_create_msg)
+	rcol.add_child(_create_msg)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
-	v.add_child(row)
+	rcol.add_child(row)
 	var back := _button("◂ Quay lại", func(): _show_page(_page_chars), "plain", 38)
-	back.custom_minimum_size = Vector2(120, 38)
+	back.custom_minimum_size = Vector2(110, 38)
 	row.add_child(back)
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(sp)
 	var ok := _button("Tạo nhân vật", _on_create, "primary", 38)
-	ok.custom_minimum_size = Vector2(160, 38)
+	ok.custom_minimum_size = Vector2(150, 38)
 	row.add_child(ok)
 	_pick_voc(4)
 
@@ -532,9 +537,10 @@ func _fill_preview() -> void:
 	m.add_child(v)
 	var big := VocView.new()
 	big.voc = _sel_voc
-	big.zoom = 1.9
+	big.zoom = 1.6
+	big.centered = true
 	big.bg = UiTheme.accent_light()
-	big.custom_minimum_size = Vector2(0, 170)
+	big.custom_minimum_size = Vector2(0, 104)   # khung nhân vật thấp hơn (trước 170) -> panel tạo nhân vật gọn, không tràn màn hình điện thoại
 	v.add_child(big)
 	var nm := _label("%s  ·  %s" % [info["title"], VOC_NAMES.get(_sel_voc, "")], 17, Color(0.1, 0.1, 0.15), true)
 	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -701,6 +707,10 @@ func show_chars(slots: int, chars: Array) -> void:
 	_show_page(_page_chars)
 
 
+## true khi màn đăng nhập / chọn nhân vật đang hiện (node LoginScreen luôn "visible", chỉ _root được ẩn khi vào game).
+func is_open() -> bool:
+	return _root != null and _root.visible
+
 func hide_screen() -> void:
 	_root.visible = false
 	_pw.text = ""
@@ -775,6 +785,7 @@ func _on_enter(slot: int) -> void:
 
 ## Hình nghề (idle, hướng xuống) phóng to theo `zoom`, đặt trên nền màu bo nhỏ. Chỉ để trang trí/xem trước.
 class VocView extends Control:
+	var centered := false
 	var voc := 4
 	var zoom := 1.0
 	var bg := Color(0, 0, 0, 0)
@@ -798,6 +809,8 @@ class VocView extends Control:
 		var feet: Vector2 = f["feet"]
 		var sc: float = float(sp["scale"]) * 1.5 * zoom
 		var base := Vector2(size.x * 0.5, size.y - 6.0)
+		if centered:   # canh nhân vật giữa khung theo chiều dọc (xem trước nghề), thay vì đứng sát đáy
+			base.y = (size.y + feet.y * sc) * 0.5
 		var rect := Rect2(base - feet * sc, src.size * sc)
 		if f["flip"]:
 			rect.position.x = base.x - (src.size.x - feet.x) * sc

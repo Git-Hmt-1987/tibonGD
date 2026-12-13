@@ -10,7 +10,7 @@ extends PanelContainer
 signal need_data()
 
 const PANEL_W := 1000.0
-const PANEL_H := 640.0
+const PANEL_H := 440.0   # thấp hơn panel Character để vừa màn hình điện thoại ngang (nội dung bên phải cuộn được)
 const SIDE_K := 0.16   # cạnh ô vuông của map trên sơ đồ = w * SIDE_K (mirror server worldmap.SIDE_K)
 const ZOOM_MIN := 0.35
 const ZOOM_MAX := 9.0
@@ -105,9 +105,9 @@ func build() -> void:
 	# chip vàng góc trái-trên: bạn đang ở đâu / level
 	info_lab = Label.new()
 	var isb := StyleBoxFlat.new()
-	isb.bg_color = Color("#e9b94a")
+	isb.bg_color = Color("#3a2c12")   # nền đồng sẫm + chữ sáng (nền vàng cũ làm chữ nâu đậm bị đảo thành sáng -> không đọc được)
 	isb.set_corner_radius_all(4)
-	isb.border_color = Color("#b98a2a")
+	isb.border_color = Color("#d9a63a")
 	isb.set_border_width_all(2)
 	isb.content_margin_left = 8
 	isb.content_margin_right = 8
@@ -116,7 +116,7 @@ func build() -> void:
 	info_lab.add_theme_stylebox_override("normal", isb)
 	info_lab.add_theme_font_size_override("font_size", 13)
 	info_lab.add_theme_font_override("font", UiKit.bold_font())
-	info_lab.add_theme_color_override("font_color", Color("#3a2a08"))
+	info_lab.add_theme_color_override("font_color", Color("#ffe9b0"))
 	canvas.add_child(info_lab)
 	info_lab.position = Vector2(8, 8)
 	# nút phóng/thu góc phải-trên
@@ -154,7 +154,12 @@ func build() -> void:
 	body.add_child(right)
 	card_box = VBoxContainer.new()
 	card_box.add_theme_constant_override("separation", 8)
-	right.add_child(card_box)
+	card_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var card_scroll := ScrollContainer.new()   # thẻ thông tin cuộn được -> không ép chiều cao panel (điện thoại màn thấp)
+	card_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	card_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right.add_child(card_scroll)
+	card_scroll.add_child(card_box)
 	# bộ dựng ảnh nền map (SubViewport vẽ 1 lần / map rồi lưu thành texture)
 	_tv = SubViewport.new()
 	_tv.size = Vector2i(THUMB_PX, THUMB_PY)
@@ -369,7 +374,7 @@ func _fill_card() -> void:
 	var m: Dictionary = maps[id]
 	# ảnh map
 	var pic := TextureRect.new()
-	pic.custom_minimum_size = Vector2(0, 150)
+	pic.custom_minimum_size = Vector2(0, 120)
 	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	pic.texture = _thumbs.get(id, null)
@@ -709,5 +714,5 @@ func _draw_legend(sz: Vector2) -> void:
 	var x := r.position.x + 12.0
 	for it in items:
 		canvas.draw_circle(Vector2(x + 5.0, r.position.y + 13.0), 5.5, it[0])   # chấm màu hình tròn
-		canvas.draw_string(font, Vector2(x + 15.0, r.position.y + 18.0), str(it[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#2a2a30"))
+		canvas.draw_string(font, Vector2(x + 15.0, r.position.y + 18.0), str(it[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#efe4cc") if UiTheme.DARK_GLASS else Color("#2a2a30"))   # nền viên thuốc đã tối -> chữ sáng
 		x += 18.0 + _text_w(str(it[1]), 12) + 10.0

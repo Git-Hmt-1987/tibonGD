@@ -102,12 +102,19 @@ static func watch(tree: SceneTree) -> void:
 
 static func _on_added(n: Node) -> void:
 	if n is Control:
-		_fix_node.bind(n).call_deferred()   # sau khi nơi tạo đã đặt xong màu / style
+		_fix_by_id.bind(n.get_instance_id()).call_deferred()   # sau khi nơi tạo đã đặt xong màu / style
 
 ## Đổi một node (không đệ quy). An toàn khi gọi lặp lại (đã tối/sáng rồi thì giữ nguyên).
-static func _fix_node(n: Control) -> void:
-	if not is_instance_valid(n) or not DARK_GLASS:
+## Lệnh deferred giữ id (không giữ tham chiếu): node bị giải phóng trước khi chạy thì bỏ qua êm, không báo lỗi.
+static func _fix_by_id(id: int) -> void:
+	var o := instance_from_id(id)
+	if o != null:
+		_fix_node(o)
+
+static func _fix_node(node: Object) -> void:   # nhận Object: node có thể đã bị giải phóng khi lệnh deferred chạy
+	if not is_instance_valid(node) or not DARK_GLASS or not (node is Control):
 		return
+	var n := node as Control
 	for cn in _FONT_COLORS:
 		if n.has_theme_color_override(cn):
 			var c := n.get_theme_color(cn)

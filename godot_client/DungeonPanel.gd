@@ -50,7 +50,6 @@ var msg_lab: Label
 var open_box: VBoxContainer
 var mid_box: HBoxContainer
 var code_box: HBoxContainer
-var foot_box: HBoxContainer
 var code_edit: LineEdit
 var _main_btn: Button
 
@@ -76,21 +75,31 @@ func build() -> void:
 	close_btn.text = "X"
 	close_btn.pressed.connect(hide_panel)
 	head.add_child(close_btn)
+	# phần thân cuộn được: màn hình thấp (điện thoại) thì cuộn, nút đóng ở thanh tiêu đề luôn thấy
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root.add_child(scroll)
+	var body := VBoxContainer.new()
+	body.add_theme_constant_override("separation", 8)
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.add_child(body)
 	# --- tab dungeon + 3 nút độ khó
 	tabs_box = HBoxContainer.new()
 	tabs_box.add_theme_constant_override("separation", 6)
-	root.add_child(tabs_box)
+	body.add_child(tabs_box)
 	diff_box = HBoxContainer.new()
 	diff_box.add_theme_constant_override("separation", 6)
-	root.add_child(diff_box)
+	body.add_child(diff_box)
 	# --- thông tin + thưởng
 	var info := RowKit.card_box()
-	root.add_child(info)
+	body.add_child(info)
 	info_box = VBoxContainer.new()
 	info_box.add_theme_constant_override("separation", 1)
 	info.add_child(info_box)
 	var rcard := RowKit.card_box()
-	root.add_child(rcard)
+	body.add_child(rcard)
 	reward_box = HBoxContainer.new()
 	reward_box.add_theme_constant_override("separation", 6)
 	rcard.add_child(reward_box)
@@ -98,32 +107,29 @@ func build() -> void:
 	members_box = HBoxContainer.new()
 	members_box.add_theme_constant_override("separation", 8)
 	members_box.custom_minimum_size = Vector2(0, SLOT_H)
-	root.add_child(members_box)
+	body.add_child(members_box)
 	# --- dòng trạng thái + lỗi
 	state_lab = UiKit.lab("", 13, Color(0.35, 0.35, 0.4))
 	state_lab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	state_lab.custom_minimum_size = Vector2(0, 20)
-	root.add_child(state_lab)
+	body.add_child(state_lab)
 	msg_lab = UiKit.lab("", 13, Color(0.1, 0.45, 0.2))
 	msg_lab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	root.add_child(msg_lab)
+	body.add_child(msg_lab)
 	# --- danh sách đội mở (chỉ hiện khi chưa có đội)
 	open_box = VBoxContainer.new()
 	open_box.add_theme_constant_override("separation", 4)
 	open_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root.add_child(open_box)
+	body.add_child(open_box)
 	# --- nút
 	mid_box = HBoxContainer.new()
 	mid_box.add_theme_constant_override("separation", 10)
 	mid_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	root.add_child(mid_box)
+	root.add_child(mid_box)   # cố định dưới đáy panel, không nằm trong vùng cuộn
 	code_box = HBoxContainer.new()
 	code_box.add_theme_constant_override("separation", 6)
 	code_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	root.add_child(code_box)
-	foot_box = HBoxContainer.new()
-	foot_box.add_theme_constant_override("separation", 8)
-	root.add_child(foot_box)
+	root.add_child(code_box)   # cố định dưới đáy panel, không nằm trong vùng cuộn
 
 
 # ---------------------------------------------------------------- mở / đóng
@@ -549,53 +555,22 @@ func _build_open_teams() -> void:
 func _build_buttons(d: Dictionary, x: Dictionary) -> void:
 	_clear(mid_box)
 	_clear(code_box)
-	_clear(foot_box)
 	_main_btn = null
 	code_edit = null
 	var in_team := _in_team()
 	var st := _state()
 	var can := bool(x.get("can_enter", false)) if not x.is_empty() else false
 	var leader := _is_leader()
-	# --- hàng giữa: Đăng chiêu mộ | Tự động ghép
+	# --- hàng 1: Đăng chiêu mộ | Tự động ghép | nút chính (Tạo đội / VÀO / XÁC NHẬN...)
 	var rec_on := bool(team.get("open", false)) if in_team else want_open
-	var rec_btn := RowKit.act_btn("Đăng chiêu mộ" + (": BẬT" if rec_on else ""), (not in_team) or (leader and st == "lobby"), 190, "primary" if rec_on else "plain", 34)
+	var rec_btn := RowKit.act_btn("Đăng chiêu mộ" + (": BẬT" if rec_on else ""), (not in_team) or (leader and st == "lobby"), 170, "primary" if rec_on else "plain", 36)
 	rec_btn.tooltip_text = "Bật để đội hiện trong danh sách đội mở và được người khác ghép vào."
 	rec_btn.pressed.connect(_toggle_open)
 	mid_box.add_child(rec_btn)
-	var auto_btn := RowKit.act_btn("Tự động ghép", (not in_team) and can and enabled, 190, "primary", 34)
+	var auto_btn := RowKit.act_btn("Tự động ghép", (not in_team) and can and enabled, 150, "primary", 36)
 	auto_btn.tooltip_text = "Vào một đội đang chiêu mộ cùng dungeon + độ khó, không có thì tự lập đội."
 	auto_btn.pressed.connect(_auto)
 	mid_box.add_child(auto_btn)
-	# --- mã phòng
-	if in_team:
-		var lab := UiKit.lab("Mã phòng:", 14, Color(0.1, 0.1, 0.15))
-		code_box.add_child(lab)
-		var code := UiKit.lab(str(team.get("code", "")), 16, Color(0.1, 0.1, 0.15))
-		code.add_theme_font_override("font", UiKit.bold_font())
-		code_box.add_child(code)
-		var cp := RowKit.act_btn("Sao chép", true, 80, "plain", 28)
-		cp.pressed.connect(_copy_code)
-		code_box.add_child(cp)
-	else:
-		code_edit = LineEdit.new()
-		code_edit.placeholder_text = "Nhập mã phòng"
-		code_edit.max_length = 10
-		code_edit.custom_minimum_size = Vector2(180, 30)
-		code_edit.text = _code_text
-		code_edit.text_changed.connect(func(tx: String):
-			_code_text = tx.strip_edges().to_upper())
-		code_edit.text_submitted.connect(func(_tx: String): _join_from_edit())
-		code_box.add_child(code_edit)
-		var jn := RowKit.act_btn("Gia nhập đội", enabled, 120, "plain", 30)
-		jn.pressed.connect(_join_from_edit)
-		code_box.add_child(jn)
-	# --- chân: Rời đội | nút chính
-	var leave := RowKit.act_btn("Rời đội", in_team and st != "running", 90, "plain", 40)
-	leave.pressed.connect(_leave)
-	foot_box.add_child(leave)
-	var sp := Control.new()
-	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	foot_box.add_child(sp)
 	var text := "Tạo đội"
 	var en := can and enabled
 	var kind := "primary"
@@ -628,9 +603,35 @@ func _build_buttons(d: Dictionary, x: Dictionary) -> void:
 				else:
 					text = "Chờ trưởng nhóm"
 					en = false
-	_main_btn = RowKit.act_btn(text, en, 200, kind, 40)
+	_main_btn = RowKit.act_btn(text, en, 160, kind, 36)
 	_main_btn.pressed.connect(cb)
-	foot_box.add_child(_main_btn)
+	mid_box.add_child(_main_btn)
+	# --- hàng 2: [Nhập mã phòng | Gia nhập đội] (hoặc [Mã phòng | Sao chép] khi đã có đội) + Rời đội
+	if in_team:
+		var lab := UiKit.lab("Mã phòng:", 14, Color(0.1, 0.1, 0.15))
+		code_box.add_child(lab)
+		var code := UiKit.lab(str(team.get("code", "")), 16, Color(0.1, 0.1, 0.15))
+		code.add_theme_font_override("font", UiKit.bold_font())
+		code_box.add_child(code)
+		var cp := RowKit.act_btn("Sao chép", true, 80, "plain", 30)
+		cp.pressed.connect(_copy_code)
+		code_box.add_child(cp)
+	else:
+		code_edit = LineEdit.new()
+		code_edit.placeholder_text = "Nhập mã phòng"
+		code_edit.max_length = 10
+		code_edit.custom_minimum_size = Vector2(170, 32)
+		code_edit.text = _code_text
+		code_edit.text_changed.connect(func(tx: String):
+			_code_text = tx.strip_edges().to_upper())
+		code_edit.text_submitted.connect(func(_tx: String): _join_from_edit())
+		code_box.add_child(code_edit)
+		var jn := RowKit.act_btn("Gia nhập đội", enabled, 120, "plain", 32)
+		jn.pressed.connect(_join_from_edit)
+		code_box.add_child(jn)
+	var leave := RowKit.act_btn("Rời đội", in_team and st != "running", 90, "plain", 32)
+	leave.pressed.connect(_leave)
+	code_box.add_child(leave)
 
 
 func _state_text() -> String:

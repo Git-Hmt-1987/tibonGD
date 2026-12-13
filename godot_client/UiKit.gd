@@ -163,8 +163,15 @@ static func _style_head(n: Node) -> void:
 			xb.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			xb.custom_minimum_size = Vector2(24, 24)
 			xb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			var eb := StyleBoxEmpty.new()
+			if Mobile.is_mobile():   # cảm ứng: vùng bấm rộng 44x36, hình biểu tượng vẫn 24x24 nhờ lề trong
+				xb.custom_minimum_size = Vector2(44, 36)
+				eb.content_margin_left = 10
+				eb.content_margin_right = 10
+				eb.content_margin_top = 6
+				eb.content_margin_bottom = 6
 			for st in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
-				xb.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+				xb.add_theme_stylebox_override(st, eb)
 			if not xb.mouse_entered.is_connected(_close_hover):
 				xb.mouse_entered.connect(_close_hover.bind(xb, true))
 				xb.mouse_exited.connect(_close_hover.bind(xb, false))
@@ -183,7 +190,7 @@ static func _style_head(n: Node) -> void:
 			xb.add_theme_stylebox_override(st, rh)
 		for cn in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
 			xb.add_theme_color_override(cn, Color.WHITE)
-		xb.custom_minimum_size = Vector2(22, 22)
+		xb.custom_minimum_size = Vector2(42, 34) if Mobile.is_mobile() else Vector2(22, 22)   # cảm ứng: nút đóng to hơn cho dễ bấm
 		xb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	elif n is Button:
 		var b := n as Button
@@ -198,6 +205,8 @@ static func _style_head(n: Node) -> void:
 		b.add_theme_color_override("font_pressed_color", UiTheme.accent_dark())
 		b.add_theme_color_override("font_hover_pressed_color", UiTheme.accent_dark())
 		b.add_theme_color_override("font_focus_color", Color.WHITE)
+		if Mobile.is_mobile():   # nút thu nhỏ "–" và các nút nhỏ khác trên thanh tiêu đề
+			b.custom_minimum_size = Vector2(maxf(b.custom_minimum_size.x, 40.0), maxf(b.custom_minimum_size.y, 34.0))
 	for c in n.get_children():
 		if n is HBoxContainer or n is VBoxContainer or n is Label:
 			_style_head(c)

@@ -61,7 +61,7 @@ func setup(m: Node) -> void:
 
 func _process(_dt: float) -> void:
 	var login = main.get("login_screen")
-	var in_game: bool = login == null or not (login as Control).visible
+	var in_game: bool = login == null or not (login as LoginScreen).is_open()
 	pad.visible = in_game
 	_bar.visible = in_game
 	# Safari/Chrome iOS đôi khi KHÔNG báo size_changed khi xoay máy -> kiểm tra kích thước mỗi khung hình
@@ -90,7 +90,7 @@ func _btn(txt: String, cb: Callable) -> Button:
 	var b := Button.new()
 	b.text = txt
 	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(36, 30)
+	b.custom_minimum_size = Vector2(46, 38)
 	b.add_theme_font_size_override("font_size", 15)
 	b.add_theme_font_override("font", UiKit.bold_font())
 	b.add_theme_color_override("font_color", Color("#efe4cc"))

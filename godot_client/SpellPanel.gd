@@ -8,7 +8,7 @@ signal learn_pressed(spell_id: String)
 signal cast_pressed(spell_id: String)
 signal summon_list_needed
 
-const PER_PAGE := 6
+const PER_PAGE := 5   # 5 dòng spell mỗi trang (panel thấp hơn, vừa màn điện thoại)
 const VOC_NAMES := {1: "Sorcerer", 2: "Druid", 3: "Paladin", 4: "Knight", 9: "Monk"}
 const TABS := [["appren", "Tấn công"], ["voc", "Hồi/Hỗ trợ"], ["prem", "Triệu hồi"]]
 const TAB_NAMES := {"appren": "Tấn công", "voc": "Hồi / Hỗ trợ", "prem": "Triệu hồi"}
@@ -95,7 +95,7 @@ func build() -> void:
 	chk.toggled.connect(_on_ready_toggled)
 	srow.add_child(chk)
 	var area := VBoxContainer.new()   # danh sách theo TRANG (không cuộn): cuộn chuột trên vùng này = đổi trang
-	area.custom_minimum_size = Vector2(0, 372)
+	area.custom_minimum_size = Vector2(0, 300)
 	area.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	area.clip_contents = true
 	lv.add_child(area)
@@ -106,6 +106,7 @@ func build() -> void:
 	count_lab = UiKit.lab("", 11, Color(0.4, 0.4, 0.45))
 	count_lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lv.add_child(count_lab)
+	count_lab.visible = not Mobile.is_mobile()   # điện thoại: bỏ dòng đếm để panel thấp hơn
 	pager = Pager.new()
 	pager.page_changed.connect(func(pg):
 		page = pg
