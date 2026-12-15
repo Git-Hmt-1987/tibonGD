@@ -342,6 +342,10 @@ func _send(msg: Dictionary):
 	if connected:
 		ws.send_text(JSON.stringify(msg))
 
+var _dead_tile := {}   # id quái vừa chết -> ô (cho chữ Loot nổi)
+var _loot_tile := Vector2i.ZERO
+var _loot_tile_t := -100.0
+
 func _handle(msg: Dictionary):
 	if msg.get("names") is Dictionary:
 		TibiaUI.merge_names(msg["names"])  # tên item từ server, nạp trước khi vẽ túi/đồ mặc/loot
@@ -904,6 +908,11 @@ func _handle(msg: Dictionary):
 					else:
 						dungeon_panel.show_error(str(msg["text"]))
 			ui.add_log("server", _esc(str(msg.get("text", ""))))
+			var ltxt := str(msg.get("text", ""))
+			if ltxt.begins_with("Loot of "):   # hiện nổi trên xác như Tibia (gói `loot` luôn đến ngay trước tin này)
+				var lt_tile: Vector2i = _loot_tile if Time.get_ticks_msec() / 1000.0 - _loot_tile_t < 2.0 else Vector2i(world.tiles.get(player_id, Vector2i.ZERO))
+				var lcol := ltxt.find(": ")
+				world.add_loot_text(lt_tile, "Loots: " + (ltxt.substr(lcol + 2) if lcol >= 0 else ltxt))   # gọn: bỏ tên quái
 			if market_panel.visible and str(msg.get("code", "")) != "":
 				market_panel.show_error(str(msg.get("text", "")))
 			if pointshop_panel.visible:
@@ -933,12 +942,18 @@ func _handle(msg: Dictionary):
 				if cid == target:
 					_push_target()
 		"creature_dead":
+			if world.tiles.has(str(msg["id"])):
+				_dead_tile[str(msg["id"])] = world.tiles[str(msg["id"])]   # để chữ "Loot of ..." hiện đúng chỗ xác
 			vfx.on_creature_dead(str(msg["id"]))   # [VFX] quái bốc hơi (phải gọi trước _remove: cần tiles/looks/hps)
 			ui.add_log("server", "%s died." % _cname(str(msg["id"])))
 			if target == str(msg["id"]):
 				target = ""
 			_remove(str(msg["id"]))
 		"loot":
+			if str(msg.get("to", "")) == player_id and _dead_tile.has(str(msg.get("id", ""))):
+				_loot_tile = _dead_tile[str(msg.get("id", ""))]
+				_loot_tile_t = Time.get_ticks_msec() / 1000.0
+			_dead_tile.erase(str(msg.get("id", "")))
 			var parts := []
 			for it in msg.get("items", []):
 				parts.append("%dx %s" % [it[1], TibiaUI.name_of(int(it[0]))])

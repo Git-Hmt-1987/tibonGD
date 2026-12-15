@@ -323,6 +323,37 @@ func cast(pid: String):
 func cheer(pid: String):
 	cheer_at[pid] = anim
 
+## ---- Chữ "Loot of Rat: ..." nổi trên xác quái (giống Tibia): chữ trắng nhỏ, trôi nhẹ lên và mờ dần.
+const LOOT_TEXT_S := 4.0       # tổng thời gian hiện
+const LOOT_FADE_S := 1.5       # nửa cuối thời gian này mờ dần (giây cuối cùng)
+const LOOT_RISE_PX := 14.0     # quãng trôi lên suốt thời gian hiện
+var loot_texts: Array = []     # {tile: Vector2i, text: String, t0: float}
+
+func add_loot_text(tile: Vector2i, text: String) -> void:
+	for lt in loot_texts:   # nhiều xác cùng ô: đẩy dòng cũ lên để không chồng chữ
+		if lt.tile == tile:
+			lt["stack"] = int(lt.get("stack", 0)) + 1
+	loot_texts.append({"tile": tile, "text": text, "t0": anim, "stack": 0})
+	if loot_texts.size() > 12:
+		loot_texts.pop_front()
+
+func _draw_loot_texts(font: Font) -> void:
+	var keep: Array = []
+	for lt in loot_texts:
+		var age: float = anim - float(lt.t0)
+		if age >= LOOT_TEXT_S:
+			continue
+		keep.append(lt)
+		var a := 1.0 if age < LOOT_TEXT_S - LOOT_FADE_S else clampf((LOOT_TEXT_S - age) / LOOT_FADE_S, 0.0, 1.0)
+		var p: Vector2 = tile_to_screen(lt.tile) + Vector2(0, -6 - LOOT_RISE_PX * clampf(age / LOOT_TEXT_S, 0.0, 1.0) - 12.0 * int(lt.get("stack", 0)))
+		if not _on_screen(p):
+			continue
+		var w := 320.0
+		var pos := p + Vector2((TILE - w) / 2.0, 0)
+		draw_string_outline(font, pos, lt.text, HORIZONTAL_ALIGNMENT_CENTER, w, 10, 3, Color(0, 0, 0, 0.8 * a))
+		draw_string(font, pos, lt.text, HORIZONTAL_ALIGNMENT_CENTER, w, 10, Color(1, 1, 1, a))
+	loot_texts = keep
+
 func mark_dead(pid: String, seconds := 1.5):
 	dead_until[pid] = anim + seconds
 	dead_at[pid] = anim
@@ -1034,6 +1065,7 @@ func _draw_world():
 		_draw_trees()
 	_flush_guild(1000000)
 	_draw_house_roofs()
+	_draw_loot_texts(font)
 	if DEBUG_CLICK_BOXES:
 		_draw_click_boxes()
 	_in_draw = false
