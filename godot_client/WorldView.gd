@@ -1612,6 +1612,17 @@ func _portal_texture() -> Texture2D:
 func _portal_total() -> float:
 	return float(PORTAL_SHOW_FRAMES) / (30.0 * PORTAL_SPEED)
 
+## Hiệu ứng thăng cấp: như lúc đổi map (chụp khung hình, rung, cổng, rèm đóng rồi mở) nhưng KHÔNG đổi map.
+func promotion_fx() -> void:
+	_portal_start = anim
+	_trans_pending = _portal_texture() != null
+	_open_start = -100.0
+	_snap_take(true)
+
+## Tổng thời gian của promotion_fx (giây) — để Main hẹn phát animation lên cấp sau khi rèm mở.
+func promotion_fx_time() -> float:
+	return _portal_total() + TRANS_CLOSE + TRANS_OPEN if _portal_texture() != null else 0.0
+
 func _close_active() -> bool:
 	if _portal_texture() == null:
 		return false

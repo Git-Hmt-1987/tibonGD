@@ -257,12 +257,22 @@ static var _lie := {}      # voc -> {tex, size, feet}: khung idle xoay 90° làm
 ## Tên nghề (server gửi) -> mã vocation; -1 = không rõ.
 static func voc_of_name(n: String) -> int:
 	match n.strip_edges().to_lower():
-		"sorcerer": return 1
-		"druid": return 2
-		"paladin": return 3
-		"knight": return 4
-		"monk": return 9
+		"sorcerer", "master sorcerer": return 1   # nghề thăng cấp dùng chung sprite với nghề gốc
+		"druid", "elder druid": return 2
+		"paladin", "royal paladin": return 3
+		"knight", "elite knight": return 4
+		"monk", "exalted monk": return 9
 	return -1
+
+## Mã nghề (kể cả nghề thăng cấp 5-8, 10) -> nghề gốc có sprite (vocations.xml fromvoc).
+static func root(v: int) -> int:
+	match v:
+		5: return 1
+		6: return 2
+		7: return 3
+		8: return 4
+		10: return 9
+	return v
 
 ## Chiều cao thân nhìn thấy (px) của khung đứng ở zoom = 1 (đo ~92px trên ô 135px) -> dùng để chọn zoom cho vừa khung.
 static func body_height(voc: int) -> float:

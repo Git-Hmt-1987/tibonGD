@@ -837,6 +837,7 @@ func _handle(msg: Dictionary):
 			if str(msg.get("id", "")) == player_id:
 				my_voc = vid
 				_push_status()
+				_promotion_celebrate()
 		"bestiary_classes":
 			bestiary_panel.set_classes(msg)
 		"bestiary_races":
@@ -1727,6 +1728,14 @@ func _remove(pid: String):
 
 func _push_top():
 	_push_target()
+
+## Thăng cấp thành công: rung + cổng + rèm đóng/mở như lúc đổi map, rồi animation lên cấp (VFX + nhân vật ăn mừng) khi rèm mở xong.
+func _promotion_celebrate() -> void:
+	npc_panel.hide_shop()
+	world.promotion_fx()
+	await get_tree().create_timer(world.promotion_fx_time()).timeout
+	vfx.on_level_up(player_id)
+	world.cheer(player_id)
 
 func _push_status(msg := {}):
 	var no = int(msg.get("regen_s", 0))

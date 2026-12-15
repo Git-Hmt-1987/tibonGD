@@ -12,6 +12,8 @@ signal travel(npc_id: String, map_id: String)   # NPC Dịch Chuyển: đi tới
 signal promote(npc_id: String)   # NPC Promotion: mua thăng cấp nghề
 signal closed(npc_id: String)
 
+const PROMO_W := 520.0
+const PROMO_H := 400.0
 const MAX_QTY := 100   # mirror server npc.MAX_QTY
 const PANEL_W := 760.0
 const PANEL_H := 540.0
@@ -36,6 +38,7 @@ var sel_item := 0          # tab Bán: id món đang chọn
 var sell_qty := 1
 var query := ""
 var _gold_total := 0
+var _confirm: PanelContainer = null   # hộp xác nhận thăng cấp (NPC Promotion)
 
 
 func build() -> void:
@@ -145,7 +148,9 @@ func _center() -> void:
 	if not visible:
 		return
 	var vp := get_viewport_rect().size
-	var sz := Vector2(minf(PANEL_W, vp.x - 16.0), minf(PANEL_H, vp.y - 16.0))
+	var pw := PROMO_W if str(data.get("type", "")) == "promotion" else PANEL_W   # Promotion: panel nhỏ gọn
+	var ph := PROMO_H if str(data.get("type", "")) == "promotion" else PANEL_H
+	var sz := Vector2(minf(pw, vp.x - 16.0), minf(ph, vp.y - 16.0))
 	custom_minimum_size = sz
 	size = sz
 	global_position = ((vp - sz) / 2.0).floor()
@@ -155,6 +160,7 @@ func _center() -> void:
 
 
 func hide_shop() -> void:
+	_close_confirm()
 	if visible:
 		visible = false
 		closed.emit(npc_id)
@@ -195,7 +201,10 @@ func _refresh() -> void:
 	if typ == "promotion":
 		info_lab.text = "Bank: %s gp" % UiKit.fmt_int(bank)
 	_clear_body()
-	if tab == "sell":
+	if typ == "promotion":
+		pager.visible = false
+		_build_promo()
+	elif tab == "sell":
 		_build_sell()
 	else:
 		_build_buy()
@@ -222,8 +231,6 @@ func _build_buy() -> void:
 	for r in Pager.slice(list, pager.page, PER_PAGE):
 		if r.has("map"):
 			area.add_child(_travel_row(r))
-		elif r.has("state"):
-			area.add_child(_promo_row(r))
 		elif r.has("spell"):
 			area.add_child(_spell_row(r))
 		else:
@@ -379,28 +386,111 @@ func _travel_row(r: Dictionary) -> Control:
 	return card
 
 
-## Hàng thăng cấp (NPC Promotion): "Elder Druid" + điều kiện (level, Premium) + giá + nút Mua. state do server tính.
-func _promo_row(r: Dictionary) -> Control:
+## NPC Promotion: khung gọn gồm Điều kiện · Lợi ích · nút Thăng cấp. Bấm nút -> hộp xác nhận nhỏ rồi mới gửi `promote`.
+func _build_promo() -> void:
+	var list: Array = data.get("buy", [])
+	if list.is_empty():
+		return
+	var r: Dictionary = list[0]
 	var price := int(r.get("price", 0))
 	var st := str(r.get("state", "ok"))
-	var cap := "Cần level %d" % int(r.get("level", 20))
-	if bool(r.get("premium", false)):
-		cap += " · Premium"
-	var card := _row_card()
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 8)
-	card.add_child(h)
-	h.add_child(_name_box("%s → %s" % [str(r.get("from", "?")), str(r.get("name", "?"))], cap))
-	h.add_child(_price_box(price))
-	var label := "Đã thăng cấp" if st == "promoted" else "Mua"
-	var b := _act_btn(label, st == "ok", 100)
-	b.pressed.connect(func(): promote.emit(npc_id))
-	h.add_child(b)
+	var lv := int(r.get("level", 20))
+	var prem := bool(r.get("premium", false))
+	var head := UiKit.lab("%s  →  %s" % [str(r.get("from", "?")), str(r.get("name", "?"))], 16, Color(0.1, 0.1, 0.15))
+	UiKit.make_bold(head)
+	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	body.add_child(head)
+	# 1. Điều kiện (✓/✗ theo trạng thái thật của nhân vật; server tính state theo thứ tự level -> Premium -> tiền)
+	var cond := _promo_card("Điều kiện thăng cấp")
+	var lv_ok := st != "level"
+	cond.add_child(_promo_line("Đạt level %d trở lên" % lv, lv_ok))
+	if prem:
+		cond.add_child(_promo_line("Tài khoản Premium", st != "premium" and lv_ok))
+	cond.add_child(_promo_line("Trả %s gold (túi + Bank)" % UiKit.fmt_int(price), _gold_total >= price))
+	# 2. Lợi ích
+	var ben := _promo_card("Lợi ích sau khi thăng cấp thành %s" % str(r.get("name", "?")))
+	for t in r.get("benefits", []):
+		var l := UiKit.lab("•  " + str(t), 12, Color(0.15, 0.15, 0.2))
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ben.add_child(l)
+	var sp := Control.new()
+	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(sp)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	body.add_child(row)
+	var b := _act_btn("Đã thăng cấp" if st == "promoted" else "Thăng cấp  -  %s gold" % UiKit.fmt_int(price), st == "ok", 240)
+	b.pressed.connect(func(): _ask_promote(str(r.get("name", "?")), price))
+	row.add_child(b)
 	if st != "ok" and st != "promoted":
 		var why := {"level": "Chưa đủ level.", "premium": "Cần tài khoản Premium.", "money": "Không đủ gold.", "none": "Nghề này không thăng cấp."}
-		card.tooltip_text = str(why.get(st, ""))
-		b.tooltip_text = card.tooltip_text
-	return card
+		b.tooltip_text = str(why.get(st, ""))
+
+
+func _promo_card(title: String) -> VBoxContainer:
+	var card := RowKit.card_box()
+	body.add_child(card)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 3)
+	card.add_child(v)
+	var t := UiKit.lab(title, 13, Color(0.1, 0.1, 0.15))
+	UiKit.make_bold(t)
+	v.add_child(t)
+	return v
+
+
+func _promo_line(text: String, ok: bool) -> Label:
+	var l := UiKit.lab(("✔  " if ok else "✘  ") + text, 12, Color(0.18, 0.5, 0.25) if ok else Color(0.75, 0.25, 0.2))
+	return l
+
+
+## Hộp xác nhận nhỏ nổi giữa panel: "Xác nhận" gửi lệnh, "Hủy" đóng hộp.
+func _ask_promote(vname: String, price: int) -> void:
+	if _confirm != null and is_instance_valid(_confirm):
+		_confirm.queue_free()
+	_confirm = PanelContainer.new()
+	var sb := StyleBoxFlat.new()   # nền đặc (không trong suốt) để chữ không lẫn với panel phía sau
+	sb.bg_color = Color("#241d12") if UiTheme.DARK_GLASS else Color("#fffdf6")
+	sb.border_color = UiTheme.accent_dark()
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(8)
+	sb.set_content_margin_all(16)
+	_confirm.add_theme_stylebox_override("panel", sb)
+	_confirm.z_index = 200
+	UiKit.block_world(_confirm)
+	get_parent().add_child(_confirm)   # KHÔNG add vào chính panel: PanelContainer ép con phủ kín nên không canh giữa được
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	_confirm.add_child(v)
+	var t := UiKit.lab("Xác nhận thăng cấp", 15, Color(0.1, 0.1, 0.15))
+	UiKit.make_bold(t)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t)
+	var m := UiKit.lab("Thăng cấp thành %s với giá %s gold?\nKhông thể hoàn lại." % [vname, UiKit.fmt_int(price)], 13, Color(0.15, 0.15, 0.2))
+	m.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(m)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 10)
+	v.add_child(row)
+	var yes := _act_btn("Xác nhận", true, 110)
+	yes.pressed.connect(func():
+		_close_confirm()
+		promote.emit(npc_id))
+	row.add_child(yes)
+	var no := _act_btn("Hủy", true, 90)
+	no.pressed.connect(_close_confirm)
+	row.add_child(no)
+	_confirm.reset_size()
+	await get_tree().process_frame
+	if _confirm != null and is_instance_valid(_confirm):
+		_confirm.global_position = (global_position + (size - _confirm.size) / 2.0).floor()
+
+
+func _close_confirm() -> void:
+	if _confirm != null and is_instance_valid(_confirm):
+		_confirm.queue_free()
+	_confirm = null
 
 
 # ------------------------------------------------------------------ BÁN: lưới đồ + chi tiết

@@ -372,7 +372,7 @@ func _slot_card(i: int) -> Control:
 	b.add_child(v)
 	v.add_child(_label("Ô %d" % (i + 1), 11, UiTheme.muted(), true))
 	if filled:
-		var voc := int(c.get("vocation", 0))
+		var voc := VocSprite.root(int(c.get("vocation", 0)))   # nghề thăng cấp dùng sprite nghề gốc
 		var pv := VocView.new()
 		pv.voc = voc
 		pv.zoom = 1.6

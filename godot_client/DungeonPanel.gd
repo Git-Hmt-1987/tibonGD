@@ -459,7 +459,7 @@ func _member_slot(m: Dictionary) -> Control:
 		badge_row.add_child(chip)
 	var icon_row := HBoxContainer.new()
 	icon_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	var mvoc := int(m.get("vocation", 0))
+	var mvoc := VocSprite.root(int(m.get("vocation", 0)))
 	if VocSprite.has(mvoc) and VocSprite.is_v2(mvoc):   # nghề có sprite v2: animation idle thay icon tĩnh
 		var stage := MemberStage.new()
 		stage.setup(mvoc, str(m.get("id", "")).hash() % 1000 * 0.013)
