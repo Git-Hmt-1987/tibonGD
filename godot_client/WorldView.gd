@@ -757,6 +757,8 @@ func pile_at(px: Vector2) -> String:
 			return str(id)
 	return ""
 
+const CHEST_NAME_FMT := "%s's Chest"   # nhãn hòm xác; đổi thành "%s's Chest" nếu thích kiểu sở hữu cách
+
 func _draw_piles() -> void:
 	if piles.is_empty():
 		return
@@ -769,12 +771,17 @@ func _draw_piles() -> void:
 			continue
 		var p := tile_to_screen(tl)
 		var has_loot := int(d.get("slots", 0)) > 0
-		if str(d.get("kind", "corpse")) == "corpse" and PileSprite.available():   # sprite hòm / đồng xu; đồ ném (drop) giữ cách vẽ cũ
+		var is_corpse := str(d.get("kind", "corpse")) == "corpse"
+		if PileSprite.available() and (is_corpse or has_loot):   # hòm / đồng xu; đồ ném (drop) còn đồ cũng dùng hòm
 			var sd: int = int(d.get("x", 0)) * 7 + int(d.get("y", 0)) * 13
 			if has_loot:
 				PileSprite.draw_chest(self, p, TILE, anim, sd)
-				draw_string(font, p + Vector2(-8, 40), str(d.get("name", "")), HORIZONTAL_ALIGNMENT_CENTER, TILE + 16, 10, Color(0.95, 0.85, 0.7))
-			elif d.has("_t_end"):
+				var pn := str(d.get("name", ""))
+				if pn.to_lower().begins_with("dead "):
+					pn = CHEST_NAME_FMT % pn.substr(5).capitalize()   # "dead cave rat" -> "Chest of Cave Rat" (đổi mẫu ở CHEST_NAME_FMT)
+				var pw := font.get_string_size(pn, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x   # đo để canh giữa, không cắt tên dài
+				draw_string(font, p + Vector2((TILE - pw) / 2.0, 40), pn, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.95, 0.85, 0.7))
+			elif is_corpse and d.has("_t_end"):
 				PileSprite.draw_coin(self, p, TILE, anim, sd, (float(d["_t_end"]) - anim) / float(d.get("_ttl0", 10.0)))
 			continue
 		var col := Color(0.45, 0.13, 0.13) if str(d.get("kind", "corpse")) == "corpse" else Color(0.5, 0.38, 0.2)
