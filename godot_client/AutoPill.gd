@@ -15,6 +15,8 @@ var button_pressed := false : set = _set_pressed
 var _lab: Label
 var _state: Label
 var _dot: Control
+var _hit: Control
+var _gear: GearBtn
 
 func _init() -> void:
 	var sb := StyleBoxFlat.new()
@@ -37,6 +39,7 @@ func _init() -> void:
 	hit.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	hit.tooltip_text = "Bật/tắt Auto săn theo vùng (T)"
 	hit.gui_input.connect(_on_hit)
+	_hit = hit
 	h.add_child(hit)
 	_lab = UiKit.lab_raw("Auto", 13, Color("#efe4cc"))
 	_lab.add_theme_font_override("font", UiKit.bold_font())
@@ -56,7 +59,23 @@ func _init() -> void:
 	var g := GearBtn.new()
 	g.tooltip_text = "Cấu hình Auto (Y)"
 	g.pressed.connect(func(): settings_pressed.emit())
+	_gear = g
 	h.add_child(g)
+
+## Dùng lại kiểu pill này cho nút khác (vd. "EXP ●" ở panel Party): đổi chữ/tooltip, bỏ bánh răng.
+func configure(text: String, tip: String, with_gear := true) -> void:
+	_lab.text = text
+	_hit.tooltip_text = tip
+	_gear.visible = with_gear
+	var sb := get_theme_stylebox("panel") as StyleBoxFlat
+	if sb != null and not with_gear:
+		sb.content_margin_right = 10
+
+## Khóa/mở bấm (vd. thành viên party không được bật/tắt chia EXP; vẫn thấy đèn trạng thái).
+func set_interactive(on: bool) -> void:
+	_hit.mouse_filter = Control.MOUSE_FILTER_STOP if on else Control.MOUSE_FILTER_IGNORE
+	_hit.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if on else Control.CURSOR_ARROW
+	modulate = Color(1, 1, 1, 1.0 if on else 0.75)
 
 func _on_hit(ev: InputEvent) -> void:
 	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:

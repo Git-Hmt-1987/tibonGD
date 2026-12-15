@@ -679,9 +679,17 @@ func _build_side_popups(left: VBoxContainer, right: VBoxContainer):
 	right.add_child(battle_panel)
 	var bv = VBoxContainer.new()
 	battle_panel.add_child(bv)
-	var bt_h := UiKit.title("Battle (click = target+đánh)", 12)
-	bv.add_child(bt_h)
-	UiKit.head_sep(bt_h)
+	var bt_head := HBoxContainer.new()
+	bv.add_child(bt_head)
+	UiKit.head_sep(bt_head)
+	var bt_h := UiKit.title("Battle", 12)
+	bt_h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bt_h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	bt_head.add_child(bt_h)
+	var bt_x := Button.new()
+	bt_x.text = "X"
+	bt_x.pressed.connect(func(): battle_panel.visible = false)
+	bt_head.add_child(bt_x)
 	var battle_area = VBoxContainer.new()   # không cuộn: danh sách chia trang, cuộn chuột trên vùng này = đổi trang
 	battle_area.custom_minimum_size = Vector2(0, BATTLE_PER_PAGE * (BATTLE_ROW_H + 3))   # vừa đủ 4 dòng, không thừa trắng
 	battle_area.clip_contents = true
@@ -711,6 +719,10 @@ func _build_side_popups(left: VBoxContainer, right: VBoxContainer):
 	cfg_btn.tooltip_text = "Chọn thanh skill hiển thị"
 	cfg_btn.pressed.connect(_toggle_bar_cfg)
 	sk_head.add_child(cfg_btn)
+	var sk_x := Button.new()
+	sk_x.text = "X"
+	sk_x.pressed.connect(func(): skills_panel.visible = false)
+	sk_head.add_child(sk_x)
 	_load_bar_cfg()
 	for k in SKILL_NAMES:
 		var row = HBoxContainer.new()
