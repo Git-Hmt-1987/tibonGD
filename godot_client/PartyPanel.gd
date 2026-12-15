@@ -47,7 +47,7 @@ var _armed := ""
 
 func build() -> void:
 	visible = false
-	custom_minimum_size = Vector2(250, 0)
+	custom_minimum_size = Vector2(0, 0)
 	add_theme_stylebox_override("panel", UiKit.panel_style())
 	UiKit.block_world(self)
 	var v := VBoxContainer.new()
@@ -57,7 +57,7 @@ func build() -> void:
 	var head := HBoxContainer.new()
 	v.add_child(head)
 	UiKit.head_sep(head)
-	_title = UiKit.title("PARTY")
+	_title = UiKit.title("PARTY", 12)
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(_title)
 	_exp_pill = AutoPill.new()   # cùng kiểu nút Auto: chữ + đèn sáng bật / tắt
@@ -78,6 +78,8 @@ func build() -> void:
 	x.focus_mode = Control.FOCUS_NONE
 	x.pressed.connect(hide_panel)
 	head.add_child(x)
+	_slim_head.call_deferred(head)   # sau khi UiKit.head_sep tạo kiểu chip (chạy deferred) mới thu gọn được
+	call_deferred("_slim_head", head)
 	# ---- dòng 2: dải EXP +%
 	_bonus_strip = PanelContainer.new()
 	var bs := StyleBoxFlat.new()
@@ -138,7 +140,7 @@ func build() -> void:
 	sv.add_child(_pending_box)
 	_share_lab = UiKit.lab_raw("", 11, Color(0.85, 0.8, 0.7))
 	_share_lab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_share_lab.custom_minimum_size = Vector2(220, 0)   # label tự xuống dòng PHẢI có bề rộng tối thiểu
+	_share_lab.custom_minimum_size = Vector2(120, 0)   # label tự xuống dòng PHẢI có bề rộng tối thiểu
 	sv.add_child(_share_lab)
 	# ---- thân: thành viên
 	_members_box = VBoxContainer.new()
@@ -146,7 +148,7 @@ func build() -> void:
 	v.add_child(_members_box)
 	_empty_lab = UiKit.lab("Bạn chưa ở trong party. Nhập tên người chơi để mời (hoặc chuột phải vào người chơi).", 11, Color(0.75, 0.78, 0.85))
 	_empty_lab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_empty_lab.custom_minimum_size = Vector2(220, 0)
+	_empty_lab.custom_minimum_size = Vector2(120, 0)
 	v.add_child(_empty_lab)
 	_inv_box = VBoxContainer.new()
 	v.add_child(_inv_box)
@@ -495,3 +497,20 @@ func _refresh_received() -> void:
 		row.add_child(l)
 		row.add_child(_small_btn("Nhận", "Vào party của %s" % from, func(): action.emit("party_accept", {"from": from}), "primary", 44))
 		row.add_child(_small_btn("Bỏ", "Từ chối", func(): action.emit("party_decline", {"from": from}), "plain", 34))
+
+func _slim_head(head: HBoxContainer) -> void:
+	head.add_theme_constant_override("separation", 2)
+	_slim(_gear)
+	_slim(_leave_head)
+	_gear.custom_minimum_size = Vector2(26, 28)
+	_leave_head.custom_minimum_size = Vector2(26, 28)
+
+## Thu gọn nút header (bỏ lề trong thừa) để cả hàng vừa cột trái 240px.
+func _slim(b: Button) -> void:
+	for st in ["normal", "hover", "pressed", "focus", "disabled"]:
+		var sb := b.get_theme_stylebox(st)
+		if sb != null:
+			var d := sb.duplicate() as StyleBox
+			d.content_margin_left = 4
+			d.content_margin_right = 4
+			b.add_theme_stylebox_override(st, d)

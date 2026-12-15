@@ -69,7 +69,13 @@ func configure(text: String, tip: String, with_gear := true) -> void:
 	_gear.visible = with_gear
 	var sb := get_theme_stylebox("panel") as StyleBoxFlat
 	if sb != null and not with_gear:
-		sb.content_margin_right = 10
+		sb.content_margin_left = 7   # gọn: vừa cột trái 240px cùng tiêu đề + gear + X
+		sb.content_margin_right = 5
+		_hit.add_theme_constant_override("separation", 4)
+		_dot.custom_minimum_size = Vector2(14, 14)
+		_state.custom_minimum_size = Vector2(22, 0)
+		_lab.add_theme_font_size_override("font_size", 12)
+		_state.add_theme_font_size_override("font_size", 10)
 
 ## Khóa/mở bấm (vd. thành viên party không được bật/tắt chia EXP; vẫn thấy đèn trạng thái).
 func set_interactive(on: bool) -> void:
