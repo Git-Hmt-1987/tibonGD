@@ -50,6 +50,9 @@ var depot_panel: DepotPanel          # Hòm đồ + Bank (click NPC type depot)
 var boss_lever_panel: BossLeverPanel   # cần gạt boss + đồng hồ phòng boss (server boss_rooms.py)
 var settings_panel: SettingsPanel   # Cài đặt đồ họa (mức Cao/Vừa/Thấp, bật/tắt lớp): phím Z hoặc icon btn_setting trong ActionDock
 var miniboss_panel: MiniBossPanel   # Mini boss ngoài map kiểu Ragnarok (server world_bosses.py): icon N trong ActionDock / phím N
+var admin_panel: AdminPanel
+var admin_btn: Button
+var admin_group := 0
 var highscore_panel: HighscorePanel   # bảng xếp hạng: icon R trong ActionDock / phím R
 var bestiary_panel: BestiaryPanel    # Bestiary + Charm (server bestiary.py): icon L trong ActionDock / phím L
 var friends_panel: FriendsPanel     # Bạn bè + tin nhắn riêng (server social.py): phím J
@@ -143,6 +146,19 @@ func _ready():
 	highscore_panel.build()
 	highscore_panel.request.connect(func(m): _send(m))
 	ui.highscores_pressed.connect(func(): highscore_panel.toggle())
+	admin_panel = AdminPanel.new()
+	ui.add_child(admin_panel)
+	admin_panel.build()
+	admin_panel.request.connect(func(m): _send(m))
+	admin_btn = Button.new()
+	admin_btn.text = "ADMIN"
+	admin_btn.visible = false
+	admin_btn.focus_mode = Control.FOCUS_NONE
+	admin_btn.position = Vector2(8, 70)
+	admin_btn.size = Vector2(64, 26)
+	admin_btn.add_theme_font_size_override("font_size", 12)
+	admin_btn.pressed.connect(func(): admin_panel.toggle())
+	ui.add_child(admin_btn)
 	bestiary_panel = BestiaryPanel.new()
 	ui.add_child(bestiary_panel)
 	bestiary_panel.build()
@@ -375,11 +391,15 @@ func _handle(msg: Dictionary):
 			bestiary_panel.reset()
 			highscore_panel.hide_silent()
 			highscore_panel.reset()
+			admin_panel.hide_silent()
+			admin_panel.reset()
 			boss_lever_panel.hide_silent()
 			miniboss_panel.hide_silent()
 			miniboss_panel.reset()
 			login_screen.show_chars(int(msg.get("slots", 5)), msg.get("chars", []))
 		"hello":
+			admin_group = int(msg.get("admin", 0))
+			admin_btn.visible = admin_group >= 4
 			friends_panel.set_friends(msg.get("friends", {}))
 			market_panel.hide_silent()
 			ui.set_pvp_fight(false)
@@ -396,6 +416,8 @@ func _handle(msg: Dictionary):
 			bestiary_panel.reset()
 			highscore_panel.hide_silent()
 			highscore_panel.reset()
+			admin_panel.hide_silent()
+			admin_panel.reset()
 			boss_lever_panel.hide_silent()
 			miniboss_panel.hide_silent()
 			miniboss_panel.reset()
@@ -836,6 +858,11 @@ func _handle(msg: Dictionary):
 			hunting_panel.set_slot(msg)
 		"highscores":
 			highscore_panel.set_data(msg)
+		"admin_open": admin_panel.on_open(msg)
+		"admin_players": admin_panel.set_players(msg)
+		"admin_info": admin_panel.set_info(msg)
+		"admin_log": admin_panel.set_log(msg)
+		"admin_res": admin_panel.on_result(msg)
 		"vocation":   # server: nhân vật vừa thăng cấp (NPC Promotion) — đổi tên nghề, sprite vẫn theo nghề gốc
 			var vid := int(msg.get("vocation", 4))
 			world.vocations[str(msg.get("id", ""))] = int(VOC_ROOT.get(vid, vid))
@@ -1140,7 +1167,7 @@ func _over_ui(pos: Vector2) -> bool:
 
 ## Đăng ký các panel/thanh không dựng bằng UiKit.panel()/TibiaUI._panel() vào group "ui_block".
 func _register_ui_blockers() -> void:
-	for c in [npc_panel, depot_panel, house_panel, market_panel, pointshop_panel, hunting_panel, dungeon_panel, friends_panel, bestiary_panel, highscore_panel, miniboss_panel, boss_lever_panel, world_map_panel, ui.spell_panel, ui.auto_panel, ui.dock, ui.hotbar, ui.hotbar.picker, ui.minimap, ui.vitals]:
+	for c in [npc_panel, depot_panel, house_panel, market_panel, pointshop_panel, hunting_panel, dungeon_panel, friends_panel, bestiary_panel, highscore_panel, admin_panel, miniboss_panel, boss_lever_panel, world_map_panel, ui.spell_panel, ui.auto_panel, ui.dock, ui.hotbar, ui.hotbar.picker, ui.minimap, ui.vitals]:
 		if c != null:
 			UiKit.block_world(c)
 
@@ -1170,6 +1197,7 @@ func _unhandled_input(e):
 			KEY_J: friends_panel.toggle()
 			KEY_L: bestiary_panel.toggle()
 			KEY_R: highscore_panel.toggle()
+			KEY_F10: if admin_group >= 4: admin_panel.toggle()
 			KEY_N:
 				if not ActionDock.HIDDEN.has("wboss"):
 					miniboss_panel.toggle()
