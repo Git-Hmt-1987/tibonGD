@@ -239,9 +239,22 @@ func _tick() -> void:
 
 # ---------- vẽ ----------
 
+var _stale := false
+
+func _flush_stale() -> void:
+	if _stale and is_visible_in_tree():
+		_refresh()
+
+
 func _refresh() -> void:
 	if _title == null:
 		return
+	if not is_visible_in_tree():
+		_stale = true   # đang đóng: chỉ đánh dấu, dựng lại khi mở (server đẩy trạng thái liên tục, dựng khi đóng là phí)
+		if not visibility_changed.is_connected(_flush_stale):
+			visibility_changed.connect(_flush_stale)
+		return
+	_stale = false
 	var inp := in_party()
 	var lead := is_leader()
 	var members: Array = data.get("members", []) if inp else []

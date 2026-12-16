@@ -159,6 +159,7 @@ func _ready():
 	miniboss_panel.build()
 	miniboss_panel.request.connect(func(m): _send(m))
 	ui.wboss_pressed.connect(func(): miniboss_panel.toggle())
+	ui.battle_panel.visibility_changed.connect(func(): if ui.battle_panel.visible: _push_battle())
 	boss_lever_panel = BossLeverPanel.new()
 	ui.add_child(boss_lever_panel)
 	boss_lever_panel.build()
@@ -1169,11 +1170,15 @@ func _unhandled_input(e):
 			KEY_J: friends_panel.toggle()
 			KEY_L: bestiary_panel.toggle()
 			KEY_R: highscore_panel.toggle()
-			KEY_N: miniboss_panel.toggle()
+			KEY_N:
+				if not ActionDock.HIDDEN.has("wboss"):
+					miniboss_panel.toggle()
 			KEY_M: world_map_panel.toggle()
 			KEY_Z: settings_panel.toggle()
 			KEY_K: ui.toggle_popup("skills")
-			KEY_B: ui.toggle_popup("battle")
+			KEY_B:
+				if not ActionDock.HIDDEN.has("battle"):
+					ui.toggle_popup("battle")
 			KEY_U: ui.toggle_popup("status")
 			KEY_V:
 				ui.toggle_popup("vip")
@@ -1772,6 +1777,8 @@ func _push_minimap():
 	ui.minimap.refresh(tiles, kinds, world.anchor, world.walls, player_id, world.gates)
 
 func _push_battle():
+	if not ui.battle_panel.visible:
+		return   # bảng Battle đang đóng: khỏi duyệt/sắp xếp toàn bộ quái + dựng nút mỗi lần ai đó di chuyển (sẽ dựng lại lúc mở)
 	var list := []
 	var me: Vector2i = tiles.get(player_id, Vector2i(100, 100))
 	for pid in tiles:

@@ -590,7 +590,9 @@ func toggle_spell():
 func toggle_popup(which: String):
 	match which:
 		"skills": skills_panel.visible = not skills_panel.visible
-		"battle": battle_panel.visible = not battle_panel.visible
+		"battle":
+			if not ActionDock.HIDDEN.has("battle"):
+				battle_panel.visible = not battle_panel.visible
 		"status": status_panel.visible = not status_panel.visible
 		"vip":
 			vip_panel.visible = not vip_panel.visible
@@ -677,6 +679,7 @@ func _set_channel(c: String):
 func _build_side_popups(left: VBoxContainer, right: VBoxContainer):
 	battle_panel = _panel()
 	right.add_child(battle_panel)
+	battle_panel.visible = not ActionDock.HIDDEN.has("battle")   # icon B đang ẩn -> bảng Battle không tự bật
 	var bv = VBoxContainer.new()
 	battle_panel.add_child(bv)
 	var bt_head := HBoxContainer.new()
@@ -1354,11 +1357,19 @@ func refresh_backpack(items: Dictionary):
 	if hotbar != null:
 		hotbar.set_backpack(items)  # cập nhật số lượng pot/rune trên các ô hotbar
 
+const LOG_KEEP := 200
+const LOG_SLACK := 40   # cho phép dôi 40 dòng rồi mới cắt một lần (cắt = dựng lại cả khung chat)
+
 func add_log(ch: String, bbcode: String):
 	lines.append([ch, bbcode])
-	while lines.size() > 200:
-		lines.pop_front()
-	refresh_chat()
+	if lines.size() > LOG_KEEP + LOG_SLACK:
+		while lines.size() > LOG_KEEP:
+			lines.pop_front()
+		refresh_chat()   # thi thoảng mới dựng lại toàn bộ
+		return
+	# thường ngày: chỉ nối thêm đúng dòng mới (trước đây mỗi dòng log là xoá + dựng lại 200 dòng BBCode -> giật khi quái chết)
+	if ch == channel or (channel == "local" and ch == "npcs"):
+		chat_log.append_text(UiTheme.ink_bbcode(bbcode) + "\n")
 
 func refresh_chat():
 	chat_log.clear()

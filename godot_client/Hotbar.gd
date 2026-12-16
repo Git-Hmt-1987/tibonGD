@@ -181,9 +181,28 @@ func _apply_rows() -> void:
 
 # ---------- dữ liệu từ server (TibiaUI gọi) ----------
 
+var _pack_sig := -1   # chữ ký tập id vật phẩm của lần refresh đầy đủ gần nhất
+
 func set_backpack(items: Dictionary) -> void:
 	pack = items
-	_refresh_all()
+	var sig := items.keys().size() * 1000003
+	for k in items:
+		sig += int(k) * 31
+	if sig == _pack_sig:
+		# cùng tập vật phẩm (nhặt loot / dùng pot chỉ đổi số lượng): chỉ cập nhật số, không dựng lại icon/tooltip cả hotbar
+		for i in btns.size():
+			var s: Dictionary = slots[i]
+			if s["kind"] == "item":
+				var e = pack.get(int(s["ref"]), null)
+				var n := 0
+				if e is Dictionary:
+					n = int(e.get("n", 0))
+				elif e != null:
+					n = int(e)
+				(btns[i] as HotSlot).set_count(str(n), n <= 0)
+	else:
+		_pack_sig = sig
+		_refresh_all()
 	if picker != null and picker.visible and picker_tab == "item":
 		_fill_picker()
 

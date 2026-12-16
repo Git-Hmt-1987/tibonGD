@@ -13,6 +13,8 @@ const GAP := 4
 const COLS := 4
 const GRID_W := COLS * 36 + (COLS - 1) * 4   # bề ngang lưới icon
 ## [id, tên icon PNG, phím tắt hiển thị, tooltip]. id rỗng = ô trống dự phòng.
+## Tạm ẩn khỏi dock (và vô hiệu phím tắt trong Main). Muốn bật lại: xoá id khỏi mảng này.
+const HIDDEN := ["battle", "wboss"]
 const LAYOUT := [
 	["char", "btn_char", "C", "Nhân vật & trang bị (C)"],
 	["skills", "btn_skills", "K", "Skills (K)"],
@@ -71,6 +73,8 @@ func build() -> void:
 	g.add_theme_constant_override("v_separation", GAP)
 	v.add_child(g)
 	for d in LAYOUT:
+		if HIDDEN.has(str(d[0])):
+			continue
 		var cell := DockCell.new()
 		cell.empty_slot = (d[0] == "")
 		cell.setup(str(d[0]), str(d[1]), str(d[2]), str(d[3]), CELL)

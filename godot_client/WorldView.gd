@@ -327,17 +327,31 @@ func cheer(pid: String):
 const LOOT_TEXT_S := 4.0       # tổng thời gian hiện
 const LOOT_FADE_S := 1.5       # nửa cuối thời gian này mờ dần (giây cuối cùng)
 const LOOT_RISE_PX := 14.0     # quãng trôi lên suốt thời gian hiện
+var _glyphs_warm := false
 var loot_texts: Array = []     # {tile: Vector2i, text: String, t0: float}
 
+const LOOT_TEXT_ENABLED := true   # công tắc: false = tắt hẳn chữ "Loots: ..." nổi trên xác (không tạo, không vẽ)
+
 func add_loot_text(tile: Vector2i, text: String) -> void:
+	if not LOOT_TEXT_ENABLED:
+		return
 	for lt in loot_texts:   # nhiều xác cùng ô: đẩy dòng cũ lên để không chồng chữ
 		if lt.tile == tile:
 			lt["stack"] = int(lt.get("stack", 0)) + 1
-	loot_texts.append({"tile": tile, "text": text, "t0": anim, "stack": 0})
+	var tl := TextLine.new()   # định hình chữ MỘT lần (vẽ mỗi khung hình bằng draw_string rất tốn, nhất là trên web)
+	tl.add_string(text, UiSkin.font("world"), 10)
+	loot_texts.append({"tile": tile, "text": text, "t0": anim, "stack": 0, "tl": tl})
 	if loot_texts.size() > 12:
 		loot_texts.pop_front()
 
 func _draw_loot_texts(font: Font) -> void:
+	if not _glyphs_warm:   # vẽ thử một lần ngoài màn hình để font sinh sẵn glyph (chữ + viền) -> lần Loots đầu không giật
+		_glyphs_warm = true
+		PileSprite.prewarm()
+		var wt := TextLine.new()
+		wt.add_string("Loots: 0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz ,.'-()", font, 10)
+		wt.draw_outline(get_canvas_item(), Vector2(-5000, -5000), 3, Color(0, 0, 0, 0.01))
+		wt.draw(get_canvas_item(), Vector2(-5000, -5000), Color(1, 1, 1, 0.01))
 	var keep: Array = []
 	for lt in loot_texts:
 		var age: float = anim - float(lt.t0)
@@ -348,10 +362,10 @@ func _draw_loot_texts(font: Font) -> void:
 		var p: Vector2 = tile_to_screen(lt.tile) + Vector2(0, -6 - LOOT_RISE_PX * clampf(age / LOOT_TEXT_S, 0.0, 1.0) - 12.0 * int(lt.get("stack", 0)))
 		if not _on_screen(p):
 			continue
-		var w := 320.0
-		var pos := p + Vector2((TILE - w) / 2.0, 0)
-		draw_string_outline(font, pos, lt.text, HORIZONTAL_ALIGNMENT_CENTER, w, 10, 3, Color(0, 0, 0, 0.8 * a))
-		draw_string(font, pos, lt.text, HORIZONTAL_ALIGNMENT_CENTER, w, 10, Color(1, 1, 1, a))
+		var tl: TextLine = lt.tl
+		var pos := p + Vector2((TILE - tl.get_size().x) / 2.0, -tl.get_line_ascent())   # TextLine vẽ từ mép trên; chữ cũ canh theo đường cơ sở
+		tl.draw_outline(get_canvas_item(), pos, 3, Color(0, 0, 0, 0.8 * a))
+		tl.draw(get_canvas_item(), pos, Color(1, 1, 1, a))
 	loot_texts = keep
 
 func mark_dead(pid: String, seconds := 1.5):
@@ -757,7 +771,7 @@ func pile_at(px: Vector2) -> String:
 			return str(id)
 	return ""
 
-const CHEST_NAME_FMT := "%s's Chest"   # nhãn hòm xác; đổi thành "%s's Chest" nếu thích kiểu sở hữu cách
+const CHEST_NAME_FMT := "Chest of %s"   # nhãn hòm xác; đổi thành "%s's Chest" nếu thích kiểu sở hữu cách
 
 func _draw_piles() -> void:
 	if piles.is_empty():
@@ -772,15 +786,22 @@ func _draw_piles() -> void:
 		var p := tile_to_screen(tl)
 		var has_loot := int(d.get("slots", 0)) > 0
 		var is_corpse := str(d.get("kind", "corpse")) == "corpse"
-		if PileSprite.available() and (is_corpse or has_loot):   # hòm / đồng xu; đồ ném (drop) còn đồ cũng dùng hòm
+		if PileSprite.available() and (is_corpse or (has_loot and PileSprite.USE_NEW_CHEST)):   # hòm / đồng xu; đồ ném (drop) còn đồ cũng dùng hòm
 			var sd: int = int(d.get("x", 0)) * 7 + int(d.get("y", 0)) * 13
 			if has_loot:
 				PileSprite.draw_chest(self, p, TILE, anim, sd)
-				var pn := str(d.get("name", ""))
-				if pn.to_lower().begins_with("dead "):
-					pn = CHEST_NAME_FMT % pn.substr(5).capitalize()   # "dead cave rat" -> "Chest of Cave Rat" (đổi mẫu ở CHEST_NAME_FMT)
-				var pw := font.get_string_size(pn, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x   # đo để canh giữa, không cắt tên dài
-				draw_string(font, p + Vector2((TILE - pw) / 2.0, 40), pn, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.95, 0.85, 0.7))
+				if not PileSprite.USE_NEW_CHEST:   # hòm cũ: nhãn như trước
+					draw_string(font, p + Vector2(-8, 40), str(d.get("name", "")), HORIZONTAL_ALIGNMENT_CENTER, TILE + 16, 10, Color(0.95, 0.85, 0.7))
+				else:
+					if not d.has("_tl"):   # nhãn chỉ định hình một lần (vẽ/đo chữ mỗi khung hình rất tốn)
+						var pn := str(d.get("name", ""))
+						if pn.to_lower().begins_with("dead "):
+							pn = CHEST_NAME_FMT % pn.substr(5).capitalize()   # "dead cave rat" -> "Chest of Cave Rat" (đổi mẫu ở CHEST_NAME_FMT)
+						var ptl := TextLine.new()
+						ptl.add_string(pn, font, 10)
+						d["_tl"] = ptl
+					var ptl2: TextLine = d["_tl"]
+					ptl2.draw(get_canvas_item(), p + Vector2((TILE - ptl2.get_size().x) / 2.0, 40 - ptl2.get_line_ascent()), Color(0.95, 0.85, 0.7))
 			elif is_corpse and d.has("_t_end"):
 				PileSprite.draw_coin(self, p, TILE, anim, sd, (float(d["_t_end"]) - anim) / float(d.get("_ttl0", 10.0)))
 			continue

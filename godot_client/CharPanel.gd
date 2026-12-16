@@ -513,7 +513,20 @@ func set_items(p_items: Dictionary) -> void:
 	items = p_items
 	if selected > 0 and not items.has(selected):
 		selected = 0
+	if not is_visible_in_tree():
+		_items_dirty = true   # đang ẩn: khỏi dựng lưới túi đồ mỗi lần nhặt loot, đợi lúc mở panel mới dựng
+		if not visibility_changed.is_connected(_flush_items):
+			visibility_changed.connect(_flush_items)
+		return
 	_rebuild()
+
+
+var _items_dirty := false
+
+func _flush_items() -> void:
+	if _items_dirty and is_visible_in_tree():
+		_items_dirty = false
+		_rebuild()
 
 
 # ------------------------------------------------------------------ nội bộ

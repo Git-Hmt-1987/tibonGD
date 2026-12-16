@@ -96,6 +96,9 @@ func toggle() -> void:
 
 func open_panel() -> void:
 	visible = true
+	if _dirty:
+		_dirty = false
+		_draw()
 	_center()
 	call_deferred("_center")
 	request.emit({"op": "world_bosses"})
@@ -112,8 +115,11 @@ func hide_silent() -> void:
 func reset() -> void:
 	data = {}
 	_timers.clear()
-	if list_box != null:
+	_dirty = false
+	if list_box != null and visible:
 		_draw()
+	elif list_box != null:
+		_dirty = true
 
 
 func _center() -> void:
@@ -127,9 +133,14 @@ func _clear(c: Control) -> void:
 
 
 ## `world_bosses`: {enabled, now, bosses:[{id,boss,map,map_name,x,y,level_min,level_max,respawn_s,window_s,alive,spawn_in_s,in_window,last_kill,kills}]}
+var _dirty := false   # dữ liệu mới đến lúc bảng đang đóng: chỉ lưu, dựng lại khi mở
+
 func set_data(msg: Dictionary) -> void:
 	data = msg
 	_t0 = Time.get_ticks_msec() / 1000.0
+	if not visible:
+		_dirty = true
+		return
 	_draw()
 
 

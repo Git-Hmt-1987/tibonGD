@@ -378,9 +378,22 @@ func _mark_read(n: String) -> void:
 
 # ---------------------------------------------------------------- vẽ
 
+var _stale := false
+
+func _flush_stale() -> void:
+	if _stale and is_visible_in_tree():
+		_refresh()
+
+
 func _refresh() -> void:
 	if list_box == null:
 		return
+	if not is_visible_in_tree():
+		_stale = true   # đang đóng: chỉ đánh dấu, dựng lại khi mở (server đẩy trạng thái liên tục, dựng khi đóng là phí)
+		if not visibility_changed.is_connected(_flush_stale):
+			visibility_changed.connect(_flush_stale)
+		return
+	_stale = false
 	_clear(list_box)
 	count_lab.text = "%d / %d" % [friends.size(), limit]
 	if friends.is_empty():
