@@ -1477,12 +1477,19 @@ func _draw_houses() -> void:
 ## Chỗ để thay bằng sprite thật: giữ nguyên chữ ký hàm, vẽ AnimatedSprite2D thay cho các lệnh draw_* bên dưới.
 ## [VFX] Thông số hình tạm của quái (màu / tỉ lệ cỡ / bậc máu). Dùng chung cho _draw_creature_placeholder và
 ## VfxGhost (bóng quái chết bốc hơi) để hai nơi luôn vẽ giống nhau. Trả {col: Color, frac: float, tier: float}.
+var _look_cache := {}   # pid -> {nm, mx, res}: creature_look tính 1 lần (trước đây log/hash/HSV + tạo Dictionary mỗi khung cho từng quái)
+
 func creature_look(pid: String, nm := "") -> Dictionary:
 	if nm == "":
 		nm = str(names.get(pid, pid))
 	var mx := 1
 	if hps.has(pid):
 		mx = maxi(1, int(hps[pid][1]))
+	var has_look := looks.has(pid)
+	if not has_look:
+		var ce = _look_cache.get(pid)
+		if ce != null and ce.nm == nm and ce.mx == mx:
+			return ce.res
 	var tier := clampf(log(float(mx)) / log(10.0) / 4.0, 0.0, 1.0)
 	var look: Dictionary = looks.get(pid, {})
 	var frac: float = float(look.get("size", 0.55 + 0.45 * tier))
@@ -1492,7 +1499,59 @@ func creature_look(pid: String, nm := "") -> Dictionary:
 	else:
 		var hue := fposmod(lerpf(0.33, 0.0, tier) + (float(nm.hash() % 1000) / 1000.0 - 0.5) * 0.12, 1.0)
 		col = Color.from_hsv(hue, 0.65, 0.85)
-	return {"col": col, "frac": frac, "tier": tier}
+	var res := {"col": col, "frac": frac, "tier": tier}
+	if not has_look:
+		_look_cache[pid] = {"nm": nm, "mx": mx, "res": res}
+	return res
+
+## Hình tạm của quái (thân tròn + viền + mắt + sừng) dựng sẵn thành ảnh 1 lần cho mỗi (màu, có sừng): mỗi quái chỉ 1 lệnh vẽ ảnh
+## (trước đây ~6 lệnh draw_circle/draw_arc/draw_colored_polygon mỗi quái mỗi khung, mỗi lệnh phải chia lại tam giác).
+var _blob_tex := {}
+const BLOB_N := 104
+const BLOB_SPAN := 2.6   # ảnh phủ [-1.3, 1.3] x bán kính thân (chừa chỗ cho sừng)
+
+func _blob_texture(col: Color, horns: bool) -> Texture2D:
+	var key := "%s|%d" % [col.to_html(false), 1 if horns else 0]
+	var t = _blob_tex.get(key)
+	if t != null:
+		return t
+	var img := Image.create(BLOB_N, BLOB_N, false, Image.FORMAT_RGBA8)
+	var ppu := float(BLOB_N) / BLOB_SPAN          # điểm ảnh / đơn vị bán kính
+	var ring := col.darkened(0.5)
+	var horn_c := col.darkened(0.35)
+	for y in BLOB_N:
+		for x in BLOB_N:
+			var u := (float(x) + 0.5) / ppu - BLOB_SPAN * 0.5
+			var v := (float(y) + 0.5) / ppu - BLOB_SPAN * 0.5
+			var px := Color(0, 0, 0, 0)
+			if horns:
+				for sgn: float in [-1.0, 1.0]:
+					if _in_tri(Vector2(u, v), Vector2(sgn * 0.7, -0.4), Vector2(sgn * 0.4, -1.2), Vector2(sgn * 0.05, -0.8)):
+						px = horn_c
+			var d := sqrt(u * u + v * v)
+			var cov := clampf((1.0 - d) * ppu + 0.5, 0.0, 1.0)
+			if cov > 0.0:
+				var body := col.lerp(ring, clampf((d - 0.9) / 0.08, 0.0, 1.0))
+				px = px.lerp(body, cov) if px.a > 0.0 else Color(body.r, body.g, body.b, cov)
+				for sgn: float in [-1.0, 1.0]:
+					var ex: float = u - sgn * 0.38
+					var ey: float = v + 0.15
+					if ex * ex + ey * ey <= 0.04:
+						px = Color.WHITE
+					var pxx: float = ex - 0.03
+					var pyy: float = ey - 0.03
+					if pxx * pxx + pyy * pyy <= 0.01:
+						px = Color.BLACK
+			img.set_pixel(x, y, px)
+	var tex := ImageTexture.create_from_image(img)
+	_blob_tex[key] = tex
+	return tex
+
+static func _in_tri(p: Vector2, a: Vector2, b: Vector2, c: Vector2) -> bool:
+	var d1 := (p.x - b.x) * (a.y - b.y) - (a.x - b.x) * (p.y - b.y)
+	var d2 := (p.x - c.x) * (b.y - c.y) - (b.x - c.x) * (p.y - c.y)
+	var d3 := (p.x - a.x) * (c.y - a.y) - (c.x - a.x) * (p.y - a.y)
+	return not ((d1 < 0 or d2 < 0 or d3 < 0) and (d1 > 0 or d2 > 0 or d3 > 0))
 
 func _draw_creature_placeholder(pid: String, nm: String, p: Vector2, flash_on: bool, leg: float) -> void:
 	var lk := creature_look(pid, nm)   # [VFX] tách ra để VfxGhost dùng chung
@@ -1501,19 +1560,10 @@ func _draw_creature_placeholder(pid: String, nm: String, p: Vector2, flash_on: b
 	var col: Color = lk["col"]
 	var r := TILE * frac * 0.5
 	var c := p + Vector2(TILE / 2.0, TILE - r - absf(leg) * 0.4)  # đáy chạm đáy ô, nảy nhẹ khi đi
-	SpriteFx.shadow(self, p + Vector2(TILE / 2.0, TILE - 1.0), r * 0.95, r * 0.30, 0.20)   # bóng đổ cho khớp sprite thật
-	if tier >= 0.65:
-		for sgn in [-1.0, 1.0]:
-			draw_colored_polygon(PackedVector2Array([c + Vector2(sgn * r * 0.7, -r * 0.4),
-				c + Vector2(sgn * r * 0.4, -r * 1.2), c + Vector2(sgn * r * 0.05, -r * 0.8)]), col.darkened(0.35))
-	draw_circle(c, r, col)
-	draw_arc(c, r, 0.0, TAU, 20, col.darkened(0.5), 1.5)
-	for sgn in [-1.0, 1.0]:
-		var ec := c + Vector2(sgn * r * 0.38, -r * 0.15)
-		draw_circle(ec, maxf(1.6, r * 0.2), Color.WHITE)
-		draw_circle(ec + Vector2(0.5, 0.5), maxf(0.8, r * 0.1), Color.BLACK)
-	if flash_on:
-		draw_circle(c, r, Color(1, 1, 1, 0.75))
+	CreepSprite.shadow_fast(self, p + Vector2(TILE / 2.0, TILE - 1.0), r * 0.95, r * 0.30, 0.20)   # bóng đổ cho khớp sprite thật (ảnh dựng sẵn)
+	var half := r * BLOB_SPAN * 0.5
+	draw_texture_rect(_blob_texture(col, tier >= 0.65), Rect2(c - Vector2(half, half), Vector2(half, half) * 2.0), false,
+		Color(2.0, 2.0, 2.0) if flash_on else Color.WHITE)
 
 ## Quái có atlas (CreepSprite). Ưu tiên: gục > đánh > đi > đứng.
 func _draw_creep(pid: String, nm: String, p: Vector2, flash_on: bool) -> void:

@@ -23,7 +23,7 @@ const DEATH_FADE := 0.45        # giây mờ dần trước khi xác biến mấ
 ## Bóng đổ: ảnh elip dựng sẵn 1 lần (trước đây draw_colored_polygon 16 đỉnh mỗi quái mỗi khung -> phải chia tam giác lại mỗi lần, rất tốn trên web).
 static var _shadow_tex: Texture2D = null
 
-static func _shadow(ci: CanvasItem, feet: Vector2, rx: float, ry: float, a := 0.20) -> void:
+static func shadow_fast(ci: CanvasItem, feet: Vector2, rx: float, ry: float, a := 0.20) -> void:
 	if rx <= 0.5 or ry <= 0.2 or a <= 0.0:
 		return
 	if _shadow_tex == null:
@@ -152,7 +152,7 @@ static func draw(ci: CanvasItem, nm: String, tile_pos: Vector2, tile: float, sta
 		var k := clampf(at / DEATH_BLEND, 0.0, 1.0)
 		var fade := 1.0 if dead_left >= DEATH_FADE else clampf(dead_left / DEATH_FADE, 0.0, 1.0)
 		var sink := k * feet_off.y * 0.07
-		_shadow(ci, feet_screen + Vector2(0, -1), feet_off.x * SHADOW_W,
+		shadow_fast(ci, feet_screen + Vector2(0, -1), feet_off.x * SHADOW_W,
 			feet_off.y * SHADOW_H, SHADOW_A * fade)
 		var stand_key := "idle_%s" % DIRS[dir]
 		if k < 1.0 and rows.has(stand_key):
@@ -209,5 +209,5 @@ static func draw(ci: CanvasItem, nm: String, tile_pos: Vector2, tile: float, sta
 		fi = n - 1   # giữ khung gục cuối
 	fi = clampi(fi, 0, n - 1)
 	var src := Rect2(fi * cell, int(rows[key]) * cell, cell, cell)
-	_shadow(ci, feet_screen + Vector2(0, -1), feet_off.x * SHADOW_W, feet_off.y * SHADOW_H, SHADOW_A)
+	shadow_fast(ci, feet_screen + Vector2(0, -1), feet_off.x * SHADOW_W, feet_off.y * SHADOW_H, SHADOW_A)
 	SpriteFx.blit(ci, info["tex"], src, feet_screen, feet_off, size, kx, ky, off, false, tint)
