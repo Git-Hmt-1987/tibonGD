@@ -26,7 +26,16 @@ var gates: Array = []  # [{x, y}] cổng warp
 var gate_fx := {}      # Vector2i -> "rift:<kit>" | "exit" (server gates[i].fx): cổng dungeon vẽ bằng GateRift (vết nứt / cột sáng)
 var levers: Array = []  # cần gạt boss [{id,boss,name,x,y,platforms:[[x,y]],min_players,level}] (gói map.levers)
 var bg := Color(0.16, 0.28, 0.16)
-var full_size := Vector2(1280, 720)   # TOÀN màn hình: vùng vẽ + vùng nhận click (Main._layout gán). view_size chỉ để canh tâm camera
+## Tầm nhìn kiểu Tibia: số ô NGANG tối đa nhìn thấy khi zoom nấc đầu. Màn hình rộng hơn thì tự phóng to (base_zoom) cho vừa số ô này, nên
+## số quái/ô phải vẽ không phình theo độ phân giải (1920px ngang: 60 ô -> 30 ô, ~4 lần ít quái hơn). 0 = tắt (zoom như cũ). Màn nhỏ (điện thoại) không đổi.
+const VIEW_TILES_W := 30
+const BASE_ZOOM_STEP := 0.25   # base_zoom làm tròn theo bậc này (kéo giãn cửa sổ không bắt nướng lại nền liên tục)
+const BAKE_MAX_SCALE := 1.5    # độ phân giải tối đa của nền nướng (zoom cao hơn thì phóng ảnh nướng lên: giữ VRAM + không vượt BAKE_MAX_PIXELS)
+var base_zoom := 1.0
+var full_size := Vector2(1280, 720):   # TOÀN màn hình: vùng vẽ + vùng nhận click (Main._layout gán). view_size chỉ để canh tâm camera
+	set(v):
+		full_size = v
+		_update_base_zoom()
 var view_size := Vector2(1048, 552)  # vùng game = cửa sổ - sidebar - chat
 
 var zoom := 1.0           # hệ số phóng to hiện tại (một trong ZOOM_LEVELS)
@@ -721,10 +730,19 @@ func center() -> Vector2:
 	var drop := minf(DROP_TILES * TILE * zoom, view_size.y * 0.3)   # hạ hero xuống (không quá 30% chiều cao khung)
 	return Vector2(view_size.x / 2.0, view_size.y / 2.0 + drop)
 
+## Tính base_zoom từ độ rộng màn hình (xem VIEW_TILES_W) rồi áp lại zoom theo nấc hiện tại.
+func _update_base_zoom() -> void:
+	var b := 1.0
+	if VIEW_TILES_W > 0 and full_size.x > 0.0:
+		b = maxf(1.0, floorf(full_size.x / (float(VIEW_TILES_W) * TILE) / BASE_ZOOM_STEP) * BASE_ZOOM_STEP)
+	base_zoom = b
+	zoom = b * float(ZOOM_LEVELS[zoom_idx])
+	queue_redraw()
+
 ## Đổi nấc zoom (+1 = phóng to, -1 = thu nhỏ), kẹp trong ZOOM_LEVELS. Phóng to quanh tâm màn hình (= nhân vật khi camera bám).
 func zoom_step(d: int) -> void:
 	zoom_idx = clampi(zoom_idx + d, 0, ZOOM_LEVELS.size() - 1)
-	zoom = ZOOM_LEVELS[zoom_idx]
+	zoom = base_zoom * float(ZOOM_LEVELS[zoom_idx])
 	queue_redraw()
 
 ## Tọa độ màn hình (đã tính zoom) của góc trái-trên ô t. Bên trong _draw (đã set transform) trả tọa độ gốc chưa zoom.
@@ -1098,8 +1116,8 @@ func _draw_world():
 		_draw_click_boxes()
 	_in_draw = false
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	if zoom > 1.0:
-		draw_string(font, Vector2(8, view_size.y - 8), "Zoom x%d (cuộn chuột để đổi)" % int(zoom),
+	if zoom > base_zoom + 0.01:
+		draw_string(font, Vector2(8, view_size.y - 8), "Zoom x%d (cuộn chuột để đổi)" % int(round(zoom / base_zoom)),
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.6))
 
 ## Arena AUTO: vòng tròn xám (nét liền + nền mờ) nội tiếp vùng vuông bán kính `auto_range` ô quanh điểm xuất phát + dấu X ở điểm xuất phát.
@@ -1707,8 +1725,12 @@ func _bake_map_sig() -> String:
 	return "%s|%d|%d|%d|%d|%d|%s|%s|%d|%d|%s|%s" % [map_id, map_w, map_h, decor.size(), wall_set.size(), _bake_rev, map_theme, MapArt.wall_kit,
 		MapFloor.cells.size(), houses.size(), str(gfx_off.has("props")) + str(show_obst) + str(gfx_off.has("trees")), MapArt.ready()]
 
+## Độ phân giải nền nướng: bám zoom nhưng không quá BAKE_MAX_SCALE (zoom cao: ảnh nướng được phóng lên, nền hơi mềm hơn một chút).
+func _bake_zoom() -> float:
+	return minf(zoom, BAKE_MAX_SCALE)
+
 func _bake_sig() -> String:
-	return _bake_map_sig() + "|%.2f" % zoom
+	return _bake_map_sig() + "|%.2f" % _bake_zoom()
 
 func _bake_ok() -> bool:
 	return bake_on and _bake != null and _bake_t != null and MapArt.ready() and _bake.is_ready(_bake_sig()) and _bake_t.is_ready(_bake_sig())
@@ -1880,7 +1902,7 @@ func _bake_update() -> void:
 		return
 	var tiles := Rect2i(-BAKE_MARGIN, -BAKE_MARGIN, map_w + BAKE_MARGIN * 2, map_h + BAKE_MARGIN * 2)
 	var chunks := int(ceil(float(tiles.size.x) / MapBake.CH + 1)) * int(ceil(float(tiles.size.y) / MapBake.CH + 1))
-	var px := int(ceil(MapBake.CH * float(TILE) * zoom))
+	var px := int(ceil(MapBake.CH * float(TILE) * _bake_zoom()))
 	_bake_skip = chunks > BAKE_MAX_CHUNKS or chunks * px * px > BAKE_MAX_PIXELS
 	_bake_chunks = chunks
 	_bake_t0 = Time.get_ticks_msec()
@@ -1893,8 +1915,8 @@ func _bake_update() -> void:
 		_bake_t = MapBake.new()
 		add_child(_bake_t)
 	var flt := Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR
-	_bake.begin(sg, tiles, Callable(self, "_bake_paint"), float(TILE), zoom, flt)
-	_bake_t.begin(sg, tiles, Callable(self, "_bake_paint_trees"), float(TILE), zoom, flt, Callable(self, "_bake_tree_need"))
+	_bake.begin(sg, tiles, Callable(self, "_bake_paint"), float(TILE), _bake_zoom(), flt)
+	_bake_t.begin(sg, tiles, Callable(self, "_bake_paint_trees"), float(TILE), _bake_zoom(), flt, Callable(self, "_bake_tree_need"))
 
 ## Khối có cây (kể cả cây ở khối lân cận có tán tràn sang) thì mới tạo ảnh.
 func _bake_tree_need(rect: Rect2i) -> bool:

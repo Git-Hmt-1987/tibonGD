@@ -1098,7 +1098,7 @@ func _float_dmg(pid: String, dmg: int, kind := "hit", dtype := "physical") -> vo
 		fs = 16
 	elif pid == player_id:
 		txt = "-" + txt
-	var k: float = world.zoom / float(WorldView.ZOOM_LEVELS.back())   # zoom tối đa = 1.0 (như cũ), zoom nhỏ -> số nhỏ theo
+	var k: float = world.zoom / world.base_zoom / float(WorldView.ZOOM_LEVELS.back())   # zoom tối đa = 1.0 (như cũ), zoom nhỏ -> số nhỏ theo
 	var now := Time.get_ticks_msec()
 	var st: Dictionary = _dmg_stack.get(pid, {"t": 0, "n": 0})
 	st["n"] = (int(st["n"]) + 1) if now - int(st["t"]) < 450 else 0
