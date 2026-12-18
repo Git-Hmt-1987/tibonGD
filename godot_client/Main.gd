@@ -862,6 +862,8 @@ func _handle(msg: Dictionary):
 		"admin_players": admin_panel.set_players(msg)
 		"admin_info": admin_panel.set_info(msg)
 		"admin_log": admin_panel.set_log(msg)
+		"admin_cfg": admin_panel.set_cfg(msg)
+		"admin_ips": admin_panel.set_ips(msg)
 		"admin_res": admin_panel.on_result(msg)
 		"vocation":   # server: nhân vật vừa thăng cấp (NPC Promotion) — đổi tên nghề, sprite vẫn theo nghề gốc
 			var vid := int(msg.get("vocation", 4))

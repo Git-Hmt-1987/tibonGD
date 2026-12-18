@@ -1156,7 +1156,32 @@ func _creep_bar_y(nm: String) -> float:
 		return -10.0
 	return minf(-10.0, float(TILE) - 1.0 - CreepSprite.body_height(nm) - 12.0)
 
-var _name_w := {}   # tên quái -> độ rộng chữ ở cỡ 16 (cache cho _draw_actor)
+const NAME_PAD := 4.0
+var _name_cache := {}   # tên quái -> {vp, w, asc, ready}: ảnh tên (viền đen + chữ vàng) render 1 lần bằng SubViewport
+
+func _name_entry(nm: String, font: Font) -> Dictionary:
+	var e = _name_cache.get(nm)
+	if e != null:
+		return e
+	var lb := Label.new()
+	lb.text = nm
+	lb.add_theme_font_override("font", font)
+	lb.add_theme_font_size_override("font_size", 16)
+	lb.add_theme_color_override("font_color", CREEP_NAME_COL)
+	lb.add_theme_color_override("font_outline_color", CREEP_NAME_OUTLINE)
+	lb.add_theme_constant_override("outline_size", CREEP_NAME_OUTLINE_PX)
+	var sz := lb.get_minimum_size()
+	lb.position = Vector2(NAME_PAD, NAME_PAD)
+	var vp := SubViewport.new()
+	vp.size = Vector2i(int(ceil(sz.x + NAME_PAD * 2.0)), int(ceil(sz.y + NAME_PAD * 2.0)))
+	vp.transparent_bg = true
+	vp.disable_3d = true
+	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	vp.add_child(lb)
+	add_child(vp)
+	e = {"vp": vp, "w": sz.x, "asc": font.get_ascent(16), "ready": Engine.get_frames_drawn() + 3}
+	_name_cache[nm] = e
+	return e
 
 func _draw_actor(pid: String, p: Vector2):
 	var font = UiSkin.font("world")
@@ -1183,14 +1208,14 @@ func _draw_actor(pid: String, p: Vector2):
 			var by := _creep_bar_y(nm)     # thanh HP + tên nằm TRÊN đỉnh đầu thật của quái (quái cao thì cao lên, không đè lên hình)
 			draw_rect(Rect2(p + Vector2(bx, by), Vector2(bw * frac, 6)), Color(0.2, 0.8, 0.2))
 			draw_rect(Rect2(p + Vector2(bx, by), Vector2(bw, 6)), Color(0, 0, 0, 0.7), false, 1.5)
-			var nw: float = float(_name_w.get(nm, -1.0))   # độ rộng tên đo 1 lần/tên (trước đây đo lại mỗi khung cho từng quái)
-			if nw < 0.0:
-				nw = font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-				_name_w[nm] = nw
+			var ne: Dictionary = _name_entry(nm, font)   # tên quái đã "nướng" thành ảnh (viền + chữ) 1 lần/tên -> mỗi quái chỉ 1 lệnh vẽ ảnh
+			var nw: float = float(ne.w)
 			var npos := p + Vector2((TILE - nw) * 0.5, by - 3)
-			draw_string_outline(font, npos, nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, CREEP_NAME_OUTLINE_PX, CREEP_NAME_OUTLINE)   # viền/bóng đen cho dễ đọc
-			draw_string(font, npos, nm,     # chỉ tên, không hiện số máu
-				HORIZONTAL_ALIGNMENT_LEFT, -1, 16, CREEP_NAME_COL)
+			if Engine.get_frames_drawn() >= int(ne.ready):
+				draw_texture((ne.vp as SubViewport).get_texture(), npos - Vector2(NAME_PAD, NAME_PAD + float(ne.asc)))
+			else:   # ảnh tên chưa render xong (vài khung đầu của tên mới): vẽ chữ trực tiếp như cũ
+				draw_string_outline(font, npos, nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, CREEP_NAME_OUTLINE_PX, CREEP_NAME_OUTLINE)
+				draw_string(font, npos, nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, CREEP_NAME_COL)
 	elif kinds.get(pid) == "npc":
 		_draw_npc(pid, nm, p)
 	elif VocSprite.has(int(vocations.get(pid, 0))):

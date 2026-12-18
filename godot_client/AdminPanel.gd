@@ -1,7 +1,8 @@
 class_name AdminPanel
 extends PanelContainer
 ## Panel ADMIN (dashboard GM / God). Chỉ hiện nút mở khi server báo `hello.admin >= 4`; quyền thật được server kiểm cho từng lệnh.
-## Tab: Người chơi (danh sách online + ô Target + lệnh theo nhóm) · Server (broadcast, đếm quái) · Nhật ký (admin_log).
+## Tab: Người chơi (danh sách online + ô Target + lệnh theo nhóm) · Server (broadcast, đếm quái, lưu/đóng/mở server, sinh/xoá quái, ban IP)
+## · Thông số (chỉnh config game, chỉ God) · Nhật ký (admin_log có lọc + phân trang).
 ## Client chỉ gửi yêu cầu (signal `request`) và vẽ theo gói server: admin_open / admin_players / admin_info / admin_log / admin_res.
 ##   gửi : {"op":"admin_cmd","cmd":"kick","name":"..."} · {"op":"admin_players"} · {"op":"admin_info","name":"..."} · {"op":"admin_log"}
 ## Bảng lệnh CMD_DEF dưới đây mô tả form nhập cho từng lệnh (trường, kiểu, nhãn); server trả `cmds` = lệnh nhóm bạn được dùng.
@@ -32,9 +33,10 @@ const CMD_DEF := {
 	"heal": ["Hồi đầy", "primary", []],
 	"set_premium": ["Premium", "primary", [["days", "int", "+ngày (0 = xoá)", "30"]]],
 	"set_group": ["Đổi nhóm", "danger", [["group", "group", "Nhóm", "1"]]],
+	"ip_ban": ["Ban IP", "danger", [["days", "int", "Số ngày", "1"], ["reason", "text", "Lý do", ""]]],
 }
 const CMD_ORDER := ["goto", "summon", "town", "kick", "mute", "namelock", "ban", "unban",
-	"add_skill", "add_money", "give_item", "heal", "set_premium", "set_group"]
+	"add_skill", "add_money", "give_item", "heal", "set_premium", "set_group", "ip_ban"]
 
 var group := 1
 var group_name := ""
@@ -58,6 +60,27 @@ var bc_edit: LineEdit
 var map_edit: LineEdit
 var log_box: VBoxContainer
 var _filter := ""
+var srv_god_box: VBoxContainer      # các thẻ chỉ God thấy (tab Server)
+var closed_lab: Label
+var close_text_edit: LineEdit
+var spawn_name_edit: LineEdit
+var spawn_count_edit: LineEdit
+var rm_radius_edit: LineEdit
+var ip_edit: LineEdit
+var ip_box: VBoxContainer
+var cfg_box: VBoxContainer
+var cfg_ctrls := {}
+var log_page := 0
+var log_total := 0
+var log_size := 40
+var log_actor: LineEdit
+var log_cmd: LineEdit
+var log_target: LineEdit
+var log_days: LineEdit
+var log_err: CheckBox
+var log_info_lab: Label
+var log_prev: Button
+var log_next: Button
 
 
 func build() -> void:
@@ -85,12 +108,14 @@ func build() -> void:
 	var trow := HBoxContainer.new()
 	trow.add_theme_constant_override("separation", 4)
 	root.add_child(trow)
-	for t in [["players", "Người chơi"], ["server", "Server"], ["log", "Nhật ký"]]:
+	for t in [["players", "Người chơi"], ["server", "Server"], ["cfg", "Thông số"], ["log", "Nhật ký"]]:
 		var b := RowKit.tab(str(t[1]), t[0] == tab)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.pressed.connect(_set_tab.bind(str(t[0])))
 		trow.add_child(b)
 		tab_btns[str(t[0])] = b
+		if str(t[0]) == "cfg":
+			b.visible = false      # chỉ hiện cho God (on_open)
 	status_lab = UiKit.lab("", 12, Color(0.8, 0.5, 0.2))
 	status_lab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	status_lab.custom_minimum_size = Vector2(120, 0)
@@ -101,6 +126,7 @@ func build() -> void:
 	root.add_child(body)
 	pages["players"] = _build_players()
 	pages["server"] = _build_server()
+	pages["cfg"] = _build_cfg()
 	pages["log"] = _build_log()
 	for k in pages:
 		body.add_child(pages[k])
@@ -166,48 +192,170 @@ func _build_players() -> Control:
 	return h
 
 
+func _card_vbox(parent: Control, title: String) -> VBoxContainer:
+	var c := RowKit.card_box()
+	parent.add_child(c)
+	var b := VBoxContainer.new()
+	b.add_theme_constant_override("separation", 4)
+	c.add_child(b)
+	b.add_child(UiKit.lab(title, 13, Color(0.15, 0.15, 0.2)))
+	return b
+
+
+func _edit(ph: String, w := 0.0) -> LineEdit:
+	var e := LineEdit.new()
+	e.placeholder_text = ph
+	if w > 0.0:
+		e.custom_minimum_size = Vector2(w, 0)
+	else:
+		e.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return e
+
+
+## Nút gửi lệnh. Nút "danger" cần bấm 2 lần trong 3 giây (lần 1 đổi chữ thành "Chắc chắn?") để tránh bấm nhầm.
+func _cmd_btn(text: String, kind: String, w: float, msg_fn: Callable) -> Button:
+	var b := RowKit.act_btn(text, true, w, kind, 30)
+	b.pressed.connect(func():
+		if kind == "danger" and not _arm(b, text):
+			return
+		request.emit(msg_fn.call()))
+	return b
+
+
+## true = đã xác nhận (nút đang "armed" từ lần bấm trước); false = vừa armed, chờ bấm lần 2.
+func _arm(b: Button, orig: String) -> bool:
+	if bool(b.get_meta("armed", false)):
+		b.set_meta("armed", false)
+		b.text = orig
+		return true
+	b.set_meta("armed", true)
+	b.text = "Chắc chắn?"
+	get_tree().create_timer(3.0).timeout.connect(func():
+		if is_instance_valid(b) and bool(b.get_meta("armed", false)):
+			b.set_meta("armed", false)
+			b.text = orig)
+	return false
+
+
 func _build_server() -> Control:
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 8)
-	v.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var c1 := RowKit.card_box()
-	v.add_child(c1)
-	var b1 := VBoxContainer.new()
-	b1.add_theme_constant_override("separation", 4)
-	c1.add_child(b1)
-	b1.add_child(UiKit.lab("Broadcast (hiện cho mọi người đang online)", 13, Color(0.15, 0.15, 0.2)))
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(v)
+	var b1 := _card_vbox(v, "Broadcast (hiện cho mọi người đang online)")
 	var r1 := HBoxContainer.new()
 	b1.add_child(r1)
-	bc_edit = LineEdit.new()
-	bc_edit.placeholder_text = "Nội dung thông báo..."
+	bc_edit = _edit("Nội dung thông báo...")
 	bc_edit.max_length = 200
-	bc_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bc_edit.text_submitted.connect(func(_t: String): _broadcast())
 	r1.add_child(bc_edit)
 	var bb := RowKit.act_btn("Gửi", true, 70, "primary", 30)
 	bb.pressed.connect(_broadcast)
 	r1.add_child(bb)
-	var c2 := RowKit.card_box()
-	v.add_child(c2)
-	var b2 := VBoxContainer.new()
-	b2.add_theme_constant_override("separation", 4)
-	c2.add_child(b2)
-	b2.add_child(UiKit.lab("Đếm quái đang sống trên map (bỏ trống = map của bạn)", 13, Color(0.15, 0.15, 0.2)))
+	var b2 := _card_vbox(v, "Đếm quái đang sống trên map (bỏ trống = map của bạn)")
 	var r2 := HBoxContainer.new()
 	b2.add_child(r2)
-	map_edit = LineEdit.new()
-	map_edit.placeholder_text = "id map (vd: city)"
-	map_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	map_edit = _edit("id map (vd: city)")
 	r2.add_child(map_edit)
-	var cb := RowKit.act_btn("Đếm", true, 70, "primary", 30)
-	cb.pressed.connect(func(): request.emit({"op": "admin_cmd", "cmd": "count_monsters", "map": map_edit.text.strip_edges()}))
-	r2.add_child(cb)
-	return v
+	r2.add_child(_cmd_btn("Đếm", "primary", 70, func(): return {"op": "admin_cmd", "cmd": "count_monsters", "map": map_edit.text.strip_edges()}))
+	# --- các thẻ chỉ God (ẩn nếu không có quyền)
+	srv_god_box = VBoxContainer.new()
+	srv_god_box.add_theme_constant_override("separation", 8)
+	v.add_child(srv_god_box)
+	var b3 := _card_vbox(srv_god_box, "Công cụ server")
+	closed_lab = UiKit.lab("Trạng thái: ...", 12, Color(0.15, 0.15, 0.2))
+	b3.add_child(closed_lab)
+	var r3 := HBoxContainer.new()
+	r3.add_theme_constant_override("separation", 4)
+	b3.add_child(r3)
+	r3.add_child(_cmd_btn("Lưu tất cả", "primary", 90, func(): return {"op": "admin_cmd", "cmd": "save_all"}))
+	close_text_edit = _edit("Lý do/thông báo khi đóng (tuỳ chọn)")
+	close_text_edit.max_length = 120
+	r3.add_child(close_text_edit)
+	r3.add_child(_cmd_btn("Đóng server", "danger", 100, func(): return {"op": "admin_cmd", "cmd": "server_close", "text": close_text_edit.text.strip_edges()}))
+	r3.add_child(_cmd_btn("Mở server", "primary", 90, func(): return {"op": "admin_cmd", "cmd": "server_open"}))
+	b3.add_child(UiKit.lab("Đóng server: lưu + ngắt mọi người chơi thường; GM trở lên vẫn vào được.", 11, Color(0.4, 0.4, 0.45)))
+	var b4 := _card_vbox(srv_god_box, "Quái (tại vị trí của bạn, map của bạn)")
+	var r4 := HBoxContainer.new()
+	r4.add_theme_constant_override("separation", 4)
+	b4.add_child(r4)
+	spawn_name_edit = _edit("Tên quái (vd: Rat)")
+	r4.add_child(spawn_name_edit)
+	spawn_count_edit = _edit("SL", 50)
+	spawn_count_edit.text = "1"
+	r4.add_child(spawn_count_edit)
+	r4.add_child(_cmd_btn("Sinh quái", "primary", 90, func(): return {"op": "admin_cmd", "cmd": "spawn_monster", "name": spawn_name_edit.text.strip_edges(),
+		"count": int(spawn_count_edit.text.strip_edges())}))
+	var r5 := HBoxContainer.new()
+	r5.add_theme_constant_override("separation", 4)
+	b4.add_child(r5)
+	r5.add_child(UiKit.lab("Xoá quái, bán kính (0 = cả map):", 12, Color(0.15, 0.15, 0.2)))
+	rm_radius_edit = _edit("0", 60)
+	rm_radius_edit.text = "0"
+	r5.add_child(rm_radius_edit)
+	r5.add_child(_cmd_btn("Xoá quái", "danger", 90, func(): return {"op": "admin_cmd", "cmd": "remove_monsters", "radius": int(rm_radius_edit.text.strip_edges())}))
+	var b6 := _card_vbox(srv_god_box, "Ban IP đang hiệu lực (ban: chọn người ở tab Người chơi → Ban IP)")
+	var r6 := HBoxContainer.new()
+	r6.add_theme_constant_override("separation", 4)
+	b6.add_child(r6)
+	ip_edit = _edit("IP cần gỡ ban")
+	r6.add_child(ip_edit)
+	r6.add_child(_cmd_btn("Gỡ ban IP", "primary", 100, func(): return {"op": "admin_cmd", "cmd": "ip_unban", "ip": ip_edit.text.strip_edges()}))
+	ip_box = VBoxContainer.new()
+	ip_box.add_theme_constant_override("separation", 2)
+	b6.add_child(ip_box)
+	return sc
+
+
+func _build_cfg() -> Control:
+	var card := RowKit.card_box()
+	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var v := VBoxContainer.new()
+	v.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	card.add_child(v)
+	var hr := HBoxContainer.new()
+	v.add_child(hr)
+	var hl := UiKit.lab("Thông số game (lưu lại, giữ sau khi khởi động lại server)", 12, Color(0.15, 0.15, 0.2))
+	hl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hr.add_child(hl)
+	hr.add_child(_cmd_btn("Đặt lại tất cả", "danger", 110, func(): return {"op": "admin_cmd", "cmd": "cfg_reset", "key": "*"}))
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(sc)
+	cfg_box = VBoxContainer.new()
+	cfg_box.add_theme_constant_override("separation", 3)
+	cfg_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(cfg_box)
+	return card
 
 
 func _build_log() -> Control:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 4)
+	v.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var fr := HBoxContainer.new()
+	fr.add_theme_constant_override("separation", 4)
+	v.add_child(fr)
+	log_actor = _edit("Người làm")
+	log_cmd = _edit("Lệnh")
+	log_target = _edit("Đối tượng")
+	log_days = _edit("Ngày", 56)
+	for e in [log_actor, log_cmd, log_target, log_days]:
+		(e as LineEdit).text_submitted.connect(func(_t: String): _log_search())
+		fr.add_child(e)
+	log_err = CheckBox.new()
+	log_err.text = "Chỉ lỗi"
+	fr.add_child(log_err)
+	var fb := RowKit.act_btn("Lọc", true, 56, "primary", 28)
+	fb.pressed.connect(_log_search)
+	fr.add_child(fb)
 	var card := RowKit.card_box()
 	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(card)
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -216,7 +364,29 @@ func _build_log() -> Control:
 	log_box.add_theme_constant_override("separation", 2)
 	log_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(log_box)
-	return card
+	var pr := HBoxContainer.new()
+	pr.alignment = BoxContainer.ALIGNMENT_CENTER
+	pr.add_theme_constant_override("separation", 8)
+	v.add_child(pr)
+	log_prev = RowKit.act_btn("< Trước", true, 80, "primary", 26)
+	log_prev.pressed.connect(func(): _log_go(log_page - 1))
+	pr.add_child(log_prev)
+	log_info_lab = UiKit.lab("", 12, Color(0.8, 0.8, 0.85))
+	pr.add_child(log_info_lab)
+	log_next = RowKit.act_btn("Sau >", true, 80, "primary", 26)
+	log_next.pressed.connect(func(): _log_go(log_page + 1))
+	pr.add_child(log_next)
+	return v
+
+
+func _log_search() -> void:
+	_log_go(0)
+
+
+func _log_go(pg: int) -> void:
+	log_page = maxi(0, pg)
+	request.emit({"op": "admin_log", "n": log_size, "page": log_page, "actor": log_actor.text.strip_edges(), "cmd": log_cmd.text.strip_edges(),
+		"target": log_target.text.strip_edges(), "days": int(log_days.text.strip_edges()), "only_err": log_err.button_pressed})
 
 
 # ------------------------------------------------------------------ mở / đóng
@@ -258,7 +428,15 @@ func _center() -> void:
 func refresh() -> void:
 	request.emit({"op": "admin_players"})
 	if tab == "log":
-		request.emit({"op": "admin_log", "n": 100})
+		_log_go(log_page)
+	elif tab == "cfg" or tab == "server":
+		_ask_god_data()
+
+
+func _ask_god_data() -> void:
+	if group >= GOD_MIN:
+		request.emit({"op": "admin_cfg"})
+		request.emit({"op": "admin_ips"})
 
 
 func _set_tab(t: String) -> void:
@@ -268,7 +446,9 @@ func _set_tab(t: String) -> void:
 	for k in pages:
 		(pages[k] as Control).visible = (k == t)
 	if t == "log":
-		request.emit({"op": "admin_log", "n": 100})
+		_log_go(0)
+	elif t == "cfg" or t == "server":
+		_ask_god_data()
 
 
 # ------------------------------------------------------------------ gói từ server
@@ -278,7 +458,10 @@ func on_open(msg: Dictionary) -> void:
 	group_name = str(msg.get("group_name", ""))
 	allowed = msg.get("cmds", [])
 	title_lab.text = "Admin — %s" % group_name
+	(tab_btns["cfg"] as Button).visible = allowed.has("cfg_set")
+	srv_god_box.visible = allowed.has("save_all")
 	_fill_cmds()
+	_ask_god_data()
 
 
 func set_players(msg: Dictionary) -> void:
@@ -308,9 +491,16 @@ func set_log(msg: Dictionary) -> void:
 	for c in log_box.get_children():
 		log_box.remove_child(c)
 		c.queue_free()
+	log_page = int(msg.get("page", 0))
+	log_total = int(msg.get("total", 0))
+	log_size = maxi(1, int(msg.get("size", log_size)))
+	var pages_n := maxi(1, int(ceil(float(log_total) / float(log_size))))
+	log_info_lab.text = "Trang %d/%d · %d dòng" % [log_page + 1, pages_n, log_total]
+	log_prev.disabled = log_page <= 0
+	log_next.disabled = log_page + 1 >= pages_n
 	var rows: Array = msg.get("rows", [])
 	if rows.is_empty():
-		log_box.add_child(UiKit.lab("Chưa có thao tác nào.", 12, Color(0.4, 0.4, 0.45)))
+		log_box.add_child(UiKit.lab("Không có thao tác nào khớp.", 12, Color(0.4, 0.4, 0.45)))
 		return
 	for r in rows:
 		var ts := Time.get_datetime_dict_from_unix_time(int(float(r.get("ts", 0))) + int(Time.get_time_zone_from_system().get("bias", 0)) * 60)
@@ -320,6 +510,92 @@ func set_log(msg: Dictionary) -> void:
 		l.custom_minimum_size = Vector2(300, 0)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		log_box.add_child(l)
+
+
+## Gói admin_cfg: danh sách thông số + trạng thái đóng server.
+func set_cfg(msg: Dictionary) -> void:
+	var closed := bool(msg.get("closed", false))
+	closed_lab.text = "Trạng thái: %s" % (("ĐÓNG — " + str(msg.get("closed_text", ""))) if closed else "đang MỞ")
+	for c in cfg_box.get_children():
+		cfg_box.remove_child(c)
+		c.queue_free()
+	cfg_ctrls.clear()
+	var grp := ""
+	for r in msg.get("rows", []):
+		if str(r.get("group", "")) != grp:
+			grp = str(r.get("group", ""))
+			var gl := UiKit.lab(grp, 13, Color(0.35, 0.25, 0.1))
+			cfg_box.add_child(gl)
+		var key := str(r.get("key", ""))
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 4)
+		cfg_box.add_child(row)
+		var lb := UiKit.lab(str(r.get("label", key)), 12, Color(0.15, 0.15, 0.2) if not bool(r.get("changed", false)) else Color(0.7, 0.3, 0.0))
+		lb.custom_minimum_size = Vector2(210, 0)
+		lb.tooltip_text = "%s\n%s" % [key, str(r.get("note", ""))]
+		row.add_child(lb)
+		var ctl: Control
+		if str(r.get("type", "")) == "bool":
+			var cb := CheckBox.new()
+			cb.button_pressed = bool(r.get("value", false))
+			ctl = cb
+		else:
+			var le := LineEdit.new()
+			le.text = _num_text(r.get("value", 0))
+			le.custom_minimum_size = Vector2(90, 0)
+			le.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			ctl = le
+		row.add_child(ctl)
+		cfg_ctrls[key] = [str(r.get("type", "")), ctl]
+		var dl := UiKit.lab("mặc định " + _num_text(r.get("default", 0)) if str(r.get("type", "")) != "bool" else ("mặc định " + ("bật" if bool(r.get("default", false)) else "tắt")),
+			11, Color(0.4, 0.4, 0.45))
+		dl.custom_minimum_size = Vector2(100, 0)
+		row.add_child(dl)
+		var nl := UiKit.lab(str(r.get("note", "")), 11, Color(0.4, 0.4, 0.45))
+		nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		nl.clip_text = true
+		row.add_child(nl)
+		row.add_child(_cmd_btn("Lưu", "primary", 50, _cfg_msg.bind(key)))
+		var rb := _cmd_btn("↺", "primary", 32, func(): return {"op": "admin_cmd", "cmd": "cfg_reset", "key": key})
+		rb.tooltip_text = "Về mặc định"
+		row.add_child(rb)
+
+
+func _num_text(v) -> String:
+	if typeof(v) == TYPE_FLOAT:
+		return ("%d" % int(v)) if is_equal_approx(v, round(v)) else ("%.2f" % v).rstrip("0").rstrip(".")
+	return str(v)
+
+
+func _cfg_msg(key: String) -> Dictionary:
+	var e: Array = cfg_ctrls[key]
+	var val
+	if str(e[0]) == "bool":
+		val = (e[1] as CheckBox).button_pressed
+	else:
+		val = (e[1] as LineEdit).text.strip_edges()
+	return {"op": "admin_cmd", "cmd": "cfg_set", "key": key, "value": val}
+
+
+## Gói admin_ips: danh sách IP đang bị ban.
+func set_ips(msg: Dictionary) -> void:
+	for c in ip_box.get_children():
+		ip_box.remove_child(c)
+		c.queue_free()
+	var rows: Array = msg.get("rows", [])
+	if rows.is_empty():
+		ip_box.add_child(UiKit.lab("Chưa có IP nào bị ban.", 11, Color(0.4, 0.4, 0.45)))
+		return
+	for r in rows:
+		var ts := Time.get_datetime_dict_from_unix_time(int(float(r.get("expires_at", 0))) + int(Time.get_time_zone_from_system().get("bias", 0)) * 60)
+		var b := Button.new()
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.focus_mode = Control.FOCUS_NONE
+		b.clip_text = true
+		b.text = "%s  · tới %02d/%02d %02d:%02d · %s (bởi %s)" % [str(r.get("ip", "")), ts.day, ts.month, ts.hour, ts.minute, str(r.get("reason", "")), str(r.get("by", ""))]
+		var ip := str(r.get("ip", ""))
+		b.pressed.connect(func(): ip_edit.text = ip)
+		ip_box.add_child(b)
 
 
 func on_result(msg: Dictionary) -> void:
@@ -426,8 +702,12 @@ func _select_cmd(cmd: String) -> void:
 		ctl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		r.add_child(ctl)
 		form_ctrls[str(f[0])] = [str(f[1]), ctl]
-	run_btn = RowKit.act_btn("Thực hiện", true, 110, "danger" if str(d[1]) == "danger" else "primary", 32)
-	run_btn.pressed.connect(_run)
+	var danger := str(d[1]) == "danger"
+	run_btn = RowKit.act_btn("Thực hiện", true, 110, "danger" if danger else "primary", 32)
+	run_btn.pressed.connect(func():
+		if danger and not _arm(run_btn, "Thực hiện"):
+			return
+		_run())
 	form_box.add_child(run_btn)
 
 
