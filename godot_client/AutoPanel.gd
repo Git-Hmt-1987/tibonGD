@@ -412,14 +412,14 @@ func _build_heal(parent: Control) -> void:
 	_pct_row(v, "Khi HP ≤", _heal_pct)
 
 # ---------------------------------------------------------------- Auto Loot (server tibia_py/autoloot.py)
-## Cấu hình: on (công tắc tổng) · coins (nhặt tiền) · items (5 ô món chỉ định, 0 = trống) · ammo (tự lắp đạn).
+## Cấu hình: on (công tắc tổng) · coins (nhặt tiền) · items (15 ô món chỉ định, 0 = trống) · ammo (tự lắp đạn).
 ## Nhặt từ xác CỦA MÌNH trong bán kính 15 ô; món không chọn ở lại trong xác. Mỗi lần đổi gửi `loot_cfg`; server trả `loot_state` (đã chuẩn hóa).
 
-var loot_cfg := {"on": false, "coins": true, "items": [0, 0, 0, 0, 0], "ammo": false}
+var loot_cfg := {"on": false, "coins": true, "items": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "ammo": false}
 var _loot_on_chk: CheckBox
 var _loot_coin_chk: CheckBox
 var _loot_ammo_chk: CheckBox
-var _loot_row: HBoxContainer
+var _loot_row: GridContainer   # 15 ô, mỗi dòng đúng 5 ô
 var _loot_slots: Array = []
 var _loot_slot: AutoSlot = null
 var _loot_picker: LootPicker
@@ -442,8 +442,10 @@ func _build_loot(left: Control, right: Control) -> void:
 	var c2 := _card(right)
 	c2.add_child(UiKit.title("Chỉ nhặt các món này", 13))
 	_note(c2, "Bấm ô vuông để chọn món. Món không chọn ở lại trong xác. Thiếu sức chứa (cap) thì món đó cũng ở lại.")
-	_loot_row = _row()
-	_loot_row.add_theme_constant_override("separation", 8)
+	_loot_row = GridContainer.new()
+	_loot_row.columns = 5
+	_loot_row.add_theme_constant_override("h_separation", 8)
+	_loot_row.add_theme_constant_override("v_separation", 8)
 	c2.add_child(_loot_row)
 	_loot_rebuild_slots(int(loot_cfg["items"].size()))
 
