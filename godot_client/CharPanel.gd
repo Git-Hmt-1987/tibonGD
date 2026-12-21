@@ -739,9 +739,11 @@ func _refresh_equip_detail() -> void:
 	chip.content_margin_top = 0
 	chip.content_margin_bottom = 0
 	d_cat.add_theme_stylebox_override("normal", chip)
-	d_info.text = "Ô: %s%s" % [_caption(sel_slot), "\nSố lượng: %d" % n if n > 1 else ""]
-	d_use.text = "Gỡ"
 	var st = _equip_stats.get(str(iid), {})
+	var hands := int(st.get("hands", 0)) if st is Dictionary else 0
+	var loai := "Trang bị" + (" (%d tay)" % hands if hands > 0 else "")
+	d_info.text = "Ô: %s\nLoại: %s%s" % [_caption(sel_slot), loai, "\nSố lượng: %d" % n if n > 1 else ""]
+	d_use.text = "Gỡ"
 	_fill_stats(st if st is Dictionary else {})
 
 
@@ -783,6 +785,11 @@ func _refresh_detail() -> void:
 	chip.content_margin_top = 0
 	chip.content_margin_bottom = 0
 	d_cat.add_theme_stylebox_override("normal", chip)
+	var hands := 0
+	if e is Dictionary and e.get("stats") is Dictionary:
+		hands = int(e["stats"].get("hands", 0))
+	if hands > 0:
+		cname += " (%d tay)" % hands
 	d_info.text = "Số lượng: %d\nLoại: %s" % [n, cname]
 	var stackable: bool = bool(e["stackable"]) if e is Dictionary and e.has("stackable") else true
 	d_qty.visible = n > 1 and stackable         # chỉ đồ xếp chồng mới cần chọn số lượng ném (trang bị: ném từng cái)
@@ -1068,6 +1075,8 @@ func _fill_stats(st: Dictionary) -> void:
 	var desc := ""
 	for k in st:
 		var v = st[k]
+		if str(k) == "hands":
+			continue   # đã hiện ở dòng "Loại: Trang bị (n tay)"
 		if str(k) == "desc":
 			desc = str(v)   # mô tả: 1 dòng riêng đặt cuối bảng, không chia 2 cột
 			continue
