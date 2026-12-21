@@ -34,9 +34,20 @@ const CMD_DEF := {
 	"set_premium": ["Premium", "primary", [["days", "int", "+ngày (0 = xoá)", "30"]]],
 	"set_group": ["Đổi nhóm", "danger", [["group", "group", "Nhóm", "1"]]],
 	"ip_ban": ["Ban IP", "danger", [["days", "int", "Số ngày", "1"], ["reason", "text", "Lý do", ""]]],
+	"char_level": ["Đặt level", "primary", [["level", "int", "Level mới", "100"]]],
+	"char_skill": ["Đặt skill", "primary", [["skill", "skillset", "Loại", "magic"], ["value", "int", "Giá trị mới", "50"]]],
+	"char_bank": ["± Bank", "primary", [["amount", "int", "Số gold (âm = trừ)", "100000"]]],
+	"char_unstuck": ["Gỡ kẹt", "primary", []],
+	"item_add": ["+ Item", "primary", [["item", "text", "Tên hoặc id", ""], ["count", "int", "Số lượng", "1"]]],
+	"item_take": ["− Item", "danger", [["item", "text", "Tên hoặc id", ""], ["count", "int", "Số lượng", "1"], ["where", "where", "Lấy từ", "backpack"]]],
+	"acc_reset_pw": ["Đổi mật khẩu", "danger", [["password", "text", "Mật khẩu mới", ""]]],
+	"acc_delete": ["Xoá tài khoản", "danger", [["confirm", "text", "Gõ lại tên nhân vật", ""]]],
 }
+const SKILLS_SET := ["magic", "fist", "club", "sword", "axe", "dist", "shield", "fish"]
+const EVENT_PRESETS := [["Exp x2", "RATE_EXP", "2"], ["Exp x3", "RATE_EXP", "3"], ["Loot x2", "RATE_LOOT", "2"], ["Spawn x2", "RATE_SPAWN", "2"], ["Skill đảo x2", "ISLAND_SKILL_RATE", "2"]]
 const CMD_ORDER := ["goto", "summon", "town", "kick", "mute", "namelock", "ban", "unban",
-	"add_skill", "add_money", "give_item", "heal", "set_premium", "set_group", "ip_ban"]
+	"add_skill", "add_money", "give_item", "heal", "set_premium", "set_group", "ip_ban",
+	"char_level", "char_skill", "char_bank", "char_unstuck", "item_add", "item_take", "acc_reset_pw", "acc_delete"]
 
 var group := 1
 var group_name := ""
@@ -81,6 +92,17 @@ var log_err: CheckBox
 var log_info_lab: Label
 var log_prev: Button
 var log_next: Button
+var warn_lab: Label
+var inv_name: LineEdit
+var inv_box: VBoxContainer
+var trade_box: VBoxContainer
+var cd_min_edit: LineEdit
+var cd_text_edit: LineEdit
+var cd_lab: Label
+var ev_hours_edit: LineEdit
+var ev_key_edit: LineEdit
+var ev_val_edit: LineEdit
+var ev_box: VBoxContainer
 
 
 func build() -> void:
@@ -108,24 +130,31 @@ func build() -> void:
 	var trow := HBoxContainer.new()
 	trow.add_theme_constant_override("separation", 4)
 	root.add_child(trow)
-	for t in [["players", "Người chơi"], ["server", "Server"], ["cfg", "Thông số"], ["log", "Nhật ký"]]:
+	for t in [["players", "Người chơi"], ["inv", "Đồ"], ["server", "Server"], ["events", "Sự kiện"], ["cfg", "Thông số"], ["log", "Nhật ký"]]:
 		var b := RowKit.tab(str(t[1]), t[0] == tab)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.pressed.connect(_set_tab.bind(str(t[0])))
 		trow.add_child(b)
 		tab_btns[str(t[0])] = b
-		if str(t[0]) == "cfg":
+		if str(t[0]) == "cfg" or str(t[0]) == "events":
 			b.visible = false      # chỉ hiện cho God (on_open)
 	status_lab = UiKit.lab("", 12, Color(0.8, 0.5, 0.2))
 	status_lab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	status_lab.custom_minimum_size = Vector2(120, 0)
 	status_lab.visible = false
 	root.add_child(status_lab)
+	warn_lab = UiKit.lab("", 12, Color(1.0, 0.45, 0.4))
+	warn_lab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	warn_lab.custom_minimum_size = Vector2(120, 0)
+	warn_lab.visible = false
+	root.add_child(warn_lab)
 	var body := VBoxContainer.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(body)
 	pages["players"] = _build_players()
+	pages["inv"] = _build_inv()
 	pages["server"] = _build_server()
+	pages["events"] = _build_events()
 	pages["cfg"] = _build_cfg()
 	pages["log"] = _build_log()
 	for k in pages:
@@ -310,6 +339,112 @@ func _build_server() -> Control:
 	return sc
 
 
+func _scroll_box(parent: Control) -> VBoxContainer:
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	parent.add_child(sc)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 3)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(v)
+	return v
+
+
+func _build_inv() -> Control:
+	var v := VBoxContainer.new()
+	v.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", 6)
+	var r := HBoxContainer.new()
+	v.add_child(r)
+	r.add_child(UiKit.lab("Nhân vật:", 13, Color(0.9, 0.9, 0.9)))
+	inv_name = _edit("Tên nhân vật (online hoặc offline)")
+	inv_name.text_submitted.connect(func(_t: String): _load_inv())
+	r.add_child(inv_name)
+	var b := RowKit.act_btn("Tải đồ", true, 70, "primary", 28)
+	b.pressed.connect(_load_inv)
+	r.add_child(b)
+	var card := RowKit.card_box()
+	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(card)
+	var inner := VBoxContainer.new()
+	inner.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	card.add_child(inner)
+	var all := _scroll_box(inner)
+	inv_box = VBoxContainer.new()
+	inv_box.add_theme_constant_override("separation", 2)
+	all.add_child(inv_box)
+	trade_box = VBoxContainer.new()
+	trade_box.add_theme_constant_override("separation", 2)
+	all.add_child(trade_box)
+	inv_box.add_child(UiKit.lab("Gõ tên (hoặc chọn người ở tab Người chơi) rồi bấm Tải đồ.", 12, Color(0.4, 0.4, 0.45)))
+	return v
+
+
+func _load_inv() -> void:
+	var nm := inv_name.text.strip_edges()
+	if nm == "":
+		nm = target_edit.text.strip_edges()
+		inv_name.text = nm
+	if nm == "":
+		return
+	request.emit({"op": "admin_inv", "name": nm})
+	request.emit({"op": "admin_trades", "name": nm})
+
+
+func _build_events() -> Control:
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(v)
+	var c1 := _card_vbox(v, "Đếm ngược bảo trì (tự broadcast mốc, hết giờ: lưu + đóng server)")
+	cd_lab = UiKit.lab("Chưa hẹn giờ.", 12, Color(0.15, 0.15, 0.2))
+	c1.add_child(cd_lab)
+	var r1 := HBoxContainer.new()
+	r1.add_theme_constant_override("separation", 4)
+	c1.add_child(r1)
+	cd_min_edit = _edit("Phút", 60)
+	cd_min_edit.text = "10"
+	r1.add_child(cd_min_edit)
+	cd_text_edit = _edit("Lý do/thông báo (tuỳ chọn)")
+	cd_text_edit.max_length = 100
+	r1.add_child(cd_text_edit)
+	r1.add_child(_cmd_btn("Hẹn đóng", "danger", 90, func(): return {"op": "admin_cmd", "cmd": "server_countdown", "minutes": int(cd_min_edit.text.strip_edges()), "text": cd_text_edit.text.strip_edges()}))
+	r1.add_child(_cmd_btn("Huỷ", "primary", 60, func(): return {"op": "admin_cmd", "cmd": "countdown_cancel"}))
+	var c2 := _card_vbox(v, "Sự kiện có hạn (tự trả về giá trị cũ khi hết giờ)")
+	var r2 := HBoxContainer.new()
+	r2.add_theme_constant_override("separation", 4)
+	c2.add_child(r2)
+	r2.add_child(UiKit.lab("Kéo dài (giờ):", 12, Color(0.15, 0.15, 0.2)))
+	ev_hours_edit = _edit("giờ", 60)
+	ev_hours_edit.text = "2"
+	r2.add_child(ev_hours_edit)
+	var fl := HFlowContainer.new()
+	fl.add_theme_constant_override("h_separation", 4)
+	fl.add_theme_constant_override("v_separation", 4)
+	c2.add_child(fl)
+	for pr in EVENT_PRESETS:
+		var key := str(pr[1])
+		var val := str(pr[2])
+		fl.add_child(_cmd_btn(str(pr[0]), "primary", 100, func(): return {"op": "admin_cmd", "cmd": "event_start", "key": key, "value": val, "hours": ev_hours_edit.text.strip_edges()}))
+	var r3 := HBoxContainer.new()
+	r3.add_theme_constant_override("separation", 4)
+	c2.add_child(r3)
+	ev_key_edit = _edit("KHOÁ (vd: RATE_EXP)")
+	r3.add_child(ev_key_edit)
+	ev_val_edit = _edit("Giá trị", 80)
+	r3.add_child(ev_val_edit)
+	r3.add_child(_cmd_btn("Bắt đầu", "primary", 80, func(): return {"op": "admin_cmd", "cmd": "event_start", "key": ev_key_edit.text.strip_edges(), "value": ev_val_edit.text.strip_edges(), "hours": ev_hours_edit.text.strip_edges()}))
+	var c3 := _card_vbox(v, "Sự kiện đang chạy")
+	ev_box = VBoxContainer.new()
+	ev_box.add_theme_constant_override("separation", 2)
+	c3.add_child(ev_box)
+	return sc
+
+
 func _build_cfg() -> Control:
 	var card := RowKit.card_box()
 	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -429,7 +564,9 @@ func refresh() -> void:
 	request.emit({"op": "admin_players"})
 	if tab == "log":
 		_log_go(log_page)
-	elif tab == "cfg" or tab == "server":
+	elif tab == "inv":
+		_load_inv()
+	elif tab == "cfg" or tab == "server" or tab == "events":
 		_ask_god_data()
 
 
@@ -437,6 +574,7 @@ func _ask_god_data() -> void:
 	if group >= GOD_MIN:
 		request.emit({"op": "admin_cfg"})
 		request.emit({"op": "admin_ips"})
+		request.emit({"op": "admin_events"})
 
 
 func _set_tab(t: String) -> void:
@@ -447,7 +585,11 @@ func _set_tab(t: String) -> void:
 		(pages[k] as Control).visible = (k == t)
 	if t == "log":
 		_log_go(0)
-	elif t == "cfg" or t == "server":
+	elif t == "inv":
+		if inv_name.text.strip_edges() == "":
+			inv_name.text = target_edit.text.strip_edges()
+		_load_inv()
+	elif t == "cfg" or t == "server" or t == "events":
 		_ask_god_data()
 
 
@@ -460,6 +602,10 @@ func on_open(msg: Dictionary) -> void:
 	title_lab.text = "Admin — %s" % group_name
 	(tab_btns["cfg"] as Button).visible = allowed.has("cfg_set")
 	srv_god_box.visible = allowed.has("save_all")
+	(tab_btns["events"] as Button).visible = allowed.has("event_start")
+	var warns: Array = msg.get("warns", [])
+	warn_lab.visible = not warns.is_empty()
+	warn_lab.text = "⚠ " + "\n⚠ ".join(warns) if not warns.is_empty() else ""
 	_fill_cmds()
 	_ask_god_data()
 
@@ -577,6 +723,93 @@ func _cfg_msg(key: String) -> Dictionary:
 	return {"op": "admin_cmd", "cmd": "cfg_set", "key": key, "value": val}
 
 
+## Gói admin_inv: trang bị / túi / kho / Bank của một nhân vật (+ nút lấy đồ nếu có quyền).
+func set_inv(msg: Dictionary) -> void:
+	for c in inv_box.get_children():
+		inv_box.remove_child(c)
+		c.queue_free()
+	var nm := str(msg.get("name", ""))
+	inv_name.text = nm
+	inv_box.add_child(UiKit.lab("%s — %s · Bank %s gold" % [nm, "ONLINE" if bool(msg.get("online", false)) else "offline", str(int(msg.get("bank", 0)))], 13, Color(0.15, 0.15, 0.2)))
+	var can_take := allowed.has("item_take")
+	inv_box.add_child(UiKit.lab("Trang bị", 12, Color(0.35, 0.25, 0.1)))
+	var eq: Array = msg.get("equip", [])
+	if eq.is_empty():
+		inv_box.add_child(UiKit.lab("  (trống)", 11, Color(0.4, 0.4, 0.45)))
+	for e in eq:
+		inv_box.add_child(UiKit.lab("  %s: %s%s" % [str(e.get("slot", "")), str(e.get("name", "")), (" x%d" % int(e.get("n", 1))) if int(e.get("n", 1)) > 1 else ""], 11, Color(0.15, 0.15, 0.2)))
+	_inv_section("Túi (backpack)", msg.get("backpack", []), nm, "backpack", can_take)
+	_inv_section("Kho (depot)", msg.get("depot", []), nm, "depot", can_take)
+
+
+func _inv_section(title: String, rows: Array, nm: String, where: String, can_take: bool) -> void:
+	inv_box.add_child(UiKit.lab("%s — %d loại" % [title, rows.size()], 12, Color(0.35, 0.25, 0.1)))
+	if rows.is_empty():
+		inv_box.add_child(UiKit.lab("  (trống)", 11, Color(0.4, 0.4, 0.45)))
+	for r in rows:
+		var row := HBoxContainer.new()
+		inv_box.add_child(row)
+		var lb := UiKit.lab("  %s%s  x%d" % [(str(r.get("city", "")) + " · ") if r.has("city") else "", str(r.get("name", "")), int(r.get("n", 0))], 11, Color(0.15, 0.15, 0.2))
+		lb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lb.clip_text = true
+		row.add_child(lb)
+		if can_take:
+			var iid := int(r.get("id", 0))
+			var n := int(r.get("n", 0))
+			row.add_child(_cmd_btn("Lấy hết", "danger", 76, func(): return {"op": "admin_cmd", "cmd": "item_take", "name": nm, "item": str(iid), "count": n, "where": where}))
+
+
+## Gói admin_trades: lịch sử Chợ + thao tác admin lên đồ/tiền của nhân vật.
+func set_trades(msg: Dictionary) -> void:
+	for c in trade_box.get_children():
+		trade_box.remove_child(c)
+		c.queue_free()
+	var off := int(Time.get_time_zone_from_system().get("bias", 0)) * 60
+	trade_box.add_child(UiKit.lab("Giao dịch Chợ gần đây", 12, Color(0.35, 0.25, 0.1)))
+	var mk: Array = msg.get("market", [])
+	if mk.is_empty():
+		trade_box.add_child(UiKit.lab("  (chưa có)", 11, Color(0.4, 0.4, 0.45)))
+	for r in mk:
+		var t := Time.get_datetime_dict_from_unix_time(int(float(r.get("ts", 0))) + off)
+		trade_box.add_child(UiKit.lab("  %02d/%02d %02d:%02d  %s %dx %s @ %d  [%s]" % [t.day, t.month, t.hour, t.minute, str(r.get("kind", "")), int(r.get("n", 0)), str(r.get("item", "")), int(r.get("price", 0)), str(r.get("state", ""))], 11, Color(0.15, 0.15, 0.2)))
+	trade_box.add_child(UiKit.lab("Thao tác admin lên nhân vật này", 12, Color(0.35, 0.25, 0.1)))
+	var ad: Array = msg.get("admin", [])
+	if ad.is_empty():
+		trade_box.add_child(UiKit.lab("  (chưa có)", 11, Color(0.4, 0.4, 0.45)))
+	for r in ad:
+		var t2 := Time.get_datetime_dict_from_unix_time(int(float(r.get("ts", 0))) + off)
+		var l := UiKit.lab("  %02d/%02d %02d:%02d  %s: %s — %s" % [t2.day, t2.month, t2.hour, t2.minute, str(r.get("actor", "")), str(r.get("cmd", "")), str(r.get("result", ""))], 11, Color(0.15, 0.15, 0.2))
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size = Vector2(300, 0)
+		trade_box.add_child(l)
+
+
+## Gói admin_events: đếm ngược + sự kiện đang chạy.
+func set_events(msg: Dictionary) -> void:
+	var cd = msg.get("countdown", null)
+	if cd == null:
+		cd_lab.text = "Chưa hẹn giờ đóng server."
+	else:
+		var left := maxi(0, int(float(cd.get("end", 0)) - Time.get_unix_time_from_system()))
+		cd_lab.text = "Đóng server sau ~%d phút %d giây (hẹn bởi %s)%s" % [left / 60, left % 60, str(cd.get("by", "")), (" — " + str(cd.get("text", ""))) if str(cd.get("text", "")) != "" else ""]
+	for c in ev_box.get_children():
+		ev_box.remove_child(c)
+		c.queue_free()
+	var rows: Array = msg.get("rows", [])
+	if rows.is_empty():
+		ev_box.add_child(UiKit.lab("Không có sự kiện nào đang chạy.", 11, Color(0.4, 0.4, 0.45)))
+	for r in rows:
+		var row := HBoxContainer.new()
+		ev_box.add_child(row)
+		var left2 := maxi(0, int(float(r.get("ends_at", 0)) - Time.get_unix_time_from_system()))
+		var lb := UiKit.lab("%s = %s (gốc %s) · còn %dg%02dp · bởi %s" % [str(r.get("label", "")), _num_text(r.get("value", 0)), _num_text(r.get("orig", 0)), left2 / 3600, (left2 % 3600) / 60, str(r.get("by", ""))], 11, Color(0.15, 0.15, 0.2))
+		lb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lb.clip_text = true
+		row.add_child(lb)
+		var key := str(r.get("key", ""))
+		row.add_child(_cmd_btn("Dừng", "danger", 60, func(): return {"op": "admin_cmd", "cmd": "event_stop", "key": key}))
+
+
 ## Gói admin_ips: danh sách IP đang bị ban.
 func set_ips(msg: Dictionary) -> void:
 	for c in ip_box.get_children():
@@ -684,6 +917,16 @@ func _select_cmd(cmd: String) -> void:
 				for s in SKILLS:
 					o.add_item(s)
 				ctl = o
+			"skillset":
+				var o3 := OptionButton.new()
+				for s2 in SKILLS_SET:
+					o3.add_item(s2)
+				ctl = o3
+			"where":
+				var o4 := OptionButton.new()
+				o4.add_item("backpack")
+				o4.add_item("depot")
+				ctl = o4
 			"group":
 				var o2 := OptionButton.new()
 				for g in GROUPS:
@@ -726,6 +969,10 @@ func _run() -> void:
 				msg[k] = int((ctl as LineEdit).text.strip_edges())
 			"skill":
 				msg[k] = SKILLS[(ctl as OptionButton).selected]
+			"skillset":
+				msg[k] = SKILLS_SET[(ctl as OptionButton).selected]
+			"where":
+				msg[k] = "depot" if (ctl as OptionButton).selected == 1 else "backpack"
 			"group":
 				msg[k] = (ctl as OptionButton).selected + 1
 			"check":

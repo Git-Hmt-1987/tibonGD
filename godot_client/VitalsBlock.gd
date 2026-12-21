@@ -27,9 +27,11 @@ var job_lab: Label
 var portrait: Portrait
 var fight_btns := {}
 var prem_btn: IconBtn  # icon Premium (chỉ hiển thị: sáng = có Premium, xám = không), căn phải cùng hàng fight
+var bless_btn: IconBtn  # icon Blessing (cạnh trái icon Premium): sáng = có ít nhất 1 mảnh, tooltip x/7 + tên
 var _prem := false
+var _bless_count := 0
 
-const ICON_SZ := 24   # cỡ icon trạng thái (hàng dưới panel nhân vật)
+const ICON_SZ := 20   # cỡ icon trạng thái (hàng dưới panel nhân vật)
 
 var train_bar: ProgressBar   # thanh Training (quỹ tập bù nhìn) nằm ngay dưới MP
 var train_time: Label
@@ -129,8 +131,22 @@ func build() -> void:
 	prem_btn.offset_top = -2
 	prem_btn.offset_bottom = ICON_SZ - 2
 	ov.add_child(prem_btn)
+	bless_btn = IconBtn.new()
+	bless_btn.toggle_mode = true
+	bless_btn.track_lit = true
+	bless_btn.setup("status_blessing", "Bl", "Blessing: chưa có", Vector2(ICON_SZ, ICON_SZ), Color(0.95, 0.85, 0.4))
+	bless_btn.pressed.connect(func(): bless_btn.button_pressed = _bless_count > 0)
+	_no_bg(bless_btn)
+	bless_btn.anchor_left = 1.0
+	bless_btn.anchor_right = 1.0
+	bless_btn.offset_left = -2 * ICON_SZ - 6
+	bless_btn.offset_right = -ICON_SZ - 6
+	bless_btn.offset_top = -2
+	bless_btn.offset_bottom = ICON_SZ - 2
+	ov.add_child(bless_btn)
 	set_fight("attack")
 	set_premium(_prem)
+	set_blessings(0, "")
 
 func _on_fight(mode: String) -> void:
 	set_fight(mode)
@@ -150,6 +166,13 @@ func set_premium(on: bool) -> void:
 	if prem_btn != null:
 		prem_btn.button_pressed = on
 		prem_btn.tooltip_text = "Premium: có" if on else "Premium: không"
+
+## Server gửi {"op":"blessings"}: `count` = số mảnh 2..8 đang có (0..7), `names` = tên các mảnh (đã nối sẵn).
+func set_blessings(count: int, names: String) -> void:
+	_bless_count = count
+	if bless_btn != null:
+		bless_btn.button_pressed = count > 0
+		bless_btn.tooltip_text = ("Blessing: %d/7\n%s" % [count, names]) if count > 0 else "Blessing: chưa có (mua ở các thầy tế trong 7 thành phố)"
 
 func set_identity(nm: String, level: int, voc_name: String) -> void:
 	name_lab.text = nm

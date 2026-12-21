@@ -111,6 +111,7 @@ var _vip_cache: Array = []
 const VIP_PER_PAGE := 8
 var battle_panel: PanelContainer
 var skills_panel: PanelContainer
+var combat_lab: Label   # dòng "Chiến đấu": chí mạng / hút máu / hút mana / phản
 var vip_panel: PanelContainer
 var vip_rows: VBoxContainer
 var vip_title: Label
@@ -746,6 +747,10 @@ func _build_side_popups(left: VBoxContainer, right: VBoxContainer):
 		skill_bars[k] = bar
 		skill_rows[k] = row
 	_apply_skill_rows()
+	combat_lab = _lab("", 11)   # chỉ số chiến đấu từ trang bị (server gói combat_stats); ẩn khi toàn 0
+	combat_lab.add_theme_color_override("font_color", UiTheme.muted())
+	combat_lab.visible = false
+	sv.add_child(combat_lab)
 
 	vip_panel = _panel()
 	right.add_child(vip_panel)
@@ -1349,7 +1354,41 @@ func refresh_vip(players: Array):
 		if i < page_items.size() - 1:
 			vip_rows.add_child(DashLine.new())   # kẻ đứt mờ ngăn cách, như danh sách Battle
 
-func refresh_backpack(items: Dictionary):
+## Gói `combat_stats`: chí mạng, hút máu/mana, phản của trang bị -> vài dòng dưới các thanh skill (không có chỉ số nào thì ẩn).
+func set_combat_stats(m: Dictionary) -> void:
+	if combat_lab == null:
+		return
+	var lines: Array[String] = []
+	if float(m.get("crit_chance", 0)) > 0 or float(m.get("crit_damage", 0)) > 0:
+		lines.append("Chí mạng: %s%% · +%s%% sát thương" % [_pct(m.get("crit_chance", 0)), _pct(m.get("crit_damage", 0))])
+	if float(m.get("life_leech", 0)) > 0:
+		lines.append("Hút máu: %s%% sát thương (%s%% khả năng)" % [_pct(m.get("life_leech", 0)), _pct(m.get("life_leech_chance", 0))])
+	if float(m.get("mana_leech", 0)) > 0:
+		lines.append("Hút mana: %s%% sát thương (%s%% khả năng)" % [_pct(m.get("mana_leech", 0)), _pct(m.get("mana_leech_chance", 0))])
+	if float(m.get("reflect_pct", 0)) > 0 or float(m.get("reflect_flat", 0)) > 0:
+		var r := ""
+		if float(m.get("reflect_pct", 0)) > 0:
+			r += "%s%%" % _pct(m.get("reflect_pct", 0))
+		if float(m.get("reflect_flat", 0)) > 0:
+			r += (" + " if r != "" else "") + "%s (vật lý, đánh gần)" % _pct(m.get("reflect_flat", 0))
+		lines.append("Phản sát thương: " + r)
+	combat_lab.text = "\n".join(lines)
+	combat_lab.visible = not lines.is_empty()
+
+
+static func _pct(v) -> String:
+	var f := float(v)
+	return str(int(f)) if is_equal_approx(f, round(f)) else "%.1f" % f
+
+
+## Gói `blessings` của server: icon Blessing cạnh icon Premium.
+func set_blessings(msg: Dictionary) -> void:
+	if vitals != null:
+		vitals.set_blessings(int(msg.get("count", 0)), str(msg.get("names", "")))
+
+func refresh_backpack(items: Dictionary, inst: Array = []):
+	if char_panel != null:
+		char_panel.set_inst(inst)   # container trong túi (phải đặt trước set_items: lưới dựng lại ngay)
 	if auto_panel != null:
 		auto_panel.set_backpack(items)
 	if char_panel != null:

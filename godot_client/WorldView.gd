@@ -791,7 +791,21 @@ func pile_at(px: Vector2) -> String:
 
 const CHEST_NAME_FMT := "Chest of %s"   # nhãn hòm xác; đổi thành "%s's Chest" nếu thích kiểu sở hữu cách
 
+## Container đang bị kéo (Main đặt drag_icon > 0 và drag_pos = vị trí chuột): vẽ icon mờ theo con trỏ.
+var drag_icon := 0
+var drag_pos := Vector2.ZERO
+
+func _draw_pile_icon(iid: int, tl: Vector2, alpha: float) -> void:
+	var tex := UiAssets.icon("item_%d" % iid)
+	var r := Rect2(tl + Vector2(TILE, TILE) * 0.08, Vector2(TILE, TILE) * 0.84)
+	if tex != null:
+		draw_texture_rect(tex, r, false, Color(1, 1, 1, alpha))
+	else:
+		draw_rect(r.grow(-4.0), Color(0.5, 0.33, 0.16, alpha))   # chưa có ảnh item: khối nâu
+
 func _draw_piles() -> void:
+	if drag_icon > 0:
+		_draw_pile_icon(drag_icon, drag_pos - Vector2(TILE, TILE) / 2.0, 0.75)
 	if piles.is_empty():
 		return
 	var font = UiSkin.font("world")
@@ -803,6 +817,9 @@ func _draw_piles() -> void:
 			continue
 		var p := tile_to_screen(tl)
 		var has_loot := int(d.get("slots", 0)) > 0
+		if int(d.get("icon", 0)) > 0 and has_loot:   # container nằm đất (đống perm): icon chính container, không phải hòm
+			_draw_pile_icon(int(d["icon"]), p, 1.0)
+			continue
 		var is_corpse := str(d.get("kind", "corpse")) == "corpse"
 		if PileSprite.available() and (is_corpse or (has_loot and PileSprite.USE_NEW_CHEST)):   # hòm / đồng xu; đồ ném (drop) còn đồ cũng dùng hòm
 			var sd: int = int(d.get("x", 0)) * 7 + int(d.get("y", 0)) * 13

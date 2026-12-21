@@ -13,11 +13,15 @@ const COL_MANA := "#5fb0ff"
 
 
 ## ek: hit|heal|mana · me: id của bạn · tgt/src: id bị đánh / người đánh ("" nếu không rõ) · tname/sname: tên hiển thị.
-static func line(ek: String, me: String, tgt: String, src: String, tname: String, sname: String, dmg: int, dtype: String) -> String:
+static func line(ek: String, me: String, tgt: String, src: String, tname: String, sname: String, dmg: int, dtype: String, crit := false, reflect := false) -> String:
 	var q_t := '"%s"' % _esc(tname)
 	var q_s := '"%s"' % _esc(sname)
 	var el: String = ELEM.get(dtype, "")
 	var el_txt := (" (%s)" % el) if el != "" and ek == "hit" else ""
+	if reflect and ek == "hit" and dmg > 0:
+		el_txt += " [phản sát thương]"
+	if crit and ek == "hit" and dmg > 0:
+		el_txt += " [b]CHÍ MẠNG![/b]"
 	if ek == "heal":
 		if tgt == me:
 			return "[color=%s]Hồi %d máu[/color]" % [COL_HEAL, dmg]

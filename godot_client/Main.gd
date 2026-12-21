@@ -69,6 +69,7 @@ var pointshop_panel: PointShopPanel   # NPC Cửa hàng điểm: đổi Hunting 
 var house_panel: HousePanel          # NPC Nhà: mua / trả nhà (click NPC type house, server house_npc.py)
 var world_map_panel: WorldMapPanel   # bản đồ thế giới (phím M)
 var _fx_seen := {}   # [DEBUG] các hằng area_fx đã in
+var backpack_inst: Array = []   # container trong túi chính (backpack.inst)
 var ground_panel: GroundPanel        # Mở hòm xác / đồ trên đất (server ground.py)
 var pending_pile := ""         # hòm vừa click khi còn xa: tới sát sẽ tự mở
 const PILE_RANGE := 1          # mirror config.GROUND_PICKUP_RANGE
@@ -97,12 +98,14 @@ func _ready():
 	npc_panel.buy_item.connect(func(nid, iid, n): _send({"op": "npc_buy", "id": nid, "item": iid, "n": n}))
 	npc_panel.buy_spell.connect(func(nid, sp): _send({"op": "npc_buy", "id": nid, "spell": sp}))
 	npc_panel.sell_item.connect(func(nid, iid, n): _send({"op": "npc_sell", "id": nid, "item": iid, "n": n}))
+	npc_panel.sell_inst.connect(func(nid, u): _send({"op": "npc_sell_inst", "id": nid, "uid": u}))
 	world_map_panel = WorldMapPanel.new()
 	ui.add_child(world_map_panel)
 	world_map_panel.build()
 	world_map_panel.need_data.connect(func(): _send({"op": "world_map"}))
 	ui.map_pressed.connect(func(): world_map_panel.toggle())   # ô M trong ActionDock
-	npc_panel.promote.connect(func(nid): _send({"op": "npc_promote", "id": nid}))   # NPC Promotion
+	npc_panel.promote.connect(func(nid): _send({"op": "npc_promote", "id": nid}))
+	npc_panel.bless.connect(func(nid): _send({"op": "npc_bless", "id": nid}))   # NPC Blessing: mua mảnh của NPC này   # NPC Promotion
 	npc_panel.travel.connect(func(nid, mp): _send({"op": "npc_travel", "id": nid, "map": mp}))   # NPC Dịch Chuyển
 	npc_panel.closed.connect(func(nid): _send({"op": "npc_close", "id": nid}))
 	depot_panel = DepotPanel.new()   # Hòm đồ kiêm Bank: gửi/lấy đồ + gửi/rút tiền (server depot.py)
@@ -113,6 +116,8 @@ func _ready():
 	depot_panel.put_gold.connect(func(nid, n): _send({"op": "depot_gold_put", "id": nid, "n": n}))
 	depot_panel.take_gold.connect(func(nid, n): _send({"op": "depot_gold_take", "id": nid, "n": n}))
 	depot_panel.closed.connect(func(nid): _send({"op": "depot_close", "id": nid}))
+	depot_panel.put_inst.connect(func(nid, u): _send({"op": "depot_put_inst", "id": nid, "uid": u}))
+	depot_panel.take_inst.connect(func(nid, idx): _send({"op": "depot_take_inst", "id": nid, "idx": idx}))
 	depot_panel.market_requested.connect(func(nid): _send({"op": "market_open", "id": nid}))
 	market_panel = MarketPanel.new()
 	ui.add_child(market_panel)
@@ -180,12 +185,18 @@ func _ready():
 	ui.add_child(boss_lever_panel)
 	boss_lever_panel.build()
 	boss_lever_panel.request.connect(func(m): _send(m))
+	ui.char_panel.cont_put.connect(func(u, iid, n): _send({"op": "cont_put", "uid": u, "item": iid, "n": n}))
+	ui.char_panel.cont_take.connect(func(u, iid, n): _send({"op": "cont_take", "uid": u, "item": iid, "n": n}))
+	ui.char_panel.cont_move.connect(func(u, to): _send({"op": "cont_move", "uid": u, "to": to}))
+	ui.char_panel.open_container.connect(func(u): _send({"op": "cont_open", "uid": u}))
+	ui.char_panel.throw_container.connect(func(u): _send({"op": "ground_throw", "from": "container", "uid": u}))
 	ground_panel = GroundPanel.new()   # hòm xác quái: nhặt từng slot / nhặt hết
 	ui.add_child(ground_panel)
 	ground_panel.build()
 	ground_panel.take.connect(func(pid, slot, iid): _send({"op": "ground_take", "id": pid, "slot": slot, "item": iid}))
 	ground_panel.take_all.connect(func(pid): _send({"op": "ground_take_all", "id": pid}))
 	ground_panel.closed.connect(func(pid): _send({"op": "ground_close", "id": pid}))
+	ground_panel.take_pack.connect(func(pid, idx): _send({"op": "ground_take_pack", "id": pid, "idx": idx}))
 	house_panel = HousePanel.new()   # NPC Nhà: danh sách nhà của thành phố + Mua / Trả nhà (server house_npc.py)
 	ui.add_child(house_panel)
 	house_panel.build()
@@ -549,6 +560,10 @@ func _handle(msg: Dictionary):
 			var eid = str(msg.get("id", "?"))
 			var dmg = int(msg.get("dmg", 0))
 			var ek = str(msg.get("kind", "hit"))
+			var efrom := _id_str(msg.get("from", ""))   # hút máu: `from` có thể rỗng/null (không có "người chữa")
+			var crit := bool(msg.get("crit", false))
+			var leech := bool(msg.get("leech", false))      # hồi máu do hút máu: số nhỏ
+			var reflect := bool(msg.get("reflect", false))  # đòn phản sát thương      # đòn chí mạng (gói thứ hai của đòn có nguyên tố cũng mang crit)
 			if ek == "death":
 				world.mark_dead(eid)   # animation nằm gục
 				_hit_fx(eid, "death")
@@ -556,22 +571,26 @@ func _handle(msg: Dictionary):
 				if eid == player_id:
 					ui.add_log("server", "[color=red]You are dead.[/color]")
 					_show_death()
+			elif ek == "mana_leech":
+				# hút mana (chỉ gửi cho người hút): số xanh NHỎ, không log, không nháy
+				if tiles.has(eid):
+					_float_dmg(eid, dmg, "mana_leech")
 			elif ek == "mana":
-				_battle_log("mana", eid, str(msg.get("from", "")), dmg, "manadrain")
+				_battle_log("mana", eid, efrom, dmg, "manadrain")
 				# mana shield nuốt sát thương: số xanh, không nháy trắng (A5)
 				if tiles.has(eid):
 					_float_dmg(eid, dmg, "mana")
 					_hit_fx(eid, "mana")
 			else:
-				_battle_log(ek, eid, str(msg.get("from", "")), dmg, str(msg.get("dtype", "physical")))   # tab Battle: tên quái cụ thể
+				_battle_log(ek, eid, efrom, dmg, str(msg.get("dtype", "physical")), crit, reflect)   # tab Battle: tên quái cụ thể
 				if tiles.has(eid) and bool(msg.get("extra", false)):
-					# số phụ của cùng một đòn (phần nguyên tố đi sau phần vật lý): chỉ hiện số, không lặp nháy/animation/VFX
-					_float_dmg(eid, dmg, ek, str(msg.get("dtype", "physical")))
+					# số phụ của cùng một đòn (phần nguyên tố đi sau phần vật lý): chỉ hiện số (chí mạng thì số to/vàng), không lặp nháy/animation/VFX
+					_float_dmg(eid, dmg, ek, str(msg.get("dtype", "physical")), crit, leech, reflect)
 				elif tiles.has(eid):
 					world.hit(eid)
-					_float_dmg(eid, dmg, ek, str(msg.get("dtype", "physical")))
+					_float_dmg(eid, dmg, ek, str(msg.get("dtype", "physical")), crit, leech, reflect)
 					_hit_fx(eid, ek)
-					var src = str(msg.get("from", ""))
+					var src = efrom
 					if src != "" and tiles.has(src) and src != eid and ek == "hit":
 						world.swing(src, tiles[eid])   # animation đánh thường
 						vfx.on_hit(eid, src, dmg, str(msg.get("elem", own_weapon_elem if src == player_id else "")))      # [VFX] hiệu ứng trúng/trượt (hoãn nhẹ để loại đòn của spell); elem = thuộc tính vũ khí
@@ -772,7 +791,14 @@ func _handle(msg: Dictionary):
 				var e = msg["items"][k]
 				backpack[int(k)] = {"n": int(e["n"]), "cat": str(e.get("cat", "others")), "stats": e.get("stats", {}),
 						"slots": e.get("slots", []), "stackable": bool(e.get("stackable", true))}   # stats (atk/def/arm...) nếu server gửi
-			ui.refresh_backpack(backpack)
+			backpack_inst = msg.get("inst", [])
+			ui.refresh_backpack(backpack, backpack_inst)
+		"combat_stats":
+			ui.set_combat_stats(msg)   # dòng Chiến đấu trong bảng Skills
+		"blessings":
+			ui.set_blessings(msg)   # icon Blessing cạnh Premium
+		"container":
+			ui.char_panel.set_container(msg)   # lưới container nằm trong cột chi tiết của panel Túi đồ
 		"equip":
 			ui.char_panel.set_equip_stats(msg.get("stats", {}))
 			ui.set_equip(msg.get("slots", {}), msg.get("counts", {}))
@@ -864,6 +890,9 @@ func _handle(msg: Dictionary):
 		"admin_log": admin_panel.set_log(msg)
 		"admin_cfg": admin_panel.set_cfg(msg)
 		"admin_ips": admin_panel.set_ips(msg)
+		"admin_inv": admin_panel.set_inv(msg)
+		"admin_trades": admin_panel.set_trades(msg)
+		"admin_events": admin_panel.set_events(msg)
 		"admin_res": admin_panel.on_result(msg)
 		"vocation":   # server: nhân vật vừa thăng cấp (NPC Promotion) — đổi tên nghề, sprite vẫn theo nghề gốc
 			var vid := int(msg.get("vocation", 4))
@@ -987,7 +1016,7 @@ func _handle(msg: Dictionary):
 			var parts := []
 			for it in msg.get("items", []):
 				parts.append("%dx %s" % [it[1], TibiaUI.name_of(int(it[0]))])
-			ui.refresh_backpack(backpack)
+			ui.refresh_backpack(backpack, backpack_inst)
 			ui.add_log("server", "[color=yellow]Loot:[/color] " + ", ".join(parts))
 		"leave":
 			vfx.forget(str(msg.get("id", "")))   # [VFX] dọn icon trạng thái
@@ -1082,7 +1111,12 @@ func _dmg_label(txt: String, fs: int, fill: Color, outline: Color, outline_px: i
 
 ## Số sát thương/hồi máu bay lên kiểu game mobile: chữ to, viền tối dày, quầng sáng theo màu hệ, nảy to rồi thu nhỏ, bay lên và mờ dần.
 ## Cỡ chữ tăng theo độ lớn của số. Sát thương lên chính mình hiện dấu "-". Đòn trượt/bị chặn hết (0) hiện nhỏ, xám.
-func _float_dmg(pid: String, dmg: int, kind := "hit", dtype := "physical") -> void:
+## id sinh vật từ gói server: null / thiếu -> "" (str(null) sẽ ra "<null>").
+func _id_str(v) -> String:
+	return "" if v == null else str(v)
+
+
+func _float_dmg(pid: String, dmg: int, kind := "hit", dtype := "physical", crit := false, leech := false, reflect := false) -> void:
 	if not tiles.has(pid):
 		return
 	var col: Color = DMG_COL.get(dtype, DMG_COL["physical"])
@@ -1091,6 +1125,12 @@ func _float_dmg(pid: String, dmg: int, kind := "hit", dtype := "physical") -> vo
 	if kind == "heal":
 		col = Color(0.3, 1.0, 0.45)
 		txt = "+%d" % dmg
+		if leech:   # hút máu: số nhỏ hơn hồi máu thường
+			fs = 14
+	elif kind == "mana_leech":   # hút mana: xanh dương, nhỏ
+		col = Color(0.4, 0.7, 1.0)
+		txt = "+%d" % dmg
+		fs = 14
 	elif kind == "mana":
 		col = DMG_COL["manadrain"]
 	elif dmg <= 0:
@@ -1098,6 +1138,15 @@ func _float_dmg(pid: String, dmg: int, kind := "hit", dtype := "physical") -> vo
 		fs = 16
 	elif pid == player_id:
 		txt = "-" + txt
+	if reflect and kind == "hit" and dmg > 0:   # đòn phản: nhãn "Phản" + số, nhỏ hơn
+		txt = "Phản " + txt
+		fs = int(fs * 0.8)
+	var pop := 1.8
+	if crit and kind == "hit" and dmg > 0:   # đòn chí mạng: số to hơn, vàng cam, dấu "!", nảy mạnh hơn
+		col = Color(1.0, 0.78, 0.15)
+		txt += "!"
+		fs = mini(int(fs * 1.4), 64)
+		pop = 2.6
 	var k: float = world.zoom / world.base_zoom / float(WorldView.ZOOM_LEVELS.back())   # zoom tối đa = 1.0 (như cũ), zoom nhỏ -> số nhỏ theo
 	var now := Time.get_ticks_msec()
 	var st: Dictionary = _dmg_stack.get(pid, {"t": 0, "n": 0})
@@ -1121,10 +1170,16 @@ func _float_dmg(pid: String, dmg: int, kind := "hit", dtype := "physical") -> vo
 	root.position = Vector2(world.tile_to_screen(tiles[pid]).x + (16.0 + randf_range(-14.0, 14.0)) * k, y0)
 	add_child(root)
 	var tw := create_tween()
-	tw.tween_property(root, "scale", Vector2(k, k), 0.14).from(Vector2(1.8, 1.8) * k).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(root, "scale", Vector2(k, k), 0.14).from(Vector2(pop, pop) * k).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(root, "position:y", y0 - 38.0 * k, 0.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(root, "modulate:a", 0.0, 0.35).set_delay(0.45)
 	tw.tween_callback(root.queue_free)
+	if crit and kind == "hit" and dmg > 0:   # chí mạng: số RUNG ngang (giảm dần) trong lúc bay lên
+		var sh := create_tween()
+		var bx := root.position.x
+		for i in 12:
+			sh.tween_property(root, "position:x", bx + (7.0 if i % 2 == 0 else -7.0) * k * (1.0 - float(i) / 13.0), 0.035)
+		sh.tween_property(root, "position:x", bx, 0.03)
 
 func _show_death():
 	# màn hình chết tối giản: chữ giữa màn hình ~2.5s (server đã đưa player về đền)
@@ -1152,8 +1207,8 @@ func _cname(cid: String) -> String:
 	return str(names.get(cid, cid))
 
 ## Ghi 1 dòng vào tab Battle (chỉ đòn liên quan tới bạn; tên quái lấy từ `names`).
-func _battle_log(ek: String, eid: String, src: String, dmg: int, dtype: String) -> void:
-	var s := BattleLog.line(ek, player_id, eid, src, _cname(eid), _cname(src), dmg, dtype)
+func _battle_log(ek: String, eid: String, src: String, dmg: int, dtype: String, crit := false, reflect := false) -> void:
+	var s := BattleLog.line(ek, player_id, eid, src, _cname(eid), _cname(src), dmg, dtype, crit, reflect)
 	if s != "":
 		ui.add_log("battle", s)
 
@@ -1172,6 +1227,38 @@ func _register_ui_blockers() -> void:
 	for c in [npc_panel, depot_panel, house_panel, market_panel, pointshop_panel, hunting_panel, dungeon_panel, friends_panel, bestiary_panel, highscore_panel, admin_panel, miniboss_panel, boss_lever_panel, world_map_panel, ui.spell_panel, ui.auto_panel, ui.dock, ui.hotbar, ui.hotbar.picker, ui.minimap, ui.vitals]:
 		if c != null:
 			UiKit.block_world(c)
+
+var _pdrag := {}   # đang nhấn container nằm đất: {id, from}
+
+## Kéo container nằm đất: theo dõi chuột, nhả ra thì dời (ground_move) sang ô thả, hoặc mở nếu gần như không kéo.
+func _input(e) -> void:
+	if _pdrag.is_empty():
+		return
+	if e is InputEventMouseMotion:
+		world.drag_pos = e.position
+		world.queue_redraw()
+	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed:
+		var d := _pdrag
+		_pdrag = {}
+		world.drag_icon = 0
+		world.queue_redraw()
+		var pid := str(d["id"])
+		var pile: Dictionary = world.piles.get(pid, {})
+		if pile.is_empty():
+			return
+		var moved: bool = e.position.distance_to(d["from"]) > 14.0
+		if not moved:
+			_click_pile(pid)
+			return
+		if _over_ui(e.position):
+			return   # thả lên panel: huỷ
+		var t: Vector2i = world.screen_to_tile(e.position)
+		if t == Vector2i(int(pile.get("x", 0)), int(pile.get("y", 0))):
+			return
+		var req := {"op": "ground_move", "id": pid, "x": t.x, "y": t.y}
+		req.merge(pile["mv"])   # {idx} (container có ruột) hoặc {slot,item} (container rỗng)
+		_send(req)
+		get_viewport().set_input_as_handled()
 
 func _unhandled_input(e):
 	if world.map_loading():
@@ -1253,6 +1340,12 @@ func _unhandled_input(e):
 					return
 				var pile_id: String = world.pile_at(e.position)
 				if pile_id != "":
+					var pdd: Dictionary = world.piles.get(pile_id, {})
+					if pdd.has("mv"):   # container nằm đất: nhấn giữ + kéo = dời sang ô khác; nhả không kéo = mở (xử lý ở _input)
+						_pdrag = {"id": pile_id, "from": e.position}
+						world.drag_icon = int(pdd.get("icon", 0))
+						world.drag_pos = e.position
+						return
 					_click_pile(pile_id)   # click hòm xác: mở (sát hòm) hoặc đi tới rồi tự mở
 					return
 				var t = world.screen_to_tile(e.position)

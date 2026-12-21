@@ -10,6 +10,8 @@ signal put_item(npc_id: String, item: int, n: int)
 signal take_item(npc_id: String, item: int, n: int)
 signal put_gold(npc_id: String, n: int)
 signal take_gold(npc_id: String, n: int)
+signal put_inst(npc_id: String, uid: int)     # cất container (có ruột) vào Hòm
+signal take_inst(npc_id: String, idx: int)     # lấy container ra khỏi Hòm (idx theo inst_depot)
 signal market_requested(npc_id: String)
 signal closed(npc_id: String)
 
@@ -214,7 +216,12 @@ func _refresh() -> void:
 	for c in rows.get_children():
 		rows.remove_child(c)   # gỡ ngay để min-size không cộng dồn thẻ cũ (queue_free chỉ xoá cuối khung)
 		c.queue_free()
-	var list: Array = data.get("pack" if tab == "put" else "depot", [])
+	var list: Array = []
+	for ci in data.get("inst_pack" if tab == "put" else "inst_depot", []):   # container trước, rồi đồ thường
+		var cd: Dictionary = (ci as Dictionary).duplicate()
+		cd["_inst"] = true
+		list.append(cd)
+	list.append_array(data.get("pack" if tab == "put" else "depot", []))
 	pager.set_total(list.size(), PER_PAGE)
 	if list.is_empty():
 		rows.add_child(UiKit.lab("(Túi không có đồ để gửi)" if tab == "put" else "(Hòm trống)", 13, Color(0.4, 0.4, 0.45)))
@@ -230,6 +237,25 @@ func _item_row(r: Dictionary) -> Control:
 	h.add_theme_constant_override("separation", 8)
 	card.add_child(h)
 	var iid := int(r.get("id", 0))
+	if r.has("_inst"):
+		var cnm := str(r.get("name", "")).capitalize()
+		if cnm == "":
+			cnm = TibiaUI.name_of(iid).capitalize()
+		h.add_child(RowKit.item_icon(iid, cnm, 44))
+		var cnb := RowKit.name_box(cnm, "Container (kèm đồ bên trong)")
+		cnb.tooltip_text = cnm
+		h.add_child(cnb)
+		var cput := tab == "put"
+		var cb := RowKit.act_btn("Gửi" if cput else "Lấy", true, 56)
+		var cu := int(str(r.get("uid", "0")))
+		var cidx := int(r.get("idx", 0))
+		cb.pressed.connect(func():
+			if cput:
+				put_inst.emit(npc_id, cu)
+			else:
+				take_inst.emit(npc_id, cidx))
+		h.add_child(cb)
+		return card
 	var n := maxi(1, int(r.get("n", 1)))
 	var nm := str(r.get("name", ""))
 	if nm == "" or nm == str(iid):

@@ -7,6 +7,7 @@ extends PanelContainer
 
 signal take(pile_id: String, slot: int, item: int)
 signal take_all(pile_id: String)
+signal take_pack(pile_id: String, idx: int)   # nhặt container có ruột (`packs[idx]` trong ground_container)
 signal closed(pile_id: String)
 
 const PANEL_W := 440.0
@@ -98,8 +99,13 @@ func _refresh() -> void:
 	var name_s := str(data.get("name", ""))
 	title_lab.text = ("Xác %s" % name_s) if str(data.get("kind", "corpse")) == "corpse" else ("Đồ trên đất" if name_s == "" else name_s)
 	var lock := int(data.get("lock", 0))
-	lock_lab.text = "Khóa nhặt: còn %d giây (chỉ người đánh nhiều nhất nhặt được)" % lock if lock > 0 else "Ai cũng nhặt được"
-	var list: Array = data.get("items", [])
+	lock_lab.text = "Khóa nhặt: còn %d giây (chỉ người đánh nhiều nhất nhặt được)" % lock if lock > 0 else ("Ai cũng nhặt được · không tự biến mất" if bool(data.get("perm", false)) else "Ai cũng nhặt được")
+	var list: Array = []
+	for pk in data.get("packs", []):   # container (có ruột) trước, rồi đồ thường
+		var d: Dictionary = (pk as Dictionary).duplicate()
+		d["_pack"] = true
+		list.append(d)
+	list.append_array(data.get("items", []))
 	btn_all.disabled = list.is_empty()
 	for c in rows.get_children():
 		rows.remove_child(c)   # gỡ ngay để min-size không cộng dồn thẻ cũ
@@ -119,6 +125,19 @@ func _item_row(r: Dictionary) -> Control:
 	h.add_theme_constant_override("separation", 8)
 	card.add_child(h)
 	var iid := int(r.get("id", 0))
+	if r.has("_pack"):
+		var pidx := int(r.get("idx", 0))
+		var pnm := str(r.get("name", "")).capitalize()
+		if pnm == "":
+			pnm = TibiaUI.name_of(iid).capitalize()
+		h.add_child(RowKit.item_icon(iid, pnm, 44))
+		var pnb := RowKit.name_box(pnm, "Container có đồ bên trong")
+		pnb.tooltip_text = pnm
+		h.add_child(pnb)
+		var pb := RowKit.act_btn("Nhặt", true, 64)
+		pb.pressed.connect(func(): take_pack.emit(pile_id, pidx))
+		h.add_child(pb)
+		return card
 	var n := maxi(1, int(r.get("n", 1)))
 	var slot := int(r.get("slot", 0))
 	var nm := str((data.get("names", {}) as Dictionary).get(str(iid), ""))

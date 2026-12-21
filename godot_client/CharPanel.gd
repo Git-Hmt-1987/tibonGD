@@ -10,6 +10,11 @@ signal use_item(iid: int)
 signal throw_item(iid: int, n: int)   # nút Ném bỏ: quăng n cái xuống ô dưới chân (server `ground_throw`, đồ nằm trên đất ai cũng nhặt được)
 signal throw_equip(slot: String, n: int)   # chuột phải ô trang bị -> Ném bỏ (server `ground_throw` from=equip)
 signal closed
+signal open_container(uid: int)    # mở container trong túi (server `cont_open`)
+signal cont_put(uid: int, item: int, n: int)    # kéo đồ từ túi chính vào container (server `cont_put`)
+signal cont_take(uid: int, item: int, n: int)   # kéo đồ từ container ra túi chính (`cont_take`)
+signal cont_move(uid: int, to: int)             # chuyển container (to = 0: túi chính, khác: uid container đích)
+signal throw_container(uid: int)   # ném cả container xuống đất (server `ground_throw` from=container)
 
 const PER_PAGE := 36            # 6 cột x 6 hàng
 const COLS := 6
@@ -35,6 +40,14 @@ var cat := "all"
 var query := ""
 var sort_mode := 0              # 0 mặc định, 1 theo tên, 2 theo số lượng
 var selected := 0
+var insts: Array = []           # container trong túi chính: [{uid,id,name,volume?,used?}] (server backpack.inst)
+var cont_stack: Array = []       # đường đi mở container lồng nhau: [gốc, con, cháu...]; đỉnh = cái đang hiện lưới
+var cont_data := {}             # gói `container` mới nhất của container ở đỉnh
+var cont_box: VBoxContainer     # khung lưới container trong cột chi tiết
+var cont_grid: GridContainer
+var d_row: Control
+var d_card: Control
+var sel_uid := 0                # container đang chọn (0 = không)
 var page_pager: Pager
 var grid: GridContainer
 var cat_btns := {}
@@ -298,6 +311,7 @@ func _build_bag() -> void:
 	grid.add_theme_constant_override("v_separation", GRID_GAP)
 	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	area.add_child(grid)
+	area.set_drag_forwarding(Callable(), _can_drop_main, _drop_main)   # thả đồ từ container ra đây = lấy ra túi chính
 	page_pager = Pager.new()
 	page_pager.page_changed.connect(func(_p): _rebuild())
 	gv.add_child(page_pager)
@@ -353,6 +367,7 @@ func _build_detail() -> void:
 	d_name.clip_text = true
 	head.add_child(d_name)
 	var row := HBoxContainer.new()
+	d_row = row
 	row.add_theme_constant_override("separation", 8)
 	v.add_child(row)
 	var frame := PanelContainer.new()
@@ -373,7 +388,24 @@ func _build_detail() -> void:
 	var card := PanelContainer.new()
 	card.add_theme_stylebox_override("panel", _card_box())
 	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	d_card = card
 	v.add_child(card)
+	cont_box = VBoxContainer.new()   # lưới container (hiện thay card khi chọn container)
+	cont_box.visible = false
+	cont_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	cont_box.set_drag_forwarding(Callable(), _can_drop_cont, _drop_cont)
+	v.add_child(cont_box)
+	cont_grid = GridContainer.new()
+	cont_grid.columns = 5
+	cont_grid.add_theme_constant_override("h_separation", 5)
+	cont_grid.add_theme_constant_override("v_separation", 5)
+	cont_grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	cont_box.add_child(cont_grid)
+	var take_all := _blue_btn("Lấy hết ra")
+	take_all.custom_minimum_size = Vector2(0, 32)
+	take_all.tooltip_text = "Chuyển toàn bộ đồ và túi con trong container này ra túi chính (món nào quá nặng sẽ ở lại)"
+	take_all.pressed.connect(_take_all_out)
+	cont_box.add_child(take_all)
 	var cvv := VBoxContainer.new()
 	cvv.add_theme_constant_override("separation", 4)
 	card.add_child(cvv)
@@ -397,6 +429,8 @@ func _build_detail() -> void:
 			sel_slot = ""
 			_restyle_slots()
 			_refresh_detail()
+		elif sel_uid > 0:
+			go_back()
 		elif selected > 0:
 			use_item.emit(selected))
 	v.add_child(d_use)
@@ -420,6 +454,8 @@ func _build_detail() -> void:
 	d_throw.pressed.connect(func():
 		if sel_slot != "" and int(_equip_ids.get(sel_slot, 0)) > 0:
 			throw_equip.emit(sel_slot, maxi(1, int(_equip_counts.get(sel_slot, 1))))   # đồ đang mặc: ném cả stack
+		elif sel_uid > 0:
+			throw_container.emit(_cont_top())
 		elif selected > 0 and items.has(selected):
 			d_qty.apply()                           # chốt số đang gõ dở (phòng khi update_on_text_changed chưa kịp)
 			throw_item.emit(selected, int(d_qty.value)))
@@ -509,6 +545,19 @@ func _restyle_slots() -> void:
 		_style_slot(equip_btns[sl], int(_equip_ids.get(sl, 0)) > 0, sl == sel_slot)
 
 
+func set_inst(list: Array) -> void:
+	insts = list
+	if sel_uid > 0 and _inst_of(sel_uid).is_empty():
+		sel_uid = 0
+
+
+func _inst_of(u: int) -> Dictionary:
+	for k in insts:
+		if int(str(k.get("uid", "0"))) == u:
+			return k
+	return {}
+
+
 func set_items(p_items: Dictionary) -> void:
 	items = p_items
 	if selected > 0 and not items.has(selected):
@@ -548,6 +597,12 @@ func _set_cat(c: String) -> void:
 
 func _entries() -> Array:
 	var out: Array = []
+	if cat == "all" or cat == "others":
+		for k in insts:   # container (backpack...) mỗi cái 1 ô, hiện trước đồ thường
+			var knm := str(k.get("name", TibiaUI.name_of(int(k.get("id", 0)))))
+			if query != "" and not knm.to_lower().contains(query):
+				continue
+			out.append([int(k.get("id", 0)), 1, "container", knm, int(str(k.get("uid", "0")))])
 	for iid in items:
 		var e = items[iid]
 		var n := int(e["n"]) if e is Dictionary else int(e)
@@ -581,7 +636,7 @@ func _rebuild() -> void:
 		grid.add_child(_item_cell(en))
 	for i in range(PER_PAGE - slice.size()):   # ô trống để lưới luôn đủ 6x6
 		grid.add_child(_empty_cell())
-	count_lab.text = "%d loại" % items.size()
+	count_lab.text = "%d loại" % (items.size() + insts.size())
 	sort_btn.text = "Sắp xếp: " + ["mặc định", "tên", "số lượng"][sort_mode]
 	_refresh_detail()
 
@@ -604,7 +659,8 @@ func _item_cell(en: Array) -> Control:
 	b.clip_text = true
 	b.expand_icon = true
 	b.add_theme_font_size_override("font_size", 11)
-	var sel := iid == selected
+	var uid := int(en[4]) if en.size() > 4 else 0
+	var sel := (uid == sel_uid) if uid > 0 else (iid == selected and sel_uid == 0)
 	var bg := UiTheme.accent_light() if sel else UiTheme.s(Color("#fbf3dc"))
 	var bd := UiTheme.accent() if sel else Color("#bfae82")
 	b.add_theme_stylebox_override("normal", _box(bg, bd, 3 if sel else 2, 10))
@@ -616,15 +672,42 @@ func _item_cell(en: Array) -> Control:
 		b.icon = tex
 	else:
 		b.text = nm.left(9)
+	if uid > 0:
+		b.tooltip_text = "%s (click: xem · nhấp đúp: mở)" % nm
+		b.pressed.connect(func():
+			selected = 0
+			sel_slot = ""
+			sel_uid = uid
+			open_root(uid)
+			_restyle_slots()
+			_rebuild())
+		b.set_drag_forwarding(func(_pos): return _drag_of(b, {"t": "main_cont", "uid": uid}, iid, 1),
+			func(_pos, d): return _can_drop_into(uid, d), func(_pos, d): _drop_into(uid, d))
+		var ik := _inst_of(uid)
+		if ik.has("volume"):
+			var cl2 := UiKit.lab_raw("%d/%d" % [int(ik.get("used", 0)), int(ik["volume"])], 10, Color.WHITE)
+			cl2.add_theme_font_override("font", UiKit.bold_font())
+			cl2.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+			cl2.add_theme_constant_override("outline_size", 4)
+			cl2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			cl2.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			cl2.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+			b.add_child(cl2)
+			cl2.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			cl2.offset_right = -5
+			cl2.offset_bottom = -2
+		return b
 	b.tooltip_text = "%s x%s (click: xem · nhấp đúp: dùng)" % [nm, n]
 	b.pressed.connect(func():
 		selected = iid
+		sel_uid = 0
 		sel_slot = ""
 		_restyle_slots()
 		_rebuild())
 	b.gui_input.connect(func(ev: InputEvent):
 		if ev is InputEventMouseButton and ev.double_click and ev.button_index == MOUSE_BUTTON_LEFT:
 			use_item.emit(iid))
+	b.set_drag_forwarding(func(_pos): return _drag_of(b, {"t": "main_item", "id": iid, "n": n}, iid, n), Callable(), Callable())   # kéo sang lưới container để cất
 	if n > 1:
 		var cl := UiKit.lab_raw(str(n), 11, Color.WHITE)
 		cl.add_theme_font_override("font", UiKit.bold_font())
@@ -664,8 +747,15 @@ func _refresh_equip_detail() -> void:
 
 func _refresh_detail() -> void:
 	detail.visible = visible
+	d_row.visible = true
+	d_card.visible = true
+	cont_box.visible = false
+	d_use.visible = true
 	if sel_slot != "" and int(_equip_ids.get(sel_slot, 0)) > 0:
 		_refresh_equip_detail()
+		return
+	if sel_uid > 0 and not _inst_of(sel_uid).is_empty():
+		_refresh_inst_detail()
 		return
 	var has_sel := selected > 0 and items.has(selected)
 	for w in [d_icon, d_cat, d_info, d_use, d_throw, d_qty]:
@@ -709,6 +799,237 @@ func _refresh_detail() -> void:
 	if st.is_empty() and captions.has(selected):   # dự phòng: tách caption server "Atk 38 Def 12 · Level 8 · Knight · 40.00 oz"
 		st = _parse_caption(str(captions[selected]))
 	_fill_stats(st)
+
+
+func _refresh_inst_detail() -> void:
+	var k := _inst_of(sel_uid)
+	if cont_stack.is_empty() or int(cont_stack[0]) != sel_uid:
+		cont_stack = [sel_uid]
+	d_row.visible = true      # giữ icon container + nhãn ở đầu cột chi tiết
+	d_card.visible = false
+	cont_box.visible = true
+	for w in [d_icon, d_cat]:
+		(w as CanvasItem).modulate.a = 1.0
+	(d_icon as ItemIcon).set_item(int(k.get("id", 0)), str(k.get("name", "")))
+	d_cat.text = " Container "
+	var chip := _box(UiTheme.accent(), UiTheme.accent_dark(), 2, 8)
+	chip.content_margin_top = 0
+	chip.content_margin_bottom = 0
+	d_cat.add_theme_stylebox_override("normal", chip)
+	d_qty.visible = false
+	d_qty.modulate.a = 0.0
+	d_throw.modulate.a = 1.0
+	d_throw.disabled = false
+	d_use.modulate.a = 1.0
+	d_use.disabled = false
+	d_use.text = "◀ Quay lại"
+	d_use.visible = cont_stack.size() > 1   # chỉ hiện khi đang ở container lồng bên trong
+	var top := _cont_top()
+	var nm := str(cont_data.get("name", k.get("name", ""))) if int(str(cont_data.get("uid", "0"))) == top else str(k.get("name", ""))
+	d_name.text = nm.capitalize()
+	_rebuild_cont_grid()
+
+
+# ------------------------------------------------------------------ container: lưới trong cột chi tiết + kéo thả
+
+func _cont_top() -> int:
+	return int(cont_stack.back()) if not cont_stack.is_empty() else 0
+
+
+func open_root(uid: int) -> void:
+	cont_stack = [uid]
+	cont_data = {}
+	open_container.emit(uid)
+
+
+func open_child(uid: int) -> void:
+	cont_stack.append(uid)
+	cont_data = {}
+	open_container.emit(uid)
+	_refresh_detail()
+
+
+func go_back() -> void:
+	if cont_stack.size() > 1:
+		cont_stack.pop_back()
+		cont_data = {}
+		open_container.emit(_cont_top())
+		_refresh_detail()
+
+
+## Server gửi gói `container` (sau cont_open / mỗi thao tác). Chỉ nhận gói của container đang hiện (đỉnh).
+func set_container(msg: Dictionary) -> void:
+	if int(str(msg.get("uid", "0"))) != _cont_top():
+		return
+	cont_data = msg
+	if sel_uid > 0 and visible:
+		_refresh_detail()
+
+
+func _rebuild_cont_grid() -> void:
+	for c in cont_grid.get_children():
+		cont_grid.remove_child(c)
+		c.queue_free()
+	var top := _cont_top()
+	var ready := int(str(cont_data.get("uid", "0"))) == top
+	var vol := int(cont_data.get("volume", 0)) if ready else int(_inst_of(top).get("volume", 20))
+	var cells: Array = []
+	if ready:
+		for kd in cont_data.get("kids", []):
+			cells.append({"k": "c", "uid": int(str(kd.get("uid", "0"))), "id": int(kd.get("id", 0)), "name": str(kd.get("name", "")),
+				"used": int(kd.get("used", 0)), "vol": int(kd.get("volume", 0))})
+		for it in cont_data.get("items", []):
+			var sl = it.get("slots", [])
+			if not (sl is Array) or (sl as Array).is_empty():
+				sl = [int(it.get("n", 1))]
+			for sn in sl:
+				cells.append({"k": "i", "id": int(it.get("id", 0)), "n": int(sn), "name": str(it.get("name", ""))})
+	for i in range(maxi(vol, cells.size())):
+		cont_grid.add_child(_cont_cell(cells[i]) if i < cells.size() else _slot_empty())
+
+
+func _slot_empty() -> Control:
+	var p := Panel.new()
+	p.custom_minimum_size = Vector2(52, 52)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_theme_stylebox_override("panel", _box(UiTheme.s(Color("#e6d9b8")), UiTheme.s(Color("#d4c59c")), 2, 10))
+	return p
+
+
+func _corner(b: Control, t: String) -> void:
+	var cl := UiKit.lab_raw(t, 11, Color.WHITE)
+	cl.add_theme_font_override("font", UiKit.bold_font())
+	cl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	cl.add_theme_constant_override("outline_size", 4)
+	cl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	cl.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	b.add_child(cl)
+	cl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	cl.offset_right = -5
+	cl.offset_bottom = -2
+
+
+func _cont_cell(c: Dictionary) -> Control:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(52, 52)
+	b.focus_mode = Control.FOCUS_NONE
+	b.clip_text = true
+	b.expand_icon = true
+	b.add_theme_font_size_override("font_size", 11)
+	var bg := UiTheme.s(Color("#fbf3dc"))
+	b.add_theme_stylebox_override("normal", _box(bg, Color("#bfae82"), 2, 10))
+	b.add_theme_stylebox_override("hover", _box(bg.lightened(0.2), UiTheme.accent(), 2, 10))
+	b.add_theme_stylebox_override("pressed", _box(bg, UiTheme.accent_dark(), 3, 10))
+	var iid := int(c["id"])
+	var nm := str(c.get("name", ""))
+	var tex := UiAssets.icon("item_%d" % iid)
+	if tex != null:
+		b.icon = tex
+	else:
+		b.text = nm.left(7)
+	var top := _cont_top()
+	if str(c["k"]) == "c":
+		var ku := int(c["uid"])
+		b.tooltip_text = "%s (click: mở · kéo: chuyển)" % nm
+		_corner(b, "%d/%d" % [int(c["used"]), int(c["vol"])])
+		b.pressed.connect(func(): open_child(ku))
+		b.set_drag_forwarding(func(_pos): return _drag_of(b, {"t": "c_cont", "uid": ku, "cuid": top}, iid, 1),
+			func(_pos, d): return _can_drop_into(ku, d), func(_pos, d): _drop_into(ku, d))
+	else:
+		var n := int(c["n"])
+		b.tooltip_text = "%s x%d (kéo ra túi · nhấp đúp: lấy ra)" % [nm, n]
+		if n > 1:
+			_corner(b, str(n))
+		b.gui_input.connect(func(ev: InputEvent):
+			if ev is InputEventMouseButton and ev.double_click and ev.button_index == MOUSE_BUTTON_LEFT:
+				cont_take.emit(top, iid, n))
+		b.set_drag_forwarding(func(_pos): return _drag_of(b, {"t": "c_item", "id": iid, "n": n, "cuid": top}, iid, n), Callable(), Callable())
+	return b
+
+
+## Dữ liệu kéo + hình xem trước (icon nhỏ đi theo chuột).
+func _drag_of(src: Control, data: Dictionary, iid: int, n: int) -> Dictionary:
+	var pv := TextureRect.new()
+	var tex := UiAssets.icon("item_%d" % iid)
+	pv.texture = tex
+	pv.custom_minimum_size = Vector2(44, 44)
+	pv.size = Vector2(44, 44)
+	pv.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pv.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pv.modulate.a = 0.85
+	pv.position = Vector2(-22, -22)
+	var holder := Control.new()
+	holder.add_child(pv)
+	src.set_drag_preview(holder)
+	return data
+
+
+## Có thể thả `d` vào container `target` không (kéo vào chính nó / đồ vốn đã ở trong nó thì không).
+func _can_drop_into(target: int, d) -> bool:
+	if not (d is Dictionary):
+		return false
+	match str(d.get("t", "")):
+		"main_item":
+			return true
+		"main_cont", "c_cont":
+			return int(d.get("uid", 0)) != target
+		"c_item":
+			return int(d.get("cuid", 0)) != target
+	return false
+
+
+## Thực hiện thả `d` vào container `target`; sau đó nạp lại container đang mở (server chỉ gửi lại container đích).
+func _drop_into(target: int, d: Dictionary) -> void:
+	match str(d.get("t", "")):
+		"main_item":
+			cont_put.emit(target, int(d["id"]), int(d["n"]))
+		"main_cont":
+			cont_move.emit(int(d["uid"]), target)
+		"c_item":                                   # container này -> container kia: qua túi chính rồi bỏ vào
+			cont_take.emit(int(d["cuid"]), int(d["id"]), int(d["n"]))
+			cont_put.emit(target, int(d["id"]), int(d["n"]))
+		"c_cont":
+			cont_move.emit(int(d["uid"]), 0)
+			cont_move.emit(int(d["uid"]), target)
+	_reopen_top()
+
+
+## Nút "Lấy hết ra": mỗi chồng đồ (cont_take) và mỗi túi con (cont_move -> 0) là một lệnh; món nào server từ chối (quá cân...) ở lại.
+func _take_all_out() -> void:
+	var top := _cont_top()
+	if top <= 0 or int(str(cont_data.get("uid", "0"))) != top:
+		return
+	for kd in cont_data.get("kids", []):
+		cont_move.emit(int(str(kd.get("uid", "0"))), 0)
+	for it in cont_data.get("items", []):
+		cont_take.emit(top, int(it.get("id", 0)), int(it.get("n", 0)))
+	_reopen_top()
+
+
+func _reopen_top() -> void:
+	if _cont_top() > 0:
+		open_container.emit(_cont_top())
+
+
+func _can_drop_cont(_pos: Vector2, d) -> bool:   # thả lên nền lưới: chỉ nhận đồ/túi từ túi chính
+	return d is Dictionary and (str(d.get("t", "")) == "main_item" or (str(d.get("t", "")) == "main_cont" and int(d.get("uid", 0)) != _cont_top()))
+
+
+func _drop_cont(_pos: Vector2, d) -> void:
+	_drop_into(_cont_top(), d)
+
+
+func _can_drop_main(_pos: Vector2, d) -> bool:   # thả lên lưới túi chính: nhận đồ/túi từ container đang mở
+	return d is Dictionary and (str(d.get("t", "")) == "c_item" or str(d.get("t", "")) == "c_cont")
+
+
+func _drop_main(_pos: Vector2, d) -> void:
+	if str(d.get("t", "")) == "c_item":
+		cont_take.emit(int(d["cuid"]), int(d["id"]), int(d["n"]))
+	else:
+		cont_move.emit(int(d["uid"]), 0)
+	_reopen_top()
 
 
 func _parse_caption(cap: String) -> Dictionary:

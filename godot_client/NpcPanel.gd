@@ -8,12 +8,15 @@ extends PanelContainer
 signal buy_item(npc_id: String, item: int, n: int)
 signal buy_spell(npc_id: String, spell: String)
 signal sell_item(npc_id: String, item: int, n: int)
+signal sell_inst(npc_id: String, uid: int)   # bán container rỗng trong túi (`sell_inst` của npc_shop)
 signal travel(npc_id: String, map_id: String)   # NPC Dịch Chuyển: đi tới thành phố map_id
+signal bless(npc_id: String)     # NPC Blessing: mua mảnh blessing của NPC này
 signal promote(npc_id: String)   # NPC Promotion: mua thăng cấp nghề
 signal closed(npc_id: String)
 
 const PROMO_W := 520.0
 const PROMO_H := 400.0
+const BLESS_H := 520.0   # panel NPC Blessing: lời NPC + 7 mảnh + tác dụng + nút mua
 const MAX_QTY := 100   # mirror server npc.MAX_QTY
 const PANEL_W := 760.0
 const PANEL_H := 540.0
@@ -148,8 +151,10 @@ func _center() -> void:
 	if not visible:
 		return
 	var vp := get_viewport_rect().size
-	var pw := PROMO_W if str(data.get("type", "")) == "promotion" else PANEL_W   # Promotion: panel nhỏ gọn
-	var ph := PROMO_H if str(data.get("type", "")) == "promotion" else PANEL_H
+	var ptype := str(data.get("type", ""))
+	var small := ptype == "promotion" or ptype == "blessing"   # Promotion / Blessing: panel nhỏ gọn
+	var pw := PROMO_W if small else PANEL_W
+	var ph := BLESS_H if ptype == "blessing" else (PROMO_H if ptype == "promotion" else PANEL_H)
 	var sz := Vector2(minf(pw, vp.x - 16.0), minf(ph, vp.y - 16.0))
 	custom_minimum_size = sz
 	size = sz
@@ -186,7 +191,7 @@ func _clear_body() -> void:
 
 func _refresh() -> void:
 	var typ := str(data.get("type", ""))
-	var tele := typ == "teleport" or typ == "promotion"   # Dịch Chuyển / Promotion: chỉ một danh sách, không có tab Bán
+	var tele := typ == "teleport" or typ == "promotion" or typ == "blessing"   # Dịch Chuyển / Promotion: chỉ một danh sách, không có tab Bán
 	tabs_box.visible = not tele and typ != "spell"   # NPC bán spell cũng chỉ có Mua
 	if tele or typ == "spell":
 		tab = "buy"
@@ -198,12 +203,15 @@ func _refresh() -> void:
 	gold_lab.text = UiKit.fmt_int(bag_gold)
 	gold_pill.tooltip_text = "Gold trong túi: %s\nBank: %s" % [UiKit.fmt_int(bag_gold), UiKit.fmt_int(bank)]
 	info_lab.text = "Bank: %s gp   ·   Sức chứa còn: %.2f oz" % [UiKit.fmt_int(bank), float(data.get("cap", 0)) / 100.0]
-	if typ == "promotion":
+	if typ == "promotion" or typ == "blessing":
 		info_lab.text = "Bank: %s gp" % UiKit.fmt_int(bank)
 	_clear_body()
 	if typ == "promotion":
 		pager.visible = false
 		_build_promo()
+	elif typ == "blessing":
+		pager.visible = false
+		_build_bless()
 	elif tab == "sell":
 		_build_sell()
 	else:
@@ -427,9 +435,58 @@ func _build_promo() -> void:
 		b.tooltip_text = str(why.get(st, ""))
 
 
-func _promo_card(title: String) -> VBoxContainer:
+## NPC Blessing: lời NPC · tiến độ 7 mảnh · tác dụng · giá · nút Mua (hộp xác nhận rồi mới gửi `bless`).
+func _build_bless() -> void:
+	var list: Array = data.get("buy", [])
+	if list.is_empty():
+		return
+	var r: Dictionary = list[0]
+	var price := int(r.get("price", 0))
+	var st := str(r.get("state", "ok"))
+	var say := UiKit.lab(str(data.get("text", "")), 12, Color(0.15, 0.15, 0.2))
+	say.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	say.custom_minimum_size = Vector2(300, 0)
+	var scroll := ScrollContainer.new()   # nội dung dài thì cuộn; nút Mua luôn nằm cố định bên dưới (màn nhỏ/di động)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(scroll)
+	var box := VBoxContainer.new()
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_theme_constant_override("separation", 6)
+	scroll.add_child(box)
+	var sc := RowKit.card_box()
+	box.add_child(sc)
+	sc.add_child(say)
+	var prog := _promo_card("Bảy mảnh blessing  (%d/7)" % int(data.get("count", 0)), box)
+	for o in data.get("owned", []):
+		var here := int(o.get("id", 0)) == int(r.get("id", -1))
+		var t := "%s  —  %s%s" % [str(o.get("name", "?")), str(o.get("where", "?")), "   (NPC này)" if here else ""]
+		prog.add_child(_promo_line(t, bool(o.get("have", false))))
+	var ben := _promo_card("Mảnh \"%s\"" % str(r.get("name", "?")), box)
+	for t in data.get("benefits", []):
+		var l := UiKit.lab("•  " + str(t), 12, Color(0.15, 0.15, 0.2))
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ben.add_child(l)
+	var pn := UiKit.lab(str(data.get("price_note", "")), 11, UiTheme.muted())
+	pn.add_theme_color_override("font_color", UiTheme.muted())
+	pn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ben.add_child(pn)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	body.add_child(row)
+	var label := "Đã có mảnh này" if st == "have" else "Mua mảnh này  -  %s gold" % UiKit.fmt_int(price)
+	var b := _act_btn(label, st == "ok", 260)
+	var bname := str(r.get("name", "?"))
+	b.pressed.connect(func(): _ask_confirm("Xác nhận mua blessing", "Mua blessing \"%s\" với giá %s gold?\nMất khi bạn chết." % [bname, UiKit.fmt_int(price)],
+		func(): bless.emit(npc_id)))
+	row.add_child(b)
+	if st != "ok" and st != "have":
+		b.tooltip_text = {"money": "Không đủ gold (túi + Bank).", "premium": "Cần tài khoản Premium."}.get(st, "")
+
+
+func _promo_card(title: String, parent: Control = null) -> VBoxContainer:
 	var card := RowKit.card_box()
-	body.add_child(card)
+	(parent if parent != null else body).add_child(card)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 3)
 	card.add_child(v)
@@ -446,6 +503,12 @@ func _promo_line(text: String, ok: bool) -> Label:
 
 ## Hộp xác nhận nhỏ nổi giữa panel: "Xác nhận" gửi lệnh, "Hủy" đóng hộp.
 func _ask_promote(vname: String, price: int) -> void:
+	_ask_confirm("Xác nhận thăng cấp", "Thăng cấp thành %s với giá %s gold?\nKhông thể hoàn lại." % [vname, UiKit.fmt_int(price)],
+		func(): promote.emit(npc_id))
+
+
+## Hộp xác nhận chung (Promotion / Blessing): `on_yes` chạy khi bấm "Xác nhận".
+func _ask_confirm(title: String, text: String, on_yes: Callable) -> void:
 	if _confirm != null and is_instance_valid(_confirm):
 		_confirm.queue_free()
 	_confirm = PanelContainer.new()
@@ -462,11 +525,11 @@ func _ask_promote(vname: String, price: int) -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
 	_confirm.add_child(v)
-	var t := UiKit.lab("Xác nhận thăng cấp", 15, Color(0.1, 0.1, 0.15))
+	var t := UiKit.lab(title, 15, Color(0.1, 0.1, 0.15))
 	UiKit.make_bold(t)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
-	var m := UiKit.lab("Thăng cấp thành %s với giá %s gold?\nKhông thể hoàn lại." % [vname, UiKit.fmt_int(price)], 13, Color(0.15, 0.15, 0.2))
+	var m := UiKit.lab(text, 13, Color(0.15, 0.15, 0.2))
 	m.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(m)
 	var row := HBoxContainer.new()
@@ -476,7 +539,7 @@ func _ask_promote(vname: String, price: int) -> void:
 	var yes := _act_btn("Xác nhận", true, 110)
 	yes.pressed.connect(func():
 		_close_confirm()
-		promote.emit(npc_id))
+		on_yes.call())
 	row.add_child(yes)
 	var no := _act_btn("Hủy", true, 90)
 	no.pressed.connect(_close_confirm)
@@ -557,6 +620,23 @@ func _build_sell() -> void:
 		area.add_child(g)
 		for r in Pager.slice(list, pager.page, GRID_PER_PAGE):
 			g.add_child(_tile(r))
+	var insts: Array = data.get("sell_inst", [])
+	if not insts.is_empty():   # container rỗng (backpack...): bán từng cái
+		var ih := UiKit.lab("Container rỗng (bán từng cái)", 12, UiTheme.muted())
+		ih.add_theme_color_override("font_color", UiTheme.muted())
+		lv.add_child(ih)
+		for ir in insts.slice(0, 3):
+			var irow := HBoxContainer.new()
+			irow.add_theme_constant_override("separation", 6)
+			var il := UiKit.lab("%s — %s" % [str(ir.get("name", "")).capitalize(), UiKit.fmt_int(int(ir.get("price", 0)))], 12, Color(0.1, 0.1, 0.15))
+			il.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			il.clip_text = true
+			irow.add_child(il)
+			var iu := int(str(ir.get("uid", "0")))
+			var ib := _act_btn("Bán", true, 56)
+			ib.pressed.connect(func(): sell_inst.emit(npc_id, iu))
+			irow.add_child(ib)
+			lv.add_child(irow)
 	# ---- phải: chi tiết món đang chọn
 	var right := PanelContainer.new()
 	right.add_theme_stylebox_override("panel", CharPanel._card_box())

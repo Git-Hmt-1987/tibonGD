@@ -28,6 +28,7 @@ var count_lab: Label
 var info_lab: Label
 var pager: Pager
 var detail_box: VBoxContainer
+var btn_box: VBoxContainer       # hàng nút Học/Cast (cố định, ngoài vùng cuộn)
 # --- Summon Creature: danh sách quái triệu hồi (server op summon_list) ---
 const SUMMON_ID := "summon_creature"
 const SUMMON_CFG := "user://summon_creature.cfg"
@@ -120,9 +121,22 @@ func build() -> void:
 	right.add_theme_stylebox_override("panel", rsb)
 	right.custom_minimum_size = Vector2(300, 0)
 	body.add_child(right)
+	# Cột phải: phần thông tin CUỘN được (không bao giờ làm panel cao hơn khung 510px — Summon Creature có bảng chọn quái rất dài),
+	# hàng nút Học/Cast nằm CỐ ĐỊNH bên dưới nên luôn thấy.
+	var rv := VBoxContainer.new()
+	rv.add_theme_constant_override("separation", 8)
+	right.add_child(rv)
+	var dsc := ScrollContainer.new()
+	dsc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	dsc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	dsc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rv.add_child(dsc)
 	detail_box = VBoxContainer.new()
 	detail_box.add_theme_constant_override("separation", 8)
-	right.add_child(detail_box)
+	detail_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dsc.add_child(detail_box)
+	btn_box = VBoxContainer.new()
+	rv.add_child(btn_box)
 
 
 func set_data(spells: Array, p_voc: int) -> void:
@@ -304,6 +318,9 @@ func _fill_detail(s: Dictionary) -> void:
 	for c in detail_box.get_children():
 		detail_box.remove_child(c)   # gỡ ngay để min-size không cộng dồn thẻ cũ
 		c.queue_free()
+	for c in btn_box.get_children():
+		btn_box.remove_child(c)
+		c.queue_free()
 	if s.is_empty():
 		var e := UiKit.lab_raw("Chọn một spell để xem chi tiết", 13, Color(0.8, 0.85, 0.95))
 		e.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -349,6 +366,20 @@ func _fill_detail(s: Dictionary) -> void:
 		stats.append(["Hồi chiêu", _fmt_cd(float(s.get("cd", 0))), Color.WHITE])
 	stats.append(["Giá học", "%s gold" % UiKit.fmt_int(int(s.get("price", 0))), Color("#ffd56b")])
 	stats.append(["Nghề", "Tất cả" if vv.size() >= 4 else "/".join(vn), Color.WHITE])
+	if id == SUMMON_ID:   # bảng chọn quái cần nhiều chỗ: thông số gọn một dòng thay vì cả bảng
+		var ib := HBoxContainer.new()
+		ib.add_theme_constant_override("separation", 4)
+		detail_box.add_child(ib)
+		var lvc := Color("#8fe08a") if lv_need <= my_level else Color("#ff8a80")
+		ib.add_child(UiKit.lab_raw("Cấp %d" % lv_need, 13, lvc))
+		ib.add_child(UiKit.lab_raw("· Mana", 13, Color(0.8, 0.85, 0.95)))
+		summon_mana_lab = UiKit.lab_raw(mana_txt, 13, Color("#7fc4ff"))
+		ib.add_child(summon_mana_lab)
+		if float(s.get("cd", 0)) > 0.0:
+			ib.add_child(UiKit.lab_raw("· Hồi chiêu %s" % _fmt_cd(float(s.get("cd", 0))), 13, Color(0.8, 0.85, 0.95)))
+		_build_summon_picker()
+		_build_desc_and_buttons(s, id)
+		return
 	var tbl := VBoxContainer.new()
 	tbl.add_theme_constant_override("separation", 0)
 	detail_box.add_child(tbl)
@@ -357,8 +388,10 @@ func _fill_detail(s: Dictionary) -> void:
 		tbl.add_child(row)
 		if id == SUMMON_ID and str(stats[i][0]) == "Mana":
 			summon_mana_lab = row.get_child(0).get_child(1) as Label
-	if id == SUMMON_ID:
-		_build_summon_picker()
+	_build_desc_and_buttons(s, id)
+
+
+func _build_desc_and_buttons(s: Dictionary, id: String) -> void:
 	# mô tả
 	var dh := UiKit.lab_raw("Mô tả", 14, Color(0.75, 0.88, 1.0))
 	dh.add_theme_font_override("font", UiKit.bold_font())
@@ -373,7 +406,7 @@ func _fill_detail(s: Dictionary) -> void:
 	# nút
 	var btns := HBoxContainer.new()
 	btns.add_theme_constant_override("separation", 8)
-	detail_box.add_child(btns)
+	btn_box.add_child(btns)
 	var main_b := _action_btn(s, Vector2(0, 38), true)
 	main_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btns.add_child(main_b)
@@ -469,12 +502,20 @@ func _build_summon_picker() -> void:
 	le.text_changed.connect(func(t: String):
 		summon_filter = t.strip_edges().to_lower()
 		_fill_summon_rows())
+	le.text_submitted.connect(func(t: String):       # Enter = chọn đúng tên đã gõ (dùng được cả khi danh sách chưa tải)
+		var nm := t.strip_edges()
+		if nm == "":
+			return
+		for r in summon_list:
+			if str(r.get("name", "")).to_lower() == nm.to_lower():
+				nm = str(r.get("name", ""))
+		_pick_summon(nm))
 	detail_box.add_child(le)
 	# tiêu đề cột
 	var hd := _summon_row_ctrl(false, "Tên quái", "Mana", true, false)
 	detail_box.add_child(hd)
 	var sc := ScrollContainer.new()
-	sc.custom_minimum_size = Vector2(0, 150)
+	sc.custom_minimum_size = Vector2(0, 130)
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	detail_box.add_child(sc)
@@ -483,13 +524,44 @@ func _build_summon_picker() -> void:
 	summon_rows.add_theme_constant_override("separation", 0)
 	sc.add_child(summon_rows)
 	if summon_list.is_empty():
-		var w := UiKit.lab_raw("Đang tải danh sách...", 12, Color(0.7, 0.75, 0.85))
-		summon_rows.add_child(w)
-		if not _summon_asked:
-			_summon_asked = true
-			summon_list_needed.emit()
+		_ask_summons()
 	else:
 		_fill_summon_rows()
+
+
+## Xin danh sách từ server. Gửi lại được (tối đa 1 lần / 2 giây) thay vì chỉ hỏi đúng một lần: gói đến muộn/mất thì mở lại panel hoặc bấm "Thử lại" là được.
+func _ask_summons() -> void:
+	var now := Time.get_ticks_msec()
+	if now - _summon_ask_ms >= 2000 or _summon_ask_ms == 0:
+		_summon_ask_ms = now
+		_summon_asked = true
+		summon_list_needed.emit()
+	_show_summon_wait()
+	get_tree().create_timer(4.0).timeout.connect(func():
+		if is_instance_valid(self) and summon_list.is_empty():
+			_show_summon_wait(true))
+
+
+var _summon_ask_ms := 0
+
+
+func _show_summon_wait(failed := false) -> void:
+	if summon_rows == null or not is_instance_valid(summon_rows) or not summon_list.is_empty():
+		return
+	for c in summon_rows.get_children():
+		summon_rows.remove_child(c)
+		c.queue_free()
+	var w := UiKit.lab_raw("Chưa nhận được danh sách từ server." if failed else "Đang tải danh sách...", 12, Color(0.7, 0.75, 0.85))
+	summon_rows.add_child(w)
+	if failed:
+		var rb := Button.new()
+		rb.text = "Thử lại"
+		rb.focus_mode = Control.FOCUS_NONE
+		rb.pressed.connect(_ask_summons)
+		summon_rows.add_child(rb)
+		var t := UiKit.lab_raw("Hoặc gõ thẳng tên quái ở ô bên trên rồi Enter (vd: Skeleton).", 11, Color(0.7, 0.75, 0.85))
+		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		summon_rows.add_child(t)
 
 
 func _fill_summon_rows() -> void:
