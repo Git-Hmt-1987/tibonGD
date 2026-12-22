@@ -66,6 +66,10 @@ var _roof_a := {}             # house_id -> độ đục mái (1 = đóng mái, 
 var houses: Array = []      # gói `map.houses` (server houses.public + status khi qua house_pub): nhà của map hiện tại, vẽ ở _draw_houses
 var party_of := {}           # id người chơi -> id party (spawn.party): vẽ cờ party trên đầu
 var party_leader := {}       # id -> true nếu là leader
+var skull := {}             # id người chơi -> skull NHƯ MÌNH THẤY (gói `skull`): 0 không · 1 vàng · 2 xanh lá · 3 trắng · 4 đỏ · 5 đen · 6 cam
+var prot := {}              # id người chơi -> thời điểm (giây, Time) hết bảo vệ PvP (gói `pvp_prot`): vẽ vòng khiên dưới chân
+const SKULL_ICONS := ["", "skull_yellow", "skull_green", "skull_white", "skull_red", "skull_black", "skull_orange"]
+var _skull_tex := {}
 var sleeping := {}          # id -> true: đang ngủ trên giường (gói `sleep`, spawn.sleeping) -> vẽ Zzz + phủ xanh tối
 var my_name := ""           # tên nhân vật mình: so với house.owner để biết nhà của mình (cửa mở)
 var looks := {}             # id -> {color: Color, size: float(ô)} — tùy chọn do server gửi (spawn.color / spawn.size)
@@ -392,6 +396,8 @@ func set_invisible(pid: String, on: bool) -> void:
 func forget(pid: String):
 	party_of.erase(pid)
 	party_leader.erase(pid)
+	skull.erase(pid)
+	prot.erase(pid)
 	sleeping.erase(pid)
 	npc_types.erase(pid)
 	npc_sprites.erase(pid)
@@ -1124,6 +1130,8 @@ func _draw_world():
 				_draw_sleep_overlay(ap)
 			if party_of.has(pid):
 				_draw_party_flag(pid, ap)
+			if not prot.is_empty() and prot.has(pid):
+				_draw_pvp_prot(pid, ap)
 	if not trees_done and not dbg_off.has("deco") and not gfx_off.has("trees"):
 		_draw_trees()
 	_flush_guild(1000000)
@@ -1269,6 +1277,10 @@ func _draw_actor(pid: String, p: Vector2):
 			draw_rect(Rect2(p, Vector2(TILE, TILE)), Color.WHITE, false, 2.0)
 		if not is_me:
 			draw_string(font, p + Vector2(0, -4), pid, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.7, 1, 0.7))
+			if int(skull.get(pid, 0)) > 0:
+				_draw_skull(int(skull[pid]), p + Vector2(-14.0, -15.0))
+		elif int(skull.get(pid, 0)) > 0:
+			_draw_skull(int(skull[pid]), p + Vector2(TILE * 0.5 - 6.0, -16.0))
 	if pid == target and not is_me:   # mũi tên vàng nhấp nhô trên đầu mục tiêu (thay khung trắng)
 		_draw_target_marker(p, -52.0 if kinds.get(pid) != "creature" else minf(-36.0, _creep_bar_y(nm) - 26.0))
 
@@ -1393,6 +1405,30 @@ func _draw_chest(nm: String, p: Vector2) -> void:
 	draw_rect(Rect2(p + Vector2(3, 12), Vector2(18, 2)), Color(0.85, 0.7, 0.2))
 	draw_rect(Rect2(p + Vector2(10, 12), Vector2(4, 5)), Color(0.95, 0.82, 0.3))
 	_draw_npc_name(font, nm, p)
+
+## Biểu tượng skull PvP (12px). Thiếu file icon thì vẽ chấm tròn đúng màu.
+func _draw_skull(sk: int, at: Vector2) -> void:
+	if sk <= 0 or sk >= SKULL_ICONS.size():
+		return
+	if not _skull_tex.has(sk):
+		_skull_tex[sk] = IconBtn.load_icon(SKULL_ICONS[sk])
+	var t: Texture2D = _skull_tex[sk]
+	if t != null:
+		draw_texture_rect(t, Rect2(at, Vector2(12, 12)), false)
+	else:
+		var cols := [Color.WHITE, Color(1, 0.85, 0.1), Color(0.3, 0.9, 0.3), Color.WHITE, Color(0.9, 0.15, 0.15), Color(0.2, 0.2, 0.2), Color(1, 0.55, 0.1)]
+		draw_circle(at + Vector2(6, 6), 5.0, cols[sk])
+
+## Bảo vệ PvP (vừa đăng nhập / vừa qua cổng): vòng xanh dương nhấp nháy dưới chân tới khi hết `secs`.
+func _draw_pvp_prot(pid: String, p: Vector2) -> void:
+	var left := float(prot[pid]) - Time.get_ticks_msec() / 1000.0
+	if left <= 0.0:
+		prot.erase(pid)
+		return
+	var a := 0.45 + 0.25 * sin(anim * 6.0)
+	if left < 2.0:
+		a *= 0.5 + 0.5 * sin(anim * 18.0)   # sắp hết: nhấp nháy nhanh
+	draw_arc(p + Vector2(TILE * 0.5, TILE - 3.0), TILE * 0.5, 0.0, TAU, 24, Color(0.4, 0.75, 1.0, a), 2.0)
 
 ## Cờ party: tấm khiên nhỏ trên đầu — vàng = leader, xanh lá = thành viên; kèm vòng sáng dưới chân người cùng party với mình.
 func _draw_party_flag(pid: String, p: Vector2) -> void:
@@ -1655,8 +1691,13 @@ func _draw_knight(pid: String, p: Vector2, is_me: bool, flash_on: bool, font: Fo
 		t = anim - float(cheer_at.get(pid, -9.0))
 	var tint := Color(2.2, 2.2, 2.2) if flash_on else Color.WHITE   # trúng đòn: sáng lên
 	VocSprite.draw(self, voc, p, TILE, state, dir, t, tint, variant, flash_on, dead_left, float(walk_dist.get(pid, -1.0)))
+	var sk := int(skull.get(pid, 0))
 	if not is_me:
 		draw_string(font, p + Vector2(0, -38), str(names.get(pid, pid)), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.7, 1, 0.7))
+		if sk > 0:
+			_draw_skull(sk, p + Vector2(-14.0, -49.0))   # skull ngay trước tên
+	elif sk > 0:
+		_draw_skull(sk, p + Vector2(TILE * 0.5 - 6.0, -50.0))   # mình: skull trên đầu
 
 # ---------- nền / tường đá / nước / cây / props (MapArt.gd) ----------
 

@@ -103,6 +103,7 @@ func _ready():
 	ui.add_child(world_map_panel)
 	world_map_panel.build()
 	world_map_panel.need_data.connect(func(): _send({"op": "world_map"}))
+	ui.secure_toggled.connect(func(on: bool): _send({"op": "pvp_secure", "on": on}))   # Secure mode (map PvP mở)
 	ui.map_pressed.connect(func(): world_map_panel.toggle())   # ô M trong ActionDock
 	npc_panel.promote.connect(func(nid): _send({"op": "npc_promote", "id": nid}))
 	npc_panel.bless.connect(func(nid): _send({"op": "npc_bless", "id": nid}))   # NPC Blessing: mua mảnh của NPC này   # NPC Promotion
@@ -414,6 +415,13 @@ func _handle(msg: Dictionary):
 			friends_panel.set_friends(msg.get("friends", {}))
 			market_panel.hide_silent()
 			ui.set_pvp_fight(false)
+			world.skull.clear()
+			world.prot.clear()
+			ui.set_my_skull(0)
+			ui.set_unjustified({})
+			var hsk = msg.get("skull", {})
+			if hsk is Dictionary:
+				ui.set_secure_cfg(bool(hsk.get("secure", true)), bool(hsk.get("secure_enforced", true)))
 			market_panel.reset()
 			hunting_panel.hide_silent()
 			hunting_panel.reset()
@@ -480,6 +488,35 @@ func _handle(msg: Dictionary):
 			ui.set_chase(bool(msg.get("on", true)))
 			if bool(msg.get("on", true)):
 				world.dest = Vector2i(-1, -1)   # đuổi theo bật: bỏ dấu move cũ
+		"skull":
+			# skull của `id` NHƯ MÌNH THẤY (server skulls.py): vẽ cạnh tên; id = mình thì cập nhật icon trong hàng trạng thái
+			var sid := str(msg.get("id", ""))
+			var sk := int(msg.get("skull", 0))
+			if sk > 0:
+				world.skull[sid] = sk
+			else:
+				world.skull.erase(sid)
+			if sid == player_id:
+				ui.set_my_skull(sk)
+			world.queue_redraw()
+		"unjustified":
+			ui.set_unjustified(msg)   # điểm kill trái luật ngày/tuần/tháng + skull thật + số ngày còn lại
+		"pvp_secure":
+			ui.set_secure(bool(msg.get("on", true)))
+		"pvp_prot":
+			var psecs := float(msg.get("secs", 0.0))
+			var pid2 := str(msg.get("id", ""))
+			if psecs > 0.0:
+				world.prot[pid2] = Time.get_ticks_msec() / 1000.0 + psecs
+			else:
+				world.prot.erase(pid2)
+			world.queue_redraw()
+		"pvp_kill":
+			var kid := str(msg.get("killer", ""))
+			var vid := str(msg.get("victim", ""))
+			if kid != player_id and vid != player_id:   # liên quan tới mình thì server đã gửi msg riêng ("You killed X")
+				var ass: Array = msg.get("assists", [])
+				ui.add_log("server", "[color=#ff8a70]%s đã hạ gục %s%s.[/color]" % [_cname(kid), _cname(vid), (" (cùng với " + ", ".join(ass) + ")") if not ass.is_empty() else ""])
 		"pvp_fight":
 			ui.set_pvp_fight(bool(msg.get("on", false)), float(msg.get("secs", 0.0)))   # đang giao tranh PvP: icon trong panel Trạng thái
 		"auto_target":
@@ -703,7 +740,7 @@ func _handle(msg: Dictionary):
 			if map_id.begins_with("dgr_") or not _dg_status_sent:
 				_dg_status_sent = true
 				_send({"op": "dungeon_status"})   # server gửi lại lượt đang chạy + hòm + tổ đội (vào lại giữa dungeon / đổi map trong dungeon)
-			ui.set_pvp_map(bool(msg.get("pvp", false)))   # icon PvP trong panel Trạng thái
+			ui.set_pvp_map(bool(msg.get("pvp", false)), str(msg.get("pvp_mode", "arena" if bool(msg.get("pvp", false)) else "off")))   # icon PvP trong panel Trạng thái (pvp_mode: off|arena|open)
 			map_name = str(msg.get("name", map_id))
 			var rec = msg.get("rec", [])
 			if rec is Array and rec.size() == 2:

@@ -1,19 +1,22 @@
 {
- "cell": 48,
+ "name": "Demon Skeleton",
+ "slug": "demon_skeleton",
+ "size_class": "M",
+ "cell": 192,
  "feet": [
-  24,
-  41
+  96,
+  188
  ],
- "scale": 1.5,
+ "scale": 0.3,
  "fps": {
-  "idle": 1.0,
-  "walk": 8.0,
+  "idle": 2.0,
+  "walk": 5.0,
   "attack": 10.0
  },
- "attack_time": 0.45,
+ "attack_time": 0.4,
  "hit_center": [
   0.0,
-  -1.04
+  -0.9
  ],
  "rows": {
   "idle_S": 0,
@@ -32,8 +35,9 @@
  },
  "frames": {
   "idle": 1,
-  "walk": 4,
-  "attack": 4,
-  "dead": 4
- }
+  "walk": 2,
+  "attack": 2,
+  "dead": 1
+ },
+ "source": "update and fix/demon skeleton 1-3.png (AI 3 huong x 2 khung, thu cong/script)"
 }

@@ -654,6 +654,8 @@ func _draw_canvas() -> void:
 		var al := 1.0 if seen else 0.4          # map chưa đến: vẽ mờ
 		var thumb: Texture2D = _thumbs.get(id, null)
 		var poly := _round_poly(r, NODE_RADIUS)
+		if r.size.x < 4.0 or r.size.y < 4.0 or not is_finite(r.size.x) or not is_finite(r.size.y):
+			continue
 		if thumb != null:
 			var uvs := PackedVector2Array()
 			for pt in poly:

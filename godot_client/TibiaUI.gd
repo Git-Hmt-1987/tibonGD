@@ -8,6 +8,7 @@ extends Control
 signal centre_pressed
 signal fight_pressed(mode: String)
 signal auto_toggled(on: bool)
+signal secure_toggled(on: bool)   # biểu tượng Secure mode (map PvP mở) -> Main gửi op pvp_secure
 signal chase_toggled(on: bool)   # nút "Đuổi theo" (bật = đuổi target đã chọn, tắt = đứng im, chỉ đánh khi trong tầm)
 signal auto_cfg_changed(cfg: Dictionary)   # panel Auto đổi cấu hình -> Main gửi op auto_cfg
 signal logout_pressed
@@ -132,6 +133,14 @@ var st_time: Label
 var status_exp_pct: Label
 var pvp_map_icon: StatusIcon
 var pvp_fight_icon: StatusIcon
+var skull_icon: StatusIcon      # skull của MÌNH (đỏ/đen/trắng/vàng/cam): ẩn khi không có; tooltip = điểm kill trái luật
+var secure_icon: StatusIcon     # Secure mode: chỉ hiện ở map PvP MỞ; bấm để bật/tắt
+var _secure_on := true
+var _pvp_mode := "off"
+var _secure_enforced := true
+var _my_skull := 0
+var _unj := {}
+const SKULL_NAMES := ["", "vàng", "xanh lá", "trắng", "đỏ", "đen", "cam"]
 var bar_cfg_pop: PanelContainer
 var _bar_on := {"m": true, "5": true, "0": true, "1": true, "2": true, "3": true, "4": true, "6": true}   # true = dòng skill hiện trong panel Skills
 var _last_run := []
@@ -378,12 +387,72 @@ func _build_top_left_status(_col: VBoxContainer):
 	pvp_fight_icon.set_state(true, "Đang giao tranh PvP: không vào được vùng an toàn, thoát game giữa trận nhân vật vẫn đứng lại.")
 	pvp_fight_icon.visible = false
 	cond_box.add_child(pvp_fight_icon)
+	skull_icon = StatusIcon.new()
+	skull_icon.setup(["skull_white"], "☠", Color(0.8, 0.8, 0.8))
+	skull_icon.visible = false
+	cond_box.add_child(skull_icon)
+	secure_icon = StatusIcon.new()
+	secure_icon.setup(["status_secure_icon"], "SM", Color(0.25, 0.55, 0.9))
+	secure_icon.visible = false
+	secure_icon.clicked.connect(func(): secure_toggled.emit(not _secure_on))
+	cond_box.add_child(secure_icon)
 	status_box = VBoxContainer.new()   # không còn dòng chữ: giữ node rỗng cho tương thích
 	status_box.visible = false
 
-func set_pvp_map(on: bool) -> void:
+func set_pvp_map(on: bool, mode := "") -> void:
 	if pvp_map_icon != null:
 		pvp_map_icon.visible = on
+		if mode == "open":
+			pvp_map_icon.tooltip_text = "Khu vực PvP MỞ: người chơi đánh nhau được. Giết người không có skull là kill trái luật (skull trắng, giết nhiều thành đỏ/đen)."
+		elif on:
+			pvp_map_icon.tooltip_text = "Đấu trường PvP: đánh nhau tự do, không bị skull."
+	_pvp_mode = mode if on else "off"
+	_refresh_secure()
+
+## hello.skull: secure mode hiện tại + server có ép secure không.
+func set_secure_cfg(on: bool, enforced: bool) -> void:
+	_secure_on = on
+	_secure_enforced = enforced
+	_refresh_secure()
+
+func set_secure(on: bool) -> void:
+	_secure_on = on
+	_refresh_secure()
+
+func _refresh_secure() -> void:
+	if secure_icon == null:
+		return
+	secure_icon.visible = _pvp_mode == "open" and _secure_enforced
+	secure_icon.set_state(_secure_on, "Secure mode: %s. Bật = không đánh được người chơi không có skull (tránh kill trái luật). Bấm để %s." % [("BẬT" if _secure_on else "TẮT"), ("tắt" if _secure_on else "bật")])
+
+## skull của chính mình (gói `skull` có id = mình) + điểm kill trái luật (gói `unjustified`).
+func set_my_skull(sk: int) -> void:
+	_my_skull = sk
+	_refresh_skull()
+
+func set_unjustified(m: Dictionary) -> void:
+	_unj = m
+	_my_skull = int(m.get("skull", _my_skull))   # gói này mang skull THẬT của mình (đỏ/đen)
+	_refresh_skull()
+
+func _refresh_skull() -> void:
+	if skull_icon == null:
+		return
+	var has_cnt := not _unj.is_empty() and (int(_unj.get("day", 0)) > 0 or int(_unj.get("week", 0)) > 0 or int(_unj.get("month", 0)) > 0)
+	skull_icon.visible = _my_skull > 0 or has_cnt
+	if _my_skull > 0 and _my_skull < SKULL_NAMES.size():
+		var t := IconBtn.load_icon("skull_" + ["", "yellow", "green", "white", "red", "black", "orange"][_my_skull])
+		if t != null:
+			skull_icon.tex = t
+	var tip := "Skull của bạn: %s." % (SKULL_NAMES[_my_skull] if _my_skull > 0 else "không")
+	if not _unj.is_empty():
+		var need: Dictionary = _unj.get("need", {})
+		tip += "\nKill trái luật: %d/%s trong ngày · %d/%s trong tuần · %d/%s trong tháng (đủ ngưỡng thì skull đỏ, gấp đôi thì skull đen)." % [
+			int(_unj.get("day", 0)), str(need.get("day", "?")), int(_unj.get("week", 0)), str(need.get("week", "?")), int(_unj.get("month", 0)), str(need.get("month", "?"))]
+		if int(_unj.get("skull_days", 0)) > 0:
+			tip += "\nSkull còn khoảng %d ngày." % int(_unj.get("skull_days", 0))
+	skull_icon.tooltip_text = tip
+	skull_icon.queue_redraw()
 
 func set_pvp_fight(on: bool, secs := 0.0) -> void:
 	if pvp_fight_icon != null:
@@ -1419,6 +1488,7 @@ func refresh_chat():
 
 ## Icon trạng thái 28x28 (No / Cap): sáng = ổn, tối = đói / quá tải. Có assets/icons/status/<tên>.png thì dùng, chưa có thì ô chữ tạm.
 class StatusIcon extends Control:
+	signal clicked
 	var tex: Texture2D = null
 	var glyph := ""
 	var accent := Color(0.5, 0.5, 0.5)
@@ -1435,6 +1505,10 @@ class StatusIcon extends Control:
 		accent = p_accent
 		custom_minimum_size = Vector2(STATUS_ICON, STATUS_ICON)
 		mouse_filter = Control.MOUSE_FILTER_STOP
+
+	func _gui_input(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			clicked.emit()
 
 	func set_state(on: bool, tip: String) -> void:
 		lit = on
