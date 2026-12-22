@@ -402,13 +402,12 @@ func _build_top_left_status(_col: VBoxContainer):
 func set_pvp_map(on: bool, mode := "") -> void:
 	if pvp_map_icon != null:
 		pvp_map_icon.visible = on
-		if mode == "open":
-			pvp_map_icon.tooltip_text = "Khu vực PvP MỞ: người chơi đánh nhau được. Giết người không có skull là kill trái luật (skull trắng, giết nhiều thành đỏ/đen)."
-		elif on:
-			pvp_map_icon.tooltip_text = "Đấu trường PvP: đánh nhau tự do, không bị skull."
+		if on:
+			pvp_map_icon.tooltip_text = "Khu vực PvP: người chơi đánh nhau được. Giết người không có skull là kill trái luật (skull trắng, giết nhiều thành đỏ/đen). Đang war guild thì kẻ địch đánh nhau được ở mọi map (trừ PZ) và không bị skull."
 	_pvp_mode = mode if on else "off"
 	_refresh_secure()
 
+## (pvp_mode của gói map: "pvp" = map PvP chỉ định, "off" = không)
 ## hello.skull: secure mode hiện tại + server có ép secure không.
 func set_secure_cfg(on: bool, enforced: bool) -> void:
 	_secure_on = on
@@ -422,7 +421,7 @@ func set_secure(on: bool) -> void:
 func _refresh_secure() -> void:
 	if secure_icon == null:
 		return
-	secure_icon.visible = _pvp_mode == "open" and _secure_enforced
+	secure_icon.visible = _pvp_mode == "pvp" and _secure_enforced
 	secure_icon.set_state(_secure_on, "Secure mode: %s. Bật = không đánh được người chơi không có skull (tránh kill trái luật). Bấm để %s." % [("BẬT" if _secure_on else "TẮT"), ("tắt" if _secure_on else "bật")])
 
 ## skull của chính mình (gói `skull` có id = mình) + điểm kill trái luật (gói `unjustified`).
@@ -1451,6 +1450,10 @@ static func _pct(v) -> String:
 
 
 ## Gói `blessings` của server: icon Blessing cạnh icon Premium.
+func set_events(msg: Dictionary) -> void:
+	if vitals != null:
+		vitals.set_events(msg.get("rows", []))
+
 func set_blessings(msg: Dictionary) -> void:
 	if vitals != null:
 		vitals.set_blessings(int(msg.get("count", 0)), str(msg.get("names", "")))

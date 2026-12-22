@@ -740,7 +740,7 @@ func _handle(msg: Dictionary):
 			if map_id.begins_with("dgr_") or not _dg_status_sent:
 				_dg_status_sent = true
 				_send({"op": "dungeon_status"})   # server gửi lại lượt đang chạy + hòm + tổ đội (vào lại giữa dungeon / đổi map trong dungeon)
-			ui.set_pvp_map(bool(msg.get("pvp", false)), str(msg.get("pvp_mode", "arena" if bool(msg.get("pvp", false)) else "off")))   # icon PvP trong panel Trạng thái (pvp_mode: off|arena|open)
+			ui.set_pvp_map(bool(msg.get("pvp", false)), str(msg.get("pvp_mode", "pvp" if bool(msg.get("pvp", false)) else "off")))   # icon PvP trong panel Trạng thái (pvp_mode: off|pvp)
 			map_name = str(msg.get("name", map_id))
 			var rec = msg.get("rec", [])
 			if rec is Array and rec.size() == 2:
@@ -834,6 +834,8 @@ func _handle(msg: Dictionary):
 			ui.set_combat_stats(msg)   # dòng Chiến đấu trong bảng Skills
 		"blessings":
 			ui.set_blessings(msg)   # icon Blessing cạnh Premium
+		"events":
+			ui.set_events(msg)   # icon Sự kiện server (x2 EXP / Loot...) cạnh Blessing
 		"container":
 			ui.char_panel.set_container(msg)   # lưới container nằm trong cột chi tiết của panel Túi đồ
 		"equip":

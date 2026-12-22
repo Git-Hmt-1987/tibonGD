@@ -30,6 +30,10 @@ var prem_btn: IconBtn  # icon Premium (chỉ hiển thị: sáng = có Premium, 
 var bless_btn: IconBtn  # icon Blessing (cạnh trái icon Premium): sáng = có ít nhất 1 mảnh, tooltip x/7 + tên
 var _prem := false
 var _bless_count := 0
+var event_btn: IconBtn  # icon SỰ KIỆN server (x2 EXP / x2 Loot ...): cạnh trái icon Blessing, chỉ hiện khi có event; tooltip = danh sách + thời gian còn
+var _event_lab: Label   # chữ nhỏ góc dưới icon: "x2" (1 event) hoặc số event
+var _events: Array = [] # [{key,label,value,ends_ms}] (ends_ms = Time.get_ticks_msec() lúc hết hạn)
+var _ev_tick := 0.0
 
 const ICON_SZ := 20   # cỡ icon trạng thái (hàng dưới panel nhân vật)
 
@@ -144,6 +148,31 @@ func build() -> void:
 	bless_btn.offset_top = -2
 	bless_btn.offset_bottom = ICON_SZ - 2
 	ov.add_child(bless_btn)
+	event_btn = IconBtn.new()
+	event_btn.toggle_mode = true
+	event_btn.track_lit = true
+	event_btn.setup("status_event", "Ev", "Sự kiện", Vector2(ICON_SZ, ICON_SZ), Color(1.0, 0.8, 0.2))
+	event_btn.pressed.connect(func(): event_btn.button_pressed = true)
+	_no_bg(event_btn)
+	event_btn.anchor_left = 1.0
+	event_btn.anchor_right = 1.0
+	event_btn.offset_left = -3 * ICON_SZ - 10
+	event_btn.offset_right = -2 * ICON_SZ - 10
+	event_btn.offset_top = -2
+	event_btn.offset_bottom = ICON_SZ - 2
+	event_btn.visible = false
+	ov.add_child(event_btn)
+	_event_lab = Label.new()
+	_event_lab.add_theme_font_size_override("font_size", 10)
+	_event_lab.add_theme_color_override("font_color", Color(1, 0.95, 0.6))
+	_event_lab.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.95))
+	_event_lab.add_theme_constant_override("outline_size", 4)
+	_event_lab.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_event_lab.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_event_lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_event_lab.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	event_btn.add_child(_event_lab)
+	set_process(true)
 	set_fight("attack")
 	set_premium(_prem)
 	set_blessings(0, "")
@@ -166,6 +195,54 @@ func set_premium(on: bool) -> void:
 	if prem_btn != null:
 		prem_btn.button_pressed = on
 		prem_btn.tooltip_text = "Premium: có" if on else "Premium: không"
+
+## Server gửi {"op":"events","rows":[{key,label,value,left}]}: left = giây còn lại. Rỗng = ẩn icon.
+func set_events(rows: Array) -> void:
+	_events.clear()
+	var now := Time.get_ticks_msec()
+	for r in rows:
+		if r is Dictionary:
+			_events.append({"label": str(r.get("label", r.get("key", "?"))), "value": r.get("value"), "ends_ms": now + int(float(r.get("left", 0)) * 1000.0)})
+	if event_btn != null:
+		event_btn.visible = not _events.is_empty()
+		event_btn.button_pressed = not _events.is_empty()
+	_ev_tick = 0.0
+	_refresh_events()
+
+static func _fmt_left(ms: int) -> String:
+	var s := maxi(0, ms / 1000)
+	if s >= 3600:
+		return "%d:%02d:%02d" % [s / 3600, (s % 3600) / 60, s % 60]
+	return "%d:%02d" % [s / 60, s % 60]
+
+func _refresh_events() -> void:
+	if event_btn == null or _events.is_empty():
+		return
+	var now := Time.get_ticks_msec()
+	var lines: Array[String] = ["Sự kiện server đang diễn ra:"]
+	for e in _events:
+		var v = e["value"]
+		var vs := ("x%s" % ("%g" % float(v))) if (v is float or v is int) else str(v)
+		lines.append("• %s %s — còn %s" % [e["label"], vs, _fmt_left(int(e["ends_ms"]) - now)])
+	event_btn.tooltip_text = "\n".join(lines)
+	var first = _events[0]["value"]
+	if _events.size() == 1 and (first is float or first is int):
+		_event_lab.text = "x%s" % ("%g" % float(first))
+	else:
+		_event_lab.text = str(_events.size())
+
+func _process(dt: float) -> void:
+	if _events.is_empty():
+		return
+	_ev_tick += dt
+	if _ev_tick >= 1.0:
+		_ev_tick = 0.0
+		var now := Time.get_ticks_msec()
+		_events = _events.filter(func(e): return int(e["ends_ms"]) > now)   # hết hạn thì tự bỏ (server cũng gửi lại gói khi event kết thúc)
+		if _events.is_empty():
+			event_btn.visible = false
+		else:
+			_refresh_events()
 
 ## Server gửi {"op":"blessings"}: `count` = số mảnh 2..8 đang có (0..7), `names` = tên các mảnh (đã nối sẵn).
 func set_blessings(count: int, names: String) -> void:
