@@ -28,7 +28,7 @@ var levers: Array = []  # cần gạt boss [{id,boss,name,x,y,platforms:[[x,y]],
 var bg := Color(0.16, 0.28, 0.16)
 ## Tầm nhìn kiểu Tibia: số ô NGANG tối đa nhìn thấy khi zoom nấc đầu. Màn hình rộng hơn thì tự phóng to (base_zoom) cho vừa số ô này, nên
 ## số quái/ô phải vẽ không phình theo độ phân giải (1920px ngang: 60 ô -> 30 ô, ~4 lần ít quái hơn). 0 = tắt (zoom như cũ). Màn nhỏ (điện thoại) không đổi.
-const VIEW_TILES_W := 30
+const VIEW_TILES_W := 40
 const BASE_ZOOM_STEP := 0.25   # base_zoom làm tròn theo bậc này (kéo giãn cửa sổ không bắt nướng lại nền liên tục)
 const BAKE_MAX_SCALE := 1.5    # độ phân giải tối đa của nền nướng (zoom cao hơn thì phóng ảnh nướng lên: giữ VRAM + không vượt BAKE_MAX_PIXELS)
 var base_zoom := 1.0
