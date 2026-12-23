@@ -16,6 +16,7 @@ signal vip_pressed
 signal wboss_pressed      # ô N trong ActionDock: Main mở/đóng panel Mini Boss ngoài map
 signal highscores_pressed   # ô R trong ActionDock: Main mở/đóng panel Highscores
 signal bestiary_pressed   # ô L trong ActionDock: Main mở/đóng panel Bestiary
+signal guild_pressed   # ô Q: Main mở/đóng panel Guild
 signal friends_pressed   # ô J trong ActionDock: Main mở/đóng panel Bạn bè
 signal hunt_pressed   # ô H trong ActionDock: Main mở/đóng panel Hunting
 signal dungeon_pressed   # ô G trong ActionDock: Main mở/đóng panel Dungeon
@@ -602,7 +603,7 @@ func _build_chat_side() -> void:
 	col.offset_top = col.offset_bottom
 	col.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(col)
-	for d in [["friends", "friend_icon", "J", "Bạn bè & tin nhắn (J)"], ["vip", "btn_vip", "V", "Online / VIP (V)"]]:
+	for d in [["friends", "friend_icon", "J", "Bạn bè & tin nhắn (J)"], ["guild", "guild_icon", "Q", "Guild (Q)"], ["vip", "btn_vip", "V", "Online / VIP (V)"]]:
 		var cell := DockCell.new()
 		cell.setup(str(d[0]), str(d[1]), str(d[2]), str(d[3]), Vector2(40, 40))
 		var cid := str(d[0])
@@ -648,10 +649,17 @@ func _on_fun(which: String):
 		"hunt": hunt_pressed.emit()
 		"dungeon": dungeon_pressed.emit()
 		"friends": friends_pressed.emit()
+		"guild": guild_pressed.emit()
 		"bestiary": bestiary_pressed.emit()
 		"highscores": highscores_pressed.emit()
 		"wboss": wboss_pressed.emit()
 		"logout": logout_pressed.emit()
+
+## Số lời mời guild đang chờ: ô Guild nháy viền sáng để người chơi để ý.
+func set_guild_invites(n: int) -> void:
+	if side_cells.has("guild"):
+		(side_cells["guild"] as DockCell).tooltip_text = "Guild (Q)" + (" - %d lời mời" % n if n > 0 else "")
+		(side_cells["guild"] as DockCell).lit = n > 0
 
 func toggle_spell():
 	spell_panel.visible = not spell_panel.visible

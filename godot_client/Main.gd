@@ -55,6 +55,7 @@ var admin_btn: Button
 var admin_group := 0
 var highscore_panel: HighscorePanel   # bảng xếp hạng: icon R trong ActionDock / phím R
 var bestiary_panel: BestiaryPanel    # Bestiary + Charm (server bestiary.py): icon L trong ActionDock / phím L
+var guild_panel: GuildPanel         # Guild (server guilds.py): phím Q
 var friends_panel: FriendsPanel     # Bạn bè + tin nhắn riêng (server social.py): phím J
 var hunting_panel: HuntingPanel      # Hunting Task (server hunting.py): icon H trong ActionDock / phím H
 var dungeon_panel: DungeonPanel     # Dungeon (server dungeons.py): icon G trong ActionDock / phím G
@@ -146,6 +147,12 @@ func _ready():
 	ui.add_child(friends_panel)
 	friends_panel.build()
 	friends_panel.request.connect(func(m): _send(m))
+	guild_panel = GuildPanel.new()
+	ui.add_child(guild_panel)
+	guild_panel.build()
+	guild_panel.request.connect(func(m): _send(m))
+	guild_panel.invites_changed.connect(func(n): ui.set_guild_invites(n))
+	ui.guild_pressed.connect(func(): guild_panel.toggle())
 	ui.friends_pressed.connect(func(): friends_panel.toggle())   # ô J trong ActionDock (trước đây thiếu nối -> bấm icon không mở panel)
 	highscore_panel = HighscorePanel.new()
 	ui.add_child(highscore_panel)
@@ -399,6 +406,9 @@ func _handle(msg: Dictionary):
 			_dg_reset()
 			friends_panel.hide_silent()
 			friends_panel.reset()
+			guild_panel.hide_silent()
+			guild_panel.reset()
+			world.emblem.clear()
 			bestiary_panel.hide_silent()
 			bestiary_panel.reset()
 			highscore_panel.hide_silent()
@@ -413,6 +423,9 @@ func _handle(msg: Dictionary):
 			admin_group = int(msg.get("admin", 0))
 			admin_btn.visible = admin_group >= 4
 			friends_panel.set_friends(msg.get("friends", {}))
+			var hg = msg.get("guild", {})
+			if hg is Dictionary:
+				guild_panel.set_hello(hg)
 			market_panel.hide_silent()
 			ui.set_pvp_fight(false)
 			world.skull.clear()
@@ -431,6 +444,9 @@ func _handle(msg: Dictionary):
 			_dg_reset()
 			friends_panel.hide_silent()
 			friends_panel.reset()
+			guild_panel.hide_silent()
+			guild_panel.reset()
+			world.emblem.clear()
 			bestiary_panel.hide_silent()
 			bestiary_panel.reset()
 			highscore_panel.hide_silent()
@@ -488,6 +504,24 @@ func _handle(msg: Dictionary):
 			ui.set_chase(bool(msg.get("on", true)))
 			if bool(msg.get("on", true)):
 				world.dest = Vector2i(-1, -1)   # đuổi theo bật: bỏ dấu move cũ
+		"guild":
+			guild_panel.me = my_name
+			guild_panel.set_guild(msg)
+		"guild_invite":
+			ui.add_log("local", "[color=#5fe0d0][Guild] %s mời bạn vào guild %s.[/color] Mở bảng Guild (Q) để vào hoặc từ chối." % [_esc(str(msg.get("from", "?"))), _esc(str(msg.get("guild", "?")))])
+			guild_panel.request.emit({"op": "guild_info"})
+		"guild_say":
+			guild_panel.add_say(msg)
+			ui.add_log("local", "[color=#5fe0d0][Guild] %s:[/color] %s" % [_esc(str(msg.get("from", "?"))), _esc(str(msg.get("text", "")))])
+		"guild_member":
+			guild_panel.set_member_online(int(msg.get("char_id", -1)), bool(msg.get("online", false)))
+		"guild_emblem":
+			var eid := str(msg.get("id", ""))
+			var em := int(msg.get("emblem", 0))
+			if em > 0:
+				world.emblem[eid] = {"e": em, "guild": str(msg.get("guild", "")), "nick": str(msg.get("nick", ""))}
+			else:
+				world.emblem.erase(eid)
 		"skull":
 			# skull của `id` NHƯ MÌNH THẤY (server skulls.py): vẽ cạnh tên; id = mình thì cập nhật icon trong hàng trạng thái
 			var sid := str(msg.get("id", ""))
@@ -1263,7 +1297,7 @@ func _over_ui(pos: Vector2) -> bool:
 
 ## Đăng ký các panel/thanh không dựng bằng UiKit.panel()/TibiaUI._panel() vào group "ui_block".
 func _register_ui_blockers() -> void:
-	for c in [npc_panel, depot_panel, house_panel, market_panel, pointshop_panel, hunting_panel, dungeon_panel, friends_panel, bestiary_panel, highscore_panel, admin_panel, miniboss_panel, boss_lever_panel, world_map_panel, ui.spell_panel, ui.auto_panel, ui.dock, ui.hotbar, ui.hotbar.picker, ui.minimap, ui.vitals]:
+	for c in [npc_panel, depot_panel, house_panel, market_panel, pointshop_panel, hunting_panel, dungeon_panel, friends_panel, guild_panel, bestiary_panel, highscore_panel, admin_panel, miniboss_panel, boss_lever_panel, world_map_panel, ui.spell_panel, ui.auto_panel, ui.dock, ui.hotbar, ui.hotbar.picker, ui.minimap, ui.vitals]:
 		if c != null:
 			UiKit.block_world(c)
 
@@ -1323,6 +1357,7 @@ func _unhandled_input(e):
 			KEY_H: hunting_panel.toggle()
 			KEY_G: dungeon_panel.toggle()
 			KEY_J: friends_panel.toggle()
+			KEY_Q: guild_panel.toggle()
 			KEY_L: bestiary_panel.toggle()
 			KEY_R: highscore_panel.toggle()
 			KEY_F10: if admin_group >= 4: admin_panel.toggle()
@@ -1859,6 +1894,9 @@ func _on_chat(text: String):
 	var t = text.strip_edges()
 	ui.chat_input.release_focus()
 	if t == "":
+		return
+	if t.begins_with("/g ") or t.begins_with("/guild "):
+		_send({"op": "guild_say", "text": t.substr(t.find(" ") + 1).strip_edges()})   # chat guild
 		return
 	if t.begins_with("/"):
 		_send({"op": "party_cmd", "text": t})   # lệnh chat tạm (/party invite <tên>...) cho tới khi có Panel Party

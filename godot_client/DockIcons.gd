@@ -125,6 +125,10 @@ static func draw(ci: CanvasItem, id: String, c: Vector2, s: float) -> void:
 			ci.draw_circle(_p(c, s, 0.45, -0.35), s * 0.28, Color(0.95, 0.7, 0.4))
 			_rrs(ci, c, s, -0.95, 0.0, 1.0, 0.95, Color(0.45, 0.7, 0.95), int(s * 0.3))
 			_rrs(ci, c, s, 0.0, 0.1, 0.95, 0.85, Color(0.95, 0.7, 0.4), int(s * 0.3))
+		"guild":   # khiên + sao
+			_poly(ci, c, s, [Vector2(-0.85, -0.9), Vector2(0.85, -0.9), Vector2(0.85, 0.15), Vector2(0.0, 1.0), Vector2(-0.85, 0.15)], Color(0.25, 0.55, 0.85))
+			_poly(ci, c, s, [Vector2(-0.62, -0.68), Vector2(0.62, -0.68), Vector2(0.62, 0.08), Vector2(0.0, 0.76), Vector2(-0.62, 0.08)], Color(0.12, 0.3, 0.6))
+			_star(ci, _p(c, s, 0, -0.1), s * 0.5, 5, 0.45, GOLD)
 		"hunt":   # bia ngắm + mũi tên
 			ci.draw_circle(c, s * 0.92, Color(0.85, 0.2, 0.2))
 			ci.draw_circle(c, s * 0.68, Color.WHITE)

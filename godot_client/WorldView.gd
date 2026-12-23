@@ -66,6 +66,7 @@ var _roof_a := {}             # house_id -> độ đục mái (1 = đóng mái, 
 var houses: Array = []      # gói `map.houses` (server houses.public + status khi qua house_pub): nhà của map hiện tại, vẽ ở _draw_houses
 var party_of := {}           # id người chơi -> id party (spawn.party): vẽ cờ party trên đầu
 var party_leader := {}       # id -> true nếu là leader
+var emblem := {}            # id người chơi -> {e:1..5, guild, nick}: huy hiệu guild NHƯ MÌNH THẤY (gói `guild_emblem`): 1 đồng minh · 2 kẻ địch · 3 trung lập · 4 cùng guild · 5 guild khác
 var skull := {}             # id người chơi -> skull NHƯ MÌNH THẤY (gói `skull`): 0 không · 1 vàng · 2 xanh lá · 3 trắng · 4 đỏ · 5 đen · 6 cam
 var prot := {}              # id người chơi -> thời điểm (giây, Time) hết bảo vệ PvP (gói `pvp_prot`): vẽ vòng khiên dưới chân
 const SKULL_ICONS := ["", "skull_yellow", "skull_green", "skull_white", "skull_red", "skull_black", "skull_orange"]
@@ -397,6 +398,7 @@ func forget(pid: String):
 	party_of.erase(pid)
 	party_leader.erase(pid)
 	skull.erase(pid)
+	emblem.erase(pid)
 	prot.erase(pid)
 	sleeping.erase(pid)
 	npc_types.erase(pid)
@@ -1279,8 +1281,13 @@ func _draw_actor(pid: String, p: Vector2):
 			draw_string(font, p + Vector2(0, -4), pid, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.7, 1, 0.7))
 			if int(skull.get(pid, 0)) > 0:
 				_draw_skull(int(skull[pid]), p + Vector2(-14.0, -15.0))
-		elif int(skull.get(pid, 0)) > 0:
-			_draw_skull(int(skull[pid]), p + Vector2(TILE * 0.5 - 6.0, -16.0))
+			if emblem.has(pid):
+				_draw_emblem(emblem[pid], p + Vector2(-14.0 - (13.0 if int(skull.get(pid, 0)) > 0 else 0.0), -15.0))
+		else:
+			if int(skull.get(pid, 0)) > 0:
+				_draw_skull(int(skull[pid]), p + Vector2(TILE * 0.5 - 6.0, -16.0))
+			if emblem.has(pid):
+				_draw_emblem(emblem[pid], p + Vector2(TILE * 0.5 - 6.0 - (13.0 if int(skull.get(pid, 0)) > 0 else 0.0), -16.0))
 	if pid == target and not is_me:   # mũi tên vàng nhấp nhô trên đầu mục tiêu (thay khung trắng)
 		_draw_target_marker(p, -52.0 if kinds.get(pid) != "creature" else minf(-36.0, _creep_bar_y(nm) - 26.0))
 
@@ -1405,6 +1412,16 @@ func _draw_chest(nm: String, p: Vector2) -> void:
 	draw_rect(Rect2(p + Vector2(3, 12), Vector2(18, 2)), Color(0.85, 0.7, 0.2))
 	draw_rect(Rect2(p + Vector2(10, 12), Vector2(4, 5)), Color(0.95, 0.82, 0.3))
 	_draw_npc_name(font, nm, p)
+
+const _EMB_COL := {1: Color(0.3, 0.6, 1.0), 2: Color(1.0, 0.3, 0.3), 3: Color(0.7, 0.7, 0.7), 4: Color(0.3, 0.9, 0.4), 5: Color(0.85, 0.85, 0.9)}
+
+## Huy hiệu guild (khiên nhỏ 11px, vẽ bằng code - thả PNG riêng nếu muốn): xanh lá cùng guild · xanh dương đồng minh · đỏ kẻ địch · xám trung lập · trắng guild khác.
+func _draw_emblem(em: Dictionary, at: Vector2) -> void:
+	var col: Color = _EMB_COL.get(int(em.get("e", 5)), Color.WHITE)
+	var pts := PackedVector2Array([at + Vector2(0, 1), at + Vector2(11, 1), at + Vector2(11, 6), at + Vector2(5.5, 12), at + Vector2(0, 6)])
+	draw_colored_polygon(pts, col)
+	pts.append(pts[0])
+	draw_polyline(pts, Color(0, 0, 0, 0.75), 1.0)
 
 ## Biểu tượng skull PvP (12px). Thiếu file icon thì vẽ chấm tròn đúng màu.
 func _draw_skull(sk: int, at: Vector2) -> void:
@@ -1696,8 +1713,14 @@ func _draw_knight(pid: String, p: Vector2, is_me: bool, flash_on: bool, font: Fo
 		draw_string(font, p + Vector2(0, -38), str(names.get(pid, pid)), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.7, 1, 0.7))
 		if sk > 0:
 			_draw_skull(sk, p + Vector2(-14.0, -49.0))   # skull ngay trước tên
+		if emblem.has(pid):
+			_draw_emblem(emblem[pid], p + Vector2(-14.0 - (13.0 if sk > 0 else 0.0), -49.0))
+			if int(emblem[pid].e) in [1, 2, 4] and str(emblem[pid].guild) != "":
+				draw_string(font, p + Vector2(0, -27), "<%s>" % emblem[pid].guild, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, _EMB_COL[int(emblem[pid].e)])
 	elif sk > 0:
 		_draw_skull(sk, p + Vector2(TILE * 0.5 - 6.0, -50.0))   # mình: skull trên đầu
+	if is_me and emblem.has(pid):
+		_draw_emblem(emblem[pid], p + Vector2(TILE * 0.5 - 6.0 - (13.0 if sk > 0 else 0.0), -50.0))
 
 # ---------- nền / tường đá / nước / cây / props (MapArt.gd) ----------
 
