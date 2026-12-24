@@ -971,6 +971,10 @@ func _handle(msg: Dictionary):
 		"admin_inv": admin_panel.set_inv(msg)
 		"admin_trades": admin_panel.set_trades(msg)
 		"admin_events": admin_panel.set_events(msg)
+		"admin_pvp": admin_panel.set_pvp(msg)
+		"map_pvp":   # admin vừa bật/tắt PvP của map đang đứng: icon PvP / Secure đổi ngay
+			if str(msg.get("id", "")) == map_id:
+				ui.set_pvp_map(bool(msg.get("pvp", false)), str(msg.get("pvp_mode", "off")))
 		"admin_res": admin_panel.on_result(msg)
 		"vocation":   # server: nhân vật vừa thăng cấp (NPC Promotion) — đổi tên nghề, sprite vẫn theo nghề gốc
 			var vid := int(msg.get("vocation", 4))

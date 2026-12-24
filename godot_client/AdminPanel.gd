@@ -71,6 +71,11 @@ var bc_edit: LineEdit
 var map_edit: LineEdit
 var log_box: VBoxContainer
 var _filter := ""
+var pvp_rows: Array = []
+var pvp_filter: LineEdit
+var pvp_only_on: CheckBox
+var pvp_box: VBoxContainer
+var pvp_info: Label
 var srv_god_box: VBoxContainer      # các thẻ chỉ God thấy (tab Server)
 var closed_lab: Label
 var close_text_edit: LineEdit
@@ -130,13 +135,13 @@ func build() -> void:
 	var trow := HBoxContainer.new()
 	trow.add_theme_constant_override("separation", 4)
 	root.add_child(trow)
-	for t in [["players", "Người chơi"], ["inv", "Đồ"], ["server", "Server"], ["events", "Sự kiện"], ["cfg", "Thông số"], ["log", "Nhật ký"]]:
+	for t in [["players", "Người chơi"], ["inv", "Đồ"], ["server", "Server"], ["events", "Sự kiện"], ["pvp", "PvP map"], ["cfg", "Thông số"], ["log", "Nhật ký"]]:
 		var b := RowKit.tab(str(t[1]), t[0] == tab)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.pressed.connect(_set_tab.bind(str(t[0])))
 		trow.add_child(b)
 		tab_btns[str(t[0])] = b
-		if str(t[0]) == "cfg" or str(t[0]) == "events":
+		if str(t[0]) == "cfg" or str(t[0]) == "events" or str(t[0]) == "pvp":
 			b.visible = false      # chỉ hiện cho God (on_open)
 	status_lab = UiKit.lab("", 12, Color(0.8, 0.5, 0.2))
 	status_lab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -155,6 +160,7 @@ func build() -> void:
 	pages["inv"] = _build_inv()
 	pages["server"] = _build_server()
 	pages["events"] = _build_events()
+	pages["pvp"] = _build_pvp()
 	pages["cfg"] = _build_cfg()
 	pages["log"] = _build_log()
 	for k in pages:
@@ -445,6 +451,87 @@ func _build_events() -> Control:
 	return sc
 
 
+## Tab PvP map: bật/tắt PvP từng map (lệnh pvp_map, lưu DB, có hiệu lực ngay, không cần restart).
+func _build_pvp() -> Control:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	v.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	pvp_info = UiKit.lab("", 12, Color(0.15, 0.15, 0.2))
+	pvp_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	pvp_info.custom_minimum_size = Vector2(120, 0)
+	v.add_child(pvp_info)
+	var r := HBoxContainer.new()
+	r.add_theme_constant_override("separation", 6)
+	v.add_child(r)
+	pvp_filter = _edit("Lọc theo tên / id map")
+	pvp_filter.text_changed.connect(func(_t): _fill_pvp())
+	r.add_child(pvp_filter)
+	pvp_only_on = CheckBox.new()
+	pvp_only_on.text = "Chỉ map đang PvP"
+	pvp_only_on.toggled.connect(func(_b): _fill_pvp())
+	r.add_child(pvp_only_on)
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(sc)
+	pvp_box = VBoxContainer.new()
+	pvp_box.add_theme_constant_override("separation", 3)
+	pvp_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(pvp_box)
+	return v
+
+
+## Gói admin_pvp: danh sách mọi map + trạng thái PvP.
+func set_pvp(msg: Dictionary) -> void:
+	pvp_rows = msg.get("rows", [])
+	var on_n := 0
+	for r in pvp_rows:
+		if bool(r.get("on", false)):
+			on_n += 1
+	pvp_info.text = "%d map đang PvP / %d map. Bật là đánh nhau được + áp skull ngay (người trong map được báo). Thành phố/PZ không bật được. Người chơi cần level >= %d." % [on_n, pvp_rows.size(), int(msg.get("min_level", 20))]
+	_fill_pvp()
+
+
+func _fill_pvp() -> void:
+	if pvp_box == null:
+		return
+	for c in pvp_box.get_children():
+		pvp_box.remove_child(c)
+		c.queue_free()
+	var f := pvp_filter.text.strip_edges().to_lower()
+	var shown := 0
+	for r in pvp_rows:
+		var on := bool(r.get("on", false))
+		if pvp_only_on.button_pressed and not on:
+			continue
+		var mid := str(r.get("id", ""))
+		var nm := str(r.get("name", mid))
+		if f != "" and not (nm.to_lower().contains(f) or mid.to_lower().contains(f)):
+			continue
+		shown += 1
+		var pz := bool(r.get("pz", false))
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		pvp_box.add_child(row)
+		var tag := ""
+		if pz:
+			tag = "  [thành phố/PZ]"
+		elif bool(r.get("override", false)):
+			tag = "  [admin đặt bởi %s]" % str(r.get("by", ""))
+		elif bool(r.get("cfg", false)):
+			tag = "  [mặc định config]"
+		var lb := UiKit.lab("%s%s  (%s)%s" % ["● " if on else "○ ", nm, mid, tag], 12, Color(0.75, 0.15, 0.1) if on else Color(0.15, 0.15, 0.2))
+		lb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lb.clip_text = true
+		row.add_child(lb)
+		if pz:
+			continue
+		var want := not on
+		row.add_child(_cmd_btn("Tắt PvP" if on else "Bật PvP", "danger" if not on else "primary", 84, func(): return {"op": "admin_cmd", "cmd": "pvp_map", "map": mid, "on": want}))
+	if shown == 0:
+		pvp_box.add_child(UiKit.lab("Không có map nào khớp.", 12, Color(0.4, 0.4, 0.45)))
+
+
 func _build_cfg() -> Control:
 	var card := RowKit.card_box()
 	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -566,7 +653,7 @@ func refresh() -> void:
 		_log_go(log_page)
 	elif tab == "inv":
 		_load_inv()
-	elif tab == "cfg" or tab == "server" or tab == "events":
+	elif tab == "cfg" or tab == "server" or tab == "events" or tab == "pvp":
 		_ask_god_data()
 
 
@@ -575,6 +662,8 @@ func _ask_god_data() -> void:
 		request.emit({"op": "admin_cfg"})
 		request.emit({"op": "admin_ips"})
 		request.emit({"op": "admin_events"})
+		if tab == "pvp":
+			request.emit({"op": "admin_pvp"})
 
 
 func _set_tab(t: String) -> void:
@@ -589,7 +678,7 @@ func _set_tab(t: String) -> void:
 		if inv_name.text.strip_edges() == "":
 			inv_name.text = target_edit.text.strip_edges()
 		_load_inv()
-	elif t == "cfg" or t == "server" or t == "events":
+	elif t == "cfg" or t == "server" or t == "events" or t == "pvp":
 		_ask_god_data()
 
 
@@ -603,6 +692,7 @@ func on_open(msg: Dictionary) -> void:
 	(tab_btns["cfg"] as Button).visible = allowed.has("cfg_set")
 	srv_god_box.visible = allowed.has("save_all")
 	(tab_btns["events"] as Button).visible = allowed.has("event_start")
+	(tab_btns["pvp"] as Button).visible = allowed.has("pvp_map")
 	var warns: Array = msg.get("warns", [])
 	warn_lab.visible = not warns.is_empty()
 	warn_lab.text = "⚠ " + "\n⚠ ".join(warns) if not warns.is_empty() else ""
