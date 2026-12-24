@@ -93,6 +93,9 @@ var vitals: VitalsBlock  # chân dung + HP/Mana/Stamina + icon Attack/Balance/De
 var hotbar: Hotbar       # hàng ô F1..F12 giữa-dưới
 var auto_btn: AutoPill   # nhãn "Auto ● ⚙" cạnh hotbar (API giống Button: button_pressed / toggled / set_pressed_no_signal)
 var auto_cluster: VBoxContainer   # cụm: [Attack Balance Defense Đuổi] trên, nhãn Auto dưới — nằm bên phải hotbar
+var guild_invites := 0
+var guild_unread := false
+var party_unread := false
 var side_cells := {}              # nút Bạn bè (J) / VIP (V) dọc bên phải khung chat
 var gold_pill: PanelContainer
 var dock: ActionDock     # Panel icon góc phải-dưới
@@ -287,6 +290,7 @@ func _build_party_panel(left: VBoxContainer):
 func set_party(msg: Dictionary):
 	var was: bool = party_panel.in_party()
 	party_panel.set_state(msg)
+	set_party_chat_enabled(party_panel.in_party())
 	if party_panel.in_party() and not was:
 		party_panel.show_panel()
 
@@ -603,7 +607,7 @@ func _build_chat_side() -> void:
 	col.offset_top = col.offset_bottom
 	col.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(col)
-	for d in [["friends", "friend_icon", "J", "Bạn bè & tin nhắn (J)"], ["guild", "guild_icon", "Q", "Guild (Q)"], ["vip", "btn_vip", "V", "Online / VIP (V)"]]:
+	for d in [["friends", "friend_icon", "J", "Bạn bè & tin nhắn (J)"], ["vip", "btn_vip", "V", "Online / VIP (V)"]]:
 		var cell := DockCell.new()
 		cell.setup(str(d[0]), str(d[1]), str(d[2]), str(d[3]), Vector2(40, 40))
 		var cid := str(d[0])
@@ -657,9 +661,47 @@ func _on_fun(which: String):
 
 ## Số lời mời guild đang chờ: ô Guild nháy viền sáng để người chơi để ý.
 func set_guild_invites(n: int) -> void:
-	if side_cells.has("guild"):
-		(side_cells["guild"] as DockCell).tooltip_text = "Guild (Q)" + (" - %d lời mời" % n if n > 0 else "")
-		(side_cells["guild"] as DockCell).lit = n > 0
+	guild_invites = n
+	if dock != null and dock.cells.has("guild"):
+		(dock.cells["guild"] as DockCell).tooltip_text = "Guild (Q)" + (" - %d lời mời" % n if n > 0 else "")
+
+## Tab chat Guild: xám (không bấm được) khi chưa ở guild; có tin mới ở tab khác thì thêm dấu •.
+func set_guild_enabled(on: bool) -> void:
+	var b: Button = chan_btns.get("guild")
+	if b == null:
+		return
+	b.disabled = not on
+	b.tooltip_text = "" if on else "Chưa ở guild nào"
+	if not on:
+		guild_unread = false
+		b.text = "Guild"
+		if channel == "guild":
+			_set_channel("local")
+
+## Tab chat Party: xám khi chưa ở party; rời party thì tự về tab Chat.
+func set_party_chat_enabled(on: bool) -> void:
+	var b: Button = chan_btns.get("party")
+	if b == null:
+		return
+	b.disabled = not on
+	b.tooltip_text = "" if on else "Chưa ở party nào"
+	if not on:
+		party_unread = false
+		b.text = "Party"
+		if channel == "party":
+			_set_channel("local")
+
+func party_line(bbcode: String) -> void:
+	add_log("party", bbcode)
+	if channel != "party" and chan_btns.has("party"):
+		party_unread = true
+		(chan_btns["party"] as Button).text = "Party •"
+
+func guild_line(bbcode: String) -> void:
+	add_log("guild", bbcode)
+	if channel != "guild" and chan_btns.has("guild"):
+		guild_unread = true
+		(chan_btns["guild"] as Button).text = "Guild •"
 
 func toggle_spell():
 	spell_panel.visible = not spell_panel.visible
@@ -694,7 +736,7 @@ func _build_chat():
 	var tabs = HBoxContainer.new()
 	v.add_child(tabs)
 	UiKit.head_sep(tabs)
-	for t in [["local", "Chat"], ["server", "Log"], ["battle", "Battle"], ["npcs", "NPCs"]]:
+	for t in [["local", "Chat"], ["server", "Log"], ["battle", "Battle"], ["guild", "Guild"], ["party", "Party"]]:
 		var b = Button.new()
 		b.text = t[1]
 		b.toggle_mode = true
@@ -704,6 +746,8 @@ func _build_chat():
 		b.add_theme_font_size_override("font_size", 14)
 		chan_btns[t[0]] = b
 		b.pressed.connect(_set_channel.bind(t[0]))
+		if t[0] == "guild" or t[0] == "party":
+			b.disabled = true   # bật khi vào guild / party
 		tabs.add_child(b)
 	var tsp := Control.new()
 	tsp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -726,6 +770,11 @@ func _build_chat():
 	chat_input.placeholder_text = "Enter: chat"
 	chat_input.add_theme_font_size_override("font_size", CHAT_FONT)
 	chat_input.text_submitted.connect(_on_chat_submit)
+	chat_input.keep_editing_on_text_submit = true   # gõ xong Enter vẫn giữ con trỏ trong ô chat (Enter trống / Esc / bấm ra map mới thoát)
+	chat_input.gui_input.connect(func(ev: InputEvent):
+		if ev is InputEventKey and ev.pressed and ev.keycode == KEY_ESCAPE:
+			chat_input.release_focus()
+			chat_input.accept_event())
 	v.add_child(chat_input)
 
 ## Thu gọn: ẩn ô nhập, khung log chỉ cao 2 dòng; mở rộng: như cũ.
@@ -742,11 +791,22 @@ func set_chat_collapsed(on: bool) -> void:
 		chat_panel.offset_top = -(168 + BOTTOM_H)
 
 func _on_chat_submit(t: String):
+	if channel == "guild" and t.strip_edges() != "" and not t.strip_edges().begins_with("/"):
+		t = "/g " + t.strip_edges()   # đang ở tab Guild: mọi câu gõ vào là chat guild
+	elif channel == "party" and t.strip_edges() != "" and not t.strip_edges().begins_with("/"):
+		t = "/ps " + t.strip_edges()   # tab Party: chat party
 	chat_sent.emit(t)
 	chat_input.clear()
 
 func _set_channel(c: String):
 	channel = c
+	if c == "guild":
+		guild_unread = false
+		(chan_btns["guild"] as Button).text = "Guild"
+	if c == "party":
+		party_unread = false
+		(chan_btns["party"] as Button).text = "Party"
+	chat_input.placeholder_text = "Enter: chat guild" if c == "guild" else ("Enter: chat party" if c == "party" else "Enter: chat")
 	for k in chan_btns:
 		chan_btns[k].button_pressed = (k == c)
 	refresh_chat()
@@ -1487,13 +1547,13 @@ func add_log(ch: String, bbcode: String):
 		refresh_chat()   # thi thoảng mới dựng lại toàn bộ
 		return
 	# thường ngày: chỉ nối thêm đúng dòng mới (trước đây mỗi dòng log là xoá + dựng lại 200 dòng BBCode -> giật khi quái chết)
-	if ch == channel or (channel == "local" and ch == "npcs"):
+	if ch == channel:
 		chat_log.append_text(UiTheme.ink_bbcode(bbcode) + "\n")
 
 func refresh_chat():
 	chat_log.clear()
 	for ln in lines:
-		if ln[0] == channel or (channel == "local" and ln[0] == "npcs"):
+		if ln[0] == channel:
 			chat_log.append_text(UiTheme.ink_bbcode(ln[1]) + "\n")
 
 

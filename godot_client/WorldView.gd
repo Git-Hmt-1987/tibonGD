@@ -28,7 +28,7 @@ var levers: Array = []  # cần gạt boss [{id,boss,name,x,y,platforms:[[x,y]],
 var bg := Color(0.16, 0.28, 0.16)
 ## Tầm nhìn kiểu Tibia: số ô NGANG tối đa nhìn thấy khi zoom nấc đầu. Màn hình rộng hơn thì tự phóng to (base_zoom) cho vừa số ô này, nên
 ## số quái/ô phải vẽ không phình theo độ phân giải (1920px ngang: 60 ô -> 30 ô, ~4 lần ít quái hơn). 0 = tắt (zoom như cũ). Màn nhỏ (điện thoại) không đổi.
-const VIEW_TILES_W := 30
+const VIEW_TILES_W := 40
 const BASE_ZOOM_STEP := 0.25   # base_zoom làm tròn theo bậc này (kéo giãn cửa sổ không bắt nướng lại nền liên tục)
 const BAKE_MAX_SCALE := 1.5    # độ phân giải tối đa của nền nướng (zoom cao hơn thì phóng ảnh nướng lên: giữ VRAM + không vượt BAKE_MAX_PIXELS)
 var base_zoom := 1.0
@@ -1277,19 +1277,9 @@ func _draw_actor(pid: String, p: Vector2):
 			draw_rect(Rect2(p, Vector2(TILE, TILE)), Color(1, 1, 1, 0.6))
 		if is_me:
 			draw_rect(Rect2(p, Vector2(TILE, TILE)), Color.WHITE, false, 2.0)
-		if not is_me:
-			draw_string(font, p + Vector2(0, -4), pid, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.7, 1, 0.7))
-			if int(skull.get(pid, 0)) > 0:
-				_draw_skull(int(skull[pid]), p + Vector2(-14.0, -15.0))
-			if emblem.has(pid):
-				_draw_emblem(emblem[pid], p + Vector2(-14.0 - (13.0 if int(skull.get(pid, 0)) > 0 else 0.0), -15.0))
-		else:
-			if int(skull.get(pid, 0)) > 0:
-				_draw_skull(int(skull[pid]), p + Vector2(TILE * 0.5 - 6.0, -16.0))
-			if emblem.has(pid):
-				_draw_emblem(emblem[pid], p + Vector2(TILE * 0.5 - 6.0 - (13.0 if int(skull.get(pid, 0)) > 0 else 0.0), -16.0))
+		_draw_head_tags(p, pid, str(names.get(pid, pid)), -4.0)
 	if pid == target and not is_me:   # mũi tên vàng nhấp nhô trên đầu mục tiêu (thay khung trắng)
-		_draw_target_marker(p, -52.0 if kinds.get(pid) != "creature" else minf(-36.0, _creep_bar_y(nm) - 26.0))
+		_draw_target_marker(p, (-72.0 if emblem.has(pid) else -52.0) if kinds.get(pid) != "creature" else minf(-36.0, _creep_bar_y(nm) - 26.0))
 
 ## Tam giác vàng chỉ xuống mục tiêu (sprites/ui/target_icon.png), nhấp nhô lên xuống nhẹ.
 ## Tên quái trên đầu: vàng đúng màu số sát thương/spell điện (Main.DMG_COL["energy"]), viền đen.
@@ -1414,6 +1404,41 @@ func _draw_chest(nm: String, p: Vector2) -> void:
 	_draw_npc_name(font, nm, p)
 
 const _EMB_COL := {1: Color(0.3, 0.6, 1.0), 2: Color(1.0, 0.3, 0.3), 3: Color(0.7, 0.7, 0.7), 4: Color(0.3, 0.9, 0.4), 5: Color(0.85, 0.85, 0.9)}
+
+const GUILD_FONT := 14      # cỡ chữ tên guild (dòng 1 trên đầu)
+const GUILD_ICON := 20      # cạnh icon guild (px)
+const TAG_GREEN := Color(0.4, 0.85, 0.2)   # = Main.DMG_COL["earth"] (số damage độc)
+
+## Hai dòng trên đầu người chơi. Dòng 1: icon guild + tên guild. Dòng 2: skull PvP (nếu có) + tên nhân vật.
+## Cả hai chữ xanh lá + viền đen cho rõ; căn giữa theo ô. `base_y` = baseline dòng tên so với góc trên ô.
+func _draw_head_tags(p: Vector2, pid: String, text: String, base_y: float) -> void:
+	var font = UiSkin.font("world")
+	var cx := p.x + TILE * 0.5
+	var sk := int(skull.get(pid, 0))
+	if show_names and text != "":
+		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+		var sw := 14.0 if sk > 0 else 0.0
+		var x0 := cx - (w + sw) * 0.5
+		if sk > 0:
+			_draw_skull(sk, Vector2(x0, p.y + base_y - 11.0))
+		var pos := Vector2(x0 + sw, p.y + base_y)
+		draw_string_outline(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, 3, Color(0, 0, 0, 0.9))
+		draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, TAG_GREEN)
+	elif sk > 0:
+		_draw_skull(sk, Vector2(cx - 6.0, p.y + base_y - 11.0))   # tắt tên: skull vẫn hiện
+	if show_names and emblem.has(pid) and str(emblem[pid].get("guild", "")) != "":
+		var gname := str(emblem[pid].guild)
+		var gw := font.get_string_size(gname, HORIZONTAL_ALIGNMENT_LEFT, -1, GUILD_FONT).x
+		var x1 := cx - (gw + GUILD_ICON + 3.0) * 0.5
+		var y1 := p.y + base_y - 14.0
+		var tex: Texture2D = UiAssets.tex("icons/guild/guild_%d.png" % int(emblem[pid].get("icon", 0)))
+		if tex != null:
+			draw_texture_rect(tex, Rect2(Vector2(x1, y1 - GUILD_ICON + 3.0), Vector2(GUILD_ICON, GUILD_ICON)), false)
+		else:
+			_draw_emblem(emblem[pid], Vector2(x1, y1 - GUILD_ICON + 3.0))
+		var gp := Vector2(x1 + GUILD_ICON + 3.0, y1)
+		draw_string_outline(font, gp, gname, HORIZONTAL_ALIGNMENT_LEFT, -1, GUILD_FONT, 3, Color(0, 0, 0, 0.9))
+		draw_string(font, gp, gname, HORIZONTAL_ALIGNMENT_LEFT, -1, GUILD_FONT, TAG_GREEN)
 
 ## Huy hiệu guild (khiên nhỏ 11px, vẽ bằng code - thả PNG riêng nếu muốn): xanh lá cùng guild · xanh dương đồng minh · đỏ kẻ địch · xám trung lập · trắng guild khác.
 func _draw_emblem(em: Dictionary, at: Vector2) -> void:
@@ -1708,19 +1733,7 @@ func _draw_knight(pid: String, p: Vector2, is_me: bool, flash_on: bool, font: Fo
 		t = anim - float(cheer_at.get(pid, -9.0))
 	var tint := Color(2.2, 2.2, 2.2) if flash_on else Color.WHITE   # trúng đòn: sáng lên
 	VocSprite.draw(self, voc, p, TILE, state, dir, t, tint, variant, flash_on, dead_left, float(walk_dist.get(pid, -1.0)))
-	var sk := int(skull.get(pid, 0))
-	if not is_me:
-		draw_string(font, p + Vector2(0, -38), str(names.get(pid, pid)), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.7, 1, 0.7))
-		if sk > 0:
-			_draw_skull(sk, p + Vector2(-14.0, -49.0))   # skull ngay trước tên
-		if emblem.has(pid):
-			_draw_emblem(emblem[pid], p + Vector2(-14.0 - (13.0 if sk > 0 else 0.0), -49.0))
-			if int(emblem[pid].e) in [1, 2, 4] and str(emblem[pid].guild) != "":
-				draw_string(font, p + Vector2(0, -27), "<%s>" % emblem[pid].guild, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, _EMB_COL[int(emblem[pid].e)])
-	elif sk > 0:
-		_draw_skull(sk, p + Vector2(TILE * 0.5 - 6.0, -50.0))   # mình: skull trên đầu
-	if is_me and emblem.has(pid):
-		_draw_emblem(emblem[pid], p + Vector2(TILE * 0.5 - 6.0 - (13.0 if sk > 0 else 0.0), -50.0))
+	_draw_head_tags(p, pid, str(names.get(pid, "")), -38.0)
 
 # ---------- nền / tường đá / nước / cây / props (MapArt.gd) ----------
 
@@ -1736,6 +1749,7 @@ func _visible_tiles() -> Rect2i:
 ## Máy yếu tụt FPS vì số lệnh vẽ mỗi khung (nhà, deco, tường dungeon). Nướng xong mỗi khung chỉ vẽ ~vài chục ảnh khối.
 ## Lúc đang nướng (hoặc zoom/map vừa đổi) tự vẽ kiểu cũ nên không bao giờ trống màn hình. Nước/dung nham trong ảnh nướng đứng yên (t=0).
 const bake_on := true   # luôn nướng nền mỗi lần vào map (quy tắc cố định, không có công tắc)
+var show_names := true   # tên (+ guild) trên đầu người chơi (Settings)
 var show_mobs := true   # viền cam quanh ô click-trúng của quái (Settings)
 var show_obst := true   # viền cam quanh vật cản (tường/cây/đá server chặn) vẽ vào ảnh nướng; bật/tắt ở Settings
 var _bake: MapBake = null

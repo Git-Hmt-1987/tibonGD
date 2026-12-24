@@ -6,6 +6,7 @@ extends PanelContainer
 ## Panel chỉ gửi yêu cầu (signal `request`); server kiểm mọi luật rồi gửi lại gói `guild`.
 
 signal request(msg: Dictionary)          # Main gửi nguyên dict qua _send
+signal membership_changed(on: bool)    # có / không có guild -> bật tắt tab chat Guild
 signal invites_changed(n: int)           # số lời mời đang chờ (Main/TibiaUI nháy icon)
 
 const PANEL_W := 760.0
@@ -16,13 +17,14 @@ const ON_COL := Color("#2f8f46")
 const OFF_COL := Color(0.55, 0.55, 0.6)
 const LOG_MAX := 200
 
-var cfg := {"enabled": true, "level_to_form": 8, "premium_to_form": true}   # hello.guild
+var cfg := {"enabled": true, "level_to_form": 8, "premium_to_form": true, "icons": 12}   # hello.guild
 var data: Dictionary = {"id": null, "my_invites": []}
 var me := ""   # tên nhân vật mình (Main đặt)
 var tab := "members"
 var _armed := ""           # nút nguy hiểm đang chờ bấm lần 2 (đuổi/nhường/giải tán)
 var _chat_log: Array = []  # [{from, rank, level, text}]
 var _title: Label
+var _title_icon: TextureRect
 var _body: VBoxContainer   # nội dung dựng lại theo trạng thái
 var _status: Label
 var _chat_rt: RichTextLabel
@@ -42,6 +44,12 @@ func build() -> void:
 	var head := HBoxContainer.new()
 	root.add_child(head)
 	UiKit.head_sep(head)
+	_title_icon = TextureRect.new()
+	_title_icon.custom_minimum_size = Vector2(28, 28)
+	_title_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_title_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_title_icon.visible = false
+	head.add_child(_title_icon)
 	_title = UiKit.title("Guild", 17)
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(_title)
@@ -96,6 +104,7 @@ func reset() -> void:
 	_armed = ""
 	if _body != null:
 		_refresh()
+	membership_changed.emit(false)
 	invites_changed.emit(0)
 
 
@@ -122,16 +131,17 @@ func set_guild(msg: Dictionary) -> void:
 	if not in_guild():
 		_chat_log.clear()
 	_armed = ""
+	membership_changed.emit(in_guild())
 	invites_changed.emit((msg.get("my_invites", []) as Array).size())
 	_refresh()
 
 
-func add_say(msg: Dictionary) -> void:
-	_chat_log.append(msg)
-	while _chat_log.size() > LOG_MAX:
-		_chat_log.pop_front()
-	if _chat_rt != null and tab == "chat":
-		_render_chat()
+func add_say(_msg: Dictionary) -> void:
+	pass   # chat guild hiển thị ở tab "Guild" của khung chat chính (TibiaUI.guild_line)
+
+
+static func icon_tex(i: int) -> Texture2D:
+	return UiAssets.tex("icons/guild/guild_%d.png" % i)
 
 
 func set_member_online(char_id: int, on: bool) -> void:
@@ -163,16 +173,18 @@ func _refresh() -> void:
 	_chat_rt = null
 	if not in_guild():
 		_title.text = "Guild"
+		_title_icon.visible = false
 		_build_no_guild()
 		return
 	_title.text = "Guild: %s" % str(data.get("name", ""))
-	for t in [["members", "Thành viên"], ["chat", "Chat guild"], ["manage", "Quản lý"]]:
+	_title_icon.texture = icon_tex(int(data.get("icon", 0)))
+	_title_icon.visible = true
+	for t in [["members", "Thành viên"], ["manage", "Quản lý"]]:
 		var b := RowKit.tab(str(t[1]), tab == str(t[0]))
 		var tid := str(t[0])
 		b.pressed.connect(func(): _set_tab(tid))
 		_tab_row.add_child(b)
 	match tab:
-		"chat": _build_chat()
 		"manage": _build_manage()
 		_: _build_members()
 
@@ -415,6 +427,26 @@ func _build_manage() -> void:
 		row.add_child(_btn("Lưu", "primary", 70, func(): request.emit({"op": "guild_motd", "text": ed.text})))
 	else:
 		v.add_child(_lab(str(data.get("motd", "")) if str(data.get("motd", "")) != "" else "(chưa đặt)", 12))
+	# biểu tượng guild (chỉ chủ guild đổi được)
+	v.add_child(_lab("Biểu tượng guild" + ("" if lv >= 3 else " (chỉ chủ guild đổi)"), 13, Color("#8a5a00")))
+	var ig := GridContainer.new()
+	ig.columns = 6
+	ig.add_theme_constant_override("h_separation", 6)
+	ig.add_theme_constant_override("v_separation", 6)
+	v.add_child(ig)
+	var cur := int(data.get("icon", 0))
+	for i in int(cfg.get("icons", 12)):
+		var ib := Button.new()
+		ib.icon = icon_tex(i)
+		ib.expand_icon = true
+		ib.custom_minimum_size = Vector2(52, 52)
+		ib.focus_mode = Control.FOCUS_NONE
+		ib.toggle_mode = true
+		ib.button_pressed = (i == cur)
+		ib.disabled = lv < 3
+		var idx := i
+		ib.pressed.connect(func(): request.emit({"op": "guild_icon", "icon": idx}))
+		ig.add_child(ib)
 	# nick của mình
 	v.add_child(_lab("Nick của bạn trong guild", 13, Color("#8a5a00")))
 	var nr := HBoxContainer.new()

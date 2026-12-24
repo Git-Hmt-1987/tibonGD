@@ -152,6 +152,7 @@ func _ready():
 	guild_panel.build()
 	guild_panel.request.connect(func(m): _send(m))
 	guild_panel.invites_changed.connect(func(n): ui.set_guild_invites(n))
+	guild_panel.membership_changed.connect(func(on): ui.set_guild_enabled(on))
 	ui.guild_pressed.connect(func(): guild_panel.toggle())
 	ui.friends_pressed.connect(func(): friends_panel.toggle())   # ô J trong ActionDock (trước đây thiếu nối -> bấm icon không mở panel)
 	highscore_panel = HighscorePanel.new()
@@ -409,6 +410,8 @@ func _handle(msg: Dictionary):
 			guild_panel.hide_silent()
 			guild_panel.reset()
 			world.emblem.clear()
+			ui.set_guild_enabled(false)
+			ui.set_party_chat_enabled(false)
 			bestiary_panel.hide_silent()
 			bestiary_panel.reset()
 			highscore_panel.hide_silent()
@@ -447,6 +450,8 @@ func _handle(msg: Dictionary):
 			guild_panel.hide_silent()
 			guild_panel.reset()
 			world.emblem.clear()
+			ui.set_guild_enabled(false)
+			ui.set_party_chat_enabled(false)
 			bestiary_panel.hide_silent()
 			bestiary_panel.reset()
 			highscore_panel.hide_silent()
@@ -512,14 +517,14 @@ func _handle(msg: Dictionary):
 			guild_panel.request.emit({"op": "guild_info"})
 		"guild_say":
 			guild_panel.add_say(msg)
-			ui.add_log("local", "[color=#5fe0d0][Guild] %s:[/color] %s" % [_esc(str(msg.get("from", "?"))), _esc(str(msg.get("text", "")))])
+			ui.guild_line("[color=#5fe0d0]%s:[/color] %s" % [_esc(str(msg.get("from", "?"))), _esc(str(msg.get("text", "")))])
 		"guild_member":
 			guild_panel.set_member_online(int(msg.get("char_id", -1)), bool(msg.get("online", false)))
 		"guild_emblem":
 			var eid := str(msg.get("id", ""))
 			var em := int(msg.get("emblem", 0))
 			if em > 0:
-				world.emblem[eid] = {"e": em, "guild": str(msg.get("guild", "")), "nick": str(msg.get("nick", ""))}
+				world.emblem[eid] = {"e": em, "guild": str(msg.get("guild", "")), "nick": str(msg.get("nick", "")), "icon": int(msg.get("icon", 0))}
 			else:
 				world.emblem.erase(eid)
 		"skull":
@@ -626,7 +631,7 @@ func _handle(msg: Dictionary):
 		"party_invite_end":
 			ui.party_panel.end_invite(int(msg.get("party", 0)))
 		"party_say":
-			ui.add_log("local", "[color=#7fe08a][Party] %s:[/color] %s" % [_esc(str(msg.get("from", "?"))), _esc(str(msg.get("text", "")))])
+			ui.party_line("[color=#7fe08a]%s:[/color] %s" % [_esc(str(msg.get("from", "?"))), _esc(str(msg.get("text", "")))])
 		"effect":
 			var eid = str(msg.get("id", "?"))
 			var dmg = int(msg.get("dmg", 0))
@@ -1336,8 +1341,14 @@ func _input(e) -> void:
 func _unhandled_input(e):
 	if world.map_loading():
 		return   # đang nướng map mới: chưa cho thao tác (tránh đi/đánh khi nền chưa sẵn sàng)
+	if e is InputEventMouseButton and e.pressed and get_viewport().gui_get_focus_owner() == ui.chat_input:
+		ui.chat_input.release_focus()   # bấm ra map = rời ô chat (chuột vẫn hoạt động bình thường)
 	if e is InputEventKey and get_viewport().gui_get_focus_owner() is LineEdit:
 		return  # đang gõ chat: chỉ chặn phím, chuột vẫn dùng được
+	if e is InputEventKey and e.pressed and not e.echo and (e.keycode == KEY_ENTER or e.keycode == KEY_KP_ENTER) and ui.chat_input.is_visible_in_tree():
+		ui.chat_input.grab_focus()   # Enter (khi không gõ ở đâu) = vào ô chat
+		get_viewport().set_input_as_handled()
+		return
 	if e is InputEventKey and e.pressed and not e.echo:
 		if e.ctrl_pressed and e.shift_pressed and e.keycode >= KEY_F1 and e.keycode <= KEY_F4:   # đo hiệu năng: tắt/bật từng lớp vẽ
 			_toggle_dbg(["ground", "deco", "actors", "vfx"][e.keycode - KEY_F1])
@@ -1762,6 +1773,7 @@ func _apply_gfx(cfg: Dictionary) -> void:
 	world.gfx_off = off
 	world.show_obst = bool(cfg.get("obst", true))
 	world.show_mobs = bool(cfg.get("mobs", true))
+	world.show_names = bool(cfg.get("names", true))
 	_apply_vfx_visibility()
 	if fps_label != null:
 		fps_label.visible = bool(cfg.get("fps", true))
@@ -1892,8 +1904,8 @@ func _on_cast_spell(sid: String):
 
 func _on_chat(text: String):
 	var t = text.strip_edges()
-	ui.chat_input.release_focus()
 	if t == "":
+		ui.chat_input.release_focus()   # Enter trên dòng trống = thoát ô chat để đi / dùng phím tắt
 		return
 	if t.begins_with("/g ") or t.begins_with("/guild "):
 		_send({"op": "guild_say", "text": t.substr(t.find(" ") + 1).strip_edges()})   # chat guild

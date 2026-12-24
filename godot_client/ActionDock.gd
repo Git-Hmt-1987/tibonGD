@@ -21,6 +21,7 @@ const LAYOUT := [
 	["battle", "btn_battle", "B", "Battle list (B)"],
 	["map", "btn_map", "M", "Bản đồ thế giới (M)"],
 	["party", "btn_party", "P", "Party (P)"],
+	["guild", "btn_guild", "Q", "Guild (Q)"],
 	["spell", "btn_spell", "O", "Spells (O)"],
 	["hunt", "btn_hunt", "H", "Hunting Task (H)"],
 	["bestiary", "btn_bestiary", "L", "Bestiary & Charm (L)"],

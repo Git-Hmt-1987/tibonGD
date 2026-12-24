@@ -18,7 +18,7 @@ const PRESETS := {
 }
 const PRESET_LABELS := {"high": "Cao", "mid": "Vừa", "low": "Thấp"}
 
-var cfg := {"trees": true, "props": true, "vfx": true, "fps": true, "obst": true, "mobs": true, "exp_bar": true, "st_bar": true}
+var cfg := {"trees": true, "props": true, "vfx": true, "fps": true, "obst": true, "mobs": true, "exp_bar": true, "st_bar": true, "names": true}
 var _tabs := {}      # preset -> Button
 var _checks := {}    # khoá -> CheckButton
 var _syncing := false
@@ -87,6 +87,7 @@ func build() -> void:
 	_add_check(c2, "exp_bar", "Thanh Level")
 	_add_check(c2, "st_bar", "Thanh Stamina")
 	_add_check(c2, "fps", "Hiện FPS")
+	_add_check(c2, "names", "Tên người chơi")
 	var tip := UiKit.lab("Viền cam vật cản: thấy địa hình khi tắt cây / trang trí. Viền cam quái: vùng click trúng target.", 12, Color(0.4, 0.4, 0.45))
 	tip.add_theme_color_override("font_color", UiTheme.muted())
 	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
