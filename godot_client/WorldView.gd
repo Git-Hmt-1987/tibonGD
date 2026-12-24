@@ -28,7 +28,7 @@ var levers: Array = []  # cần gạt boss [{id,boss,name,x,y,platforms:[[x,y]],
 var bg := Color(0.16, 0.28, 0.16)
 ## Tầm nhìn kiểu Tibia: số ô NGANG tối đa nhìn thấy khi zoom nấc đầu. Màn hình rộng hơn thì tự phóng to (base_zoom) cho vừa số ô này, nên
 ## số quái/ô phải vẽ không phình theo độ phân giải (1920px ngang: 60 ô -> 30 ô, ~4 lần ít quái hơn). 0 = tắt (zoom như cũ). Màn nhỏ (điện thoại) không đổi.
-const VIEW_TILES_W := 40
+const VIEW_TILES_W := 30
 const BASE_ZOOM_STEP := 0.25   # base_zoom làm tròn theo bậc này (kéo giãn cửa sổ không bắt nướng lại nền liên tục)
 const BAKE_MAX_SCALE := 1.5    # độ phân giải tối đa của nền nướng (zoom cao hơn thì phóng ảnh nướng lên: giữ VRAM + không vượt BAKE_MAX_PIXELS)
 var base_zoom := 1.0
@@ -1038,6 +1038,7 @@ func _draw_world():
 			_draw_ground_baked()
 		else:
 			_draw_ground(c)
+	MapWater.draw_surface(self, map_id, anim, tile_to_screen(Vector2i.ZERO), TILE, _visible_tiles())
 	_draw_piles()
 	for g in gates:
 		var gp = tile_to_screen(g)
@@ -1127,7 +1128,11 @@ func _draw_world():
 		_flush_guild(1000000 if pid == player_id else int(tiles[pid].y))   # đồ đạc Guild House ở hàng <= hàng nhân vật vẽ trước (hero luôn trên cùng)
 		var ap: Vector2 = scr[pid]
 		if _on_screen(ap):
-			_draw_actor(pid, ap)
+			var wet_cell := Vector2i(((ap - tile_to_screen(Vector2i.ZERO)) / TILE).round())
+			var wading: bool = kinds.get(pid) != "npc" and MapWater.cells(map_id).has(wet_cell) and not (invisible.get(pid, false) and pid != player_id)
+			_draw_actor(pid, ap + Vector2(0, 6) if wading else ap)
+			if wading:
+				MapWater.draw_over(self, ap, TILE, anim, _walking(pid))
 			if sleeping.get(pid, false):
 				_draw_sleep_overlay(ap)
 			if party_of.has(pid):
@@ -1405,8 +1410,8 @@ func _draw_chest(nm: String, p: Vector2) -> void:
 
 const _EMB_COL := {1: Color(0.3, 0.6, 1.0), 2: Color(1.0, 0.3, 0.3), 3: Color(0.7, 0.7, 0.7), 4: Color(0.3, 0.9, 0.4), 5: Color(0.85, 0.85, 0.9)}
 
-const GUILD_FONT := 14      # cỡ chữ tên guild (dòng 1 trên đầu)
-const GUILD_ICON := 20      # cạnh icon guild (px)
+const GUILD_FONT := 12      # cỡ chữ tên guild (dòng 1 trên đầu)
+const GUILD_ICON := 18      # cạnh icon guild (px)
 const TAG_GREEN := Color(0.4, 0.85, 0.2)   # = Main.DMG_COL["earth"] (số damage độc)
 
 ## Hai dòng trên đầu người chơi. Dòng 1: icon guild + tên guild. Dòng 2: skull PvP (nếu có) + tên nhân vật.
